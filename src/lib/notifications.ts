@@ -6,13 +6,16 @@ export async function deliverNotifications() {
   if (!url || !secret || new URL(url).protocol !== "https:")
     throw new Error("Notification provider is not configured");
   const db = serviceClient();
-  const { data: items, error } = await db
-    .from("notification_outbox")
-    .select("id,enquiry_id,attempts")
-    .is("delivered_at", null)
-    .lte("next_attempt_at", new Date().toISOString())
-    .limit(20);
+  const { data: claimed, error } = await db.rpc("claim_notifications", {
+    p_limit: 20,
+  });
   if (error) throw error;
+  const items = claimed as {
+    id: string;
+    enquiry_id: string;
+    attempts: number;
+    claim_token: string;
+  }[];
   let delivered = 0;
   for (const item of items || []) {
     try {
@@ -32,28 +35,21 @@ export async function deliverNotifications() {
         signal: AbortSignal.timeout(8000),
       });
       if (!res.ok) throw new Error("Delivery rejected");
-      const { error } = await db
-        .from("notification_outbox")
-        .update({
-          delivered_at: new Date().toISOString(),
-          attempts: item.attempts + 1,
-          last_error: null,
-        })
-        .eq("id", item.id);
+      const { data: finished, error } = await db.rpc("finish_notification", {
+        p_id: item.id,
+        p_claim_token: item.claim_token,
+        p_delivered: true,
+      });
       if (error) throw error;
-      delivered++;
+      if (finished) delivered++;
     } catch {
-      await db
-        .from("notification_outbox")
-        .update({
-          attempts: item.attempts + 1,
-          last_error: "Provider delivery failed",
-          next_attempt_at: new Date(
-            Date.now() +
-              Math.min(3600000, 60000 * 2 ** Math.min(item.attempts, 6)),
-          ).toISOString(),
-        })
-        .eq("id", item.id);
+      const { error: retryError } = await db.rpc("finish_notification", {
+        p_id: item.id,
+        p_claim_token: item.claim_token,
+        p_delivered: false,
+      });
+      if (retryError)
+        console.error("Notification retry update failed; lease will expire.");
     }
   }
   return { delivered, checked: items?.length || 0 };

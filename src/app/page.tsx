@@ -14,13 +14,13 @@ import {
   MoveUpRight,
 } from "lucide-react";
 import { dateZA } from "@/lib/catalog";
-import { getPublic, settings } from "@/lib/content";
+import { getPublic, settings, upcomingEvents } from "@/lib/content";
 export const dynamic = "force-dynamic";
 export default async function Home() {
   const [home, news, events] = await Promise.all([
     settings("homepage"),
     getPublic("announcements", 3),
-    getPublic("events", 30),
+    upcomingEvents(3),
   ]);
   const upcoming = events.records
     .filter((e) => Date.parse(e.ends_at || e.starts_at || "") >= Date.now())

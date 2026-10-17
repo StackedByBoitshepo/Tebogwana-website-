@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { access, sameOrigin, apiError, HttpError } from "@/lib/access";
 import { modules, validateRecord } from "@/lib/modules";
+import { adminBrowseConfig, adminBrowseSchema } from "@/lib/browse";
 type Context = { params: Promise<{ module: string }> };
 async function authorize(context: Context) {
   const { module } = await context.params;
@@ -15,19 +16,54 @@ async function authorize(context: Context) {
 }
 export async function GET(request: Request, context: Context) {
   try {
-    const { module, db } = await authorize(context);
-    const page = Math.max(
-      0,
-      Math.min(
-        10000,
-        Number(new URL(request.url).searchParams.get("page")) || 0,
-      ),
+    const { module, db, config } = await authorize(context);
+    const { page, q, status } = adminBrowseSchema.parse(
+      Object.fromEntries(new URL(request.url).searchParams),
     );
-    const { data, error, count } = await db
+    const browse = adminBrowseConfig(module, config.publish);
+    if (status && !browse.statuses.includes(status))
+      throw new HttpError(400, "Unsupported status filter.");
+    let query = db
       .from(module)
       .select("*", { count: "exact" })
       .order("created_at", { ascending: false })
+      .order("id", { ascending: false })
       .range(page * 30, page * 30 + 29);
+    if (q) {
+      if (browse.searchField.endsWith("_id")) {
+        if (!z.string().uuid().safeParse(q).success)
+          return Response.json(
+            { records: [], count: 0, page },
+            { headers: { "Cache-Control": "private, no-store" } },
+          );
+        query = query.eq(browse.searchField, q);
+      } else
+        query = query.ilike(
+          browse.searchField,
+          `%${q.replace(/[\\%_]/g, "\\$&")}%`,
+        );
+    }
+    if (status) {
+      if (module === "profiles")
+        query = query.eq("active", status === "active");
+      else if (module === "notification_outbox")
+        query =
+          status === "pending"
+            ? query.is("delivered_at", null)
+            : query.not("delivered_at", "is", null);
+      else
+        query = query.eq(
+          module === "media_assets"
+            ? "bucket"
+            : module === "user_roles"
+              ? "role"
+              : module === "educator_email_accounts"
+                ? "provisioning_status"
+                : "status",
+          status,
+        );
+    }
+    const { data, error, count } = await query;
     if (error) throw error;
     return Response.json(
       { records: data, count, page },

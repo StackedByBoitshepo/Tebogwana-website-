@@ -60,24 +60,46 @@ try {
   await page.getByRole("link", { name: "Our history", exact: true }).click();
   await page.waitForURL("**/history");
   await page.goto(`${base}/events`);
-  await page.getByRole("button", { name: "Month", exact: true }).click();
-  const expectedDays = await page.evaluate(() => {
-    const current = new Date();
-    return new Date(current.getFullYear(), current.getMonth() + 1, 0).getDate();
-  });
+  await page.getByRole("link", { name: "Month", exact: true }).click();
+  await page.waitForURL((url) => url.searchParams.get("view") === "calendar");
+  const chosenMonth = new URL(page.url()).searchParams.get("month");
+  const [year, month] = chosenMonth.split("-").map(Number);
+  const expectedDays = new Date(Date.UTC(year, month, 0)).getUTCDate();
   assert.equal(
     await page.locator(".calendar-day:not(.blank)").count(),
     expectedDays,
   );
+  await page.screenshot({
+    path: "artifacts/calendar-desktop.png",
+    fullPage: true,
+  });
   const before = await page.locator(".calendar-heading h2").textContent();
-  await page.getByRole("button", { name: "Next month" }).click();
+  await page.getByRole("link", { name: "Next month" }).click();
+  await page.waitForURL((url) => url.searchParams.get("month") !== chosenMonth);
   assert.notEqual(
     await page.locator(".calendar-heading h2").textContent(),
     before,
   );
   await page.goto(`${base}/news`);
   await page.getByRole("textbox", { name: "Search news" }).fill("no-match");
+  await page.getByRole("button", { name: "Search", exact: true }).click();
+  await page.waitForURL((url) => url.searchParams.get("q") === "no-match");
   assert.ok(await page.getByText("No matching results").isVisible());
+  await page.getByRole("link", { name: "Clear filters" }).click();
+  await page.waitForURL((url) => !url.searchParams.has("q"));
+  await page.goto(`${base}/events?view=calendar&month=2028-02`);
+  assert.equal(await page.locator(".calendar-day:not(.blank)").count(), 29);
+  for (const width of [320, 768]) {
+    await page.setViewportSize({ width, height: 900 });
+    assert.equal(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth > innerWidth,
+      ),
+      false,
+      `${width}px calendar overflow`,
+    );
+  }
+  await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto(`${base}/contact`);
   assert.ok(
     await page.getByRole("button", { name: "Send enquiry" }).isDisabled(),
@@ -144,9 +166,35 @@ try {
   assert.equal(denied.status(), 403);
   const cron = await page.request.get(`${base}/api/cron/notifications`);
   assert.equal(cron.status(), 401);
+  assert.equal(
+    (await page.request.get(`${base}/api/public/contact_enquiries`)).status(),
+    404,
+  );
+  assert.equal(
+    (
+      await page.request.get(`${base}/api/public/events?month=2026-13`)
+    ).status(),
+    400,
+  );
+  assert.equal(
+    (await page.request.get(`${base}/api/public/news?page=1.5`)).status(),
+    404,
+  );
+  const noJs = await browser.newContext({ javaScriptEnabled: false });
+  const serverPage = await noJs.newPage();
+  await serverPage.goto(`${base}/news`);
+  await serverPage
+    .getByRole("textbox", { name: "Search news" })
+    .fill("robotics");
+  await serverPage.getByRole("button", { name: "Search", exact: true }).click();
+  await serverPage.waitForURL(
+    (url) => url.searchParams.get("q") === "robotics",
+  );
+  assert.ok(await serverPage.getByText("No matching results").isVisible());
+  await noJs.close();
   assert.deepEqual(errors, [], "No browser runtime errors");
   results.push(
-    "Navigation, calendar month controls, search, disabled unconfigured contact, cross-origin mutation rejection and cron authentication passed.",
+    "Navigation, URL-based search without JavaScript, leap-year/month controls, 320/390/768px layouts, unconfigured contact, public API validation, cross-origin mutation rejection and cron authentication passed.",
   );
   await writeFile(
     "artifacts/browser-report.json",

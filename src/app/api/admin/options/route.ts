@@ -23,6 +23,21 @@ export async function GET() {
         return [name, data];
       }),
     );
+    if (role === "super_admin") {
+      const { data, error } = await db
+        .from("profiles")
+        .select("id,display_name,active")
+        .order("display_name")
+        .limit(1000);
+      if (error) throw error;
+      results.push([
+        "profiles",
+        data.map((profile) => ({
+          id: profile.id,
+          title: `${profile.display_name || "Unnamed account"}${profile.active ? "" : " (disabled)"}`,
+        })),
+      ]);
+    }
     return Response.json(Object.fromEntries(results), {
       headers: { "Cache-Control": "private, no-store" },
     });

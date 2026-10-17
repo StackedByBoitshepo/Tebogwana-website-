@@ -1,9 +1,10 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { ArrowUpRight, ChevronRight, ShieldCheck } from "lucide-react";
 import { pages } from "@/lib/catalog";
-import { getPublic, settings } from "@/lib/content";
+import { getPublic, settings, browsePublic } from "@/lib/content";
+import { publicBrowseParams } from "@/lib/browse";
 import { PublicCollection } from "@/components/public-collection";
 import { ContactForm } from "@/components/contact-form";
 export const dynamic = "force-dynamic";
@@ -18,24 +19,31 @@ export async function generateMetadata({
 }
 export default async function SchoolPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ slug: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const { slug } = await params;
   const page = pages.find((p) => p.slug === slug);
   if (!page) notFound();
+  let filters;
+  try {
+    filters = publicBrowseParams(await searchParams);
+  } catch {
+    redirect(`/${slug}`);
+  }
+  if (slug === "policies") filters.category = "Policy";
   const [content, collection, contact] = await Promise.all([
     getPublic("content_pages"),
-    "collection" in page ? getPublic(page.collection) : Promise.resolve(null),
+    "collection" in page
+      ? browsePublic(page.collection, filters)
+      : Promise.resolve(null),
     slug === "contact"
       ? settings("contact")
       : Promise.resolve({} as Record<string, unknown>),
   ]);
   const pageContent = content.records.find((r) => r.slug === slug);
-  const visible =
-    collection?.records.filter(
-      (r) => slug !== "policies" || r.category?.toLowerCase() === "policy",
-    ) || [];
   return (
     <main id="main-content">
       <div className="page-banner">
@@ -183,8 +191,8 @@ export default async function SchoolPage({
           )}
           {collection && (
             <PublicCollection
-              records={visible}
-              state={collection.state}
+              result={collection}
+              filters={filters}
               slug={slug}
             />
           )}

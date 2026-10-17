@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { pageAccess } from "@/lib/access";
 import { modules } from "@/lib/modules";
 import { AdminModule } from "@/components/admin-module";
+import { WebsiteSettings } from "@/components/website-settings";
 import { configured } from "@/lib/supabase/server";
 export default async function ModulePage({
   params,
@@ -18,5 +19,9 @@ export default async function ModulePage({
     (role === "educator" && !m.educator)
   )
     notFound();
-  return <AdminModule key={module} module={module} role={role} />;
+  return module === "website_settings" ? (
+    <WebsiteSettings />
+  ) : (
+    <AdminModule key={module} module={module} role={role} />
+  );
 }

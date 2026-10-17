@@ -1,6 +1,4 @@
-"use client";
 import Link from "next/link";
-import { useState } from "react";
 import {
   ArrowRight,
   CalendarDays,
@@ -9,188 +7,235 @@ import {
   FileText,
   Search,
 } from "lucide-react";
-import type { PublicRecord } from "@/lib/content";
+import type { BrowseResult } from "@/lib/content";
 import { dateZA } from "@/lib/catalog";
+import { browseHref, type BrowseFilters } from "@/lib/browse";
+import {
+  currentMonth,
+  shiftMonth,
+  monthCells,
+  eventTouchesDay,
+} from "@/lib/calendar";
 import { AssetPreview } from "./asset-preview";
+
 export function PublicCollection({
-  records,
+  result,
   slug,
-  state,
+  filters,
 }: {
-  records: PublicRecord[];
+  result: BrowseResult;
   slug: string;
-  state: string;
+  filters: BrowseFilters;
 }) {
-  const [query, setQuery] = useState("");
-  const [category, setCategory] = useState("");
-  const [view, setView] = useState("list");
-  const [month, setMonth] = useState(
-    () =>
-      new Date(
-        new Intl.DateTimeFormat("en-CA", {
-          timeZone: "Africa/Johannesburg",
-          year: "numeric",
-          month: "2-digit",
-          day: "2-digit",
-        }).format(new Date()) + "T12:00:00+02:00",
-      ),
-  );
-  const categories = Array.from(
-    new Set(records.map((r) => r.category).filter(Boolean)),
-  ) as string[];
-  const filtered = records.filter(
-    (r) =>
-      (!category || r.category === category) &&
-      `${r.title} ${r.body || ""}`.toLowerCase().includes(query.toLowerCase()),
-  );
-  const year = month.getFullYear(),
-    m = month.getMonth();
-  const days = new Date(year, m + 1, 0).getDate();
-  const offset = (new Date(year, m, 1).getDay() + 6) % 7;
+  const { records, total, page, pageSize, categories, state } = result;
+  const month = filters.month || currentMonth();
+  const calendar = slug === "events" && filters.view === "calendar";
+  const effective = { ...filters, page, month };
+  const { days, offset } = monthCells(month);
+  const monthLabel = new Intl.DateTimeFormat("en-ZA", {
+    timeZone: "Africa/Johannesburg",
+    month: "long",
+    year: "numeric",
+  }).format(new Date(month + "-01T12:00:00+02:00"));
   return (
     <>
-      <div className="collection-toolbar">
+      <form
+        key={filters.q + filters.category + filters.view + month}
+        className="collection-toolbar"
+        action={`/${slug}`}
+        role="search"
+      >
         <label className="search-input">
           <Search size={17} />
           <span className="sr-only">Search {slug}</span>
           <input
+            name="q"
             placeholder={`Search ${slug}…`}
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            defaultValue={filters.q}
+            maxLength={200}
           />
         </label>
-        {categories.length > 0 && (
+        {categories.length > 0 && slug !== "policies" ? (
           <label>
             <span className="sr-only">Category</span>
-            <select
-              value={category}
-              onChange={(e) => setCategory(e.target.value)}
-            >
+            <select name="category" defaultValue={filters.category}>
               <option value="">All categories</option>
               {categories.map((c) => (
                 <option key={c}>{c}</option>
               ))}
             </select>
           </label>
+        ) : filters.category ? (
+          <input type="hidden" name="category" value={filters.category} />
+        ) : null}
+        {calendar && (
+          <>
+            <input type="hidden" name="view" value="calendar" />
+            <input type="hidden" name="month" value={month} />
+          </>
+        )}
+        <button className="button button-navy">Search</button>
+        {(filters.q || (filters.category && slug !== "policies")) && (
+          <Link
+            className="text-link"
+            href={browseHref(slug, effective, {
+              q: "",
+              category: slug === "policies" ? "Policy" : "",
+              page: 1,
+            })}
+          >
+            Clear filters
+          </Link>
         )}
         {slug === "events" && (
-          <div className="segmented">
-            <button
-              aria-pressed={view === "list"}
-              onClick={() => setView("list")}
+          <nav className="segmented" aria-label="Calendar display">
+            <Link
+              aria-current={!calendar ? "page" : undefined}
+              href={browseHref(slug, effective, { view: "list", page: 1 })}
             >
               List
-            </button>
-            <button
-              aria-pressed={view === "calendar"}
-              onClick={() => setView("calendar")}
+            </Link>
+            <Link
+              aria-current={calendar ? "page" : undefined}
+              href={browseHref(slug, effective, { view: "calendar", page: 1 })}
             >
               Month
-            </button>
-          </div>
+            </Link>
+          </nav>
         )}
-      </div>
-      {slug === "events" && view === "calendar" ? (
+      </form>
+      {state === "error" && (
+        <p role="alert" className="form-error">
+          School information is temporarily unavailable. Please try again later.
+        </p>
+      )}
+      {calendar ? (
         <div className="calendar">
           <div className="calendar-heading">
-            <button
-              className="icon-button"
-              aria-label="Previous month"
-              onClick={() => setMonth(new Date(year, m - 1, 1))}
-            >
-              <ChevronLeft />
-            </button>
-            <h2>
-              {month.toLocaleDateString("en-ZA", {
-                month: "long",
-                year: "numeric",
-              })}
-            </h2>
-            <button
-              className="icon-button"
-              aria-label="Next month"
-              onClick={() => setMonth(new Date(year, m + 1, 1))}
-            >
-              <ChevronRight />
-            </button>
+            {month > "1900-01" ? (
+              <Link
+                className="icon-button"
+                aria-label="Previous month"
+                href={browseHref(slug, effective, {
+                  month: shiftMonth(month, -1),
+                  page: 1,
+                })}
+              >
+                <ChevronLeft />
+              </Link>
+            ) : (
+              <span />
+            )}
+            <h2>{monthLabel}</h2>
+            {month < "2199-12" ? (
+              <Link
+                className="icon-button"
+                aria-label="Next month"
+                href={browseHref(slug, effective, {
+                  month: shiftMonth(month, 1),
+                  page: 1,
+                })}
+              >
+                <ChevronRight />
+              </Link>
+            ) : (
+              <span />
+            )}
           </div>
           <div className="calendar-grid">
-            {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((d) => (
-              <strong className="weekday" key={d}>
-                {d}
+            {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((day) => (
+              <strong className="weekday" key={day}>
+                {day}
               </strong>
             ))}
             {Array.from({ length: offset }, (_, i) => (
               <div className="calendar-day blank" key={`blank-${i}`} />
             ))}
             {Array.from({ length: days }, (_, i) => {
-              const day = `${year}-${String(m + 1).padStart(2, "0")}-${String(i + 1).padStart(2, "0")}`;
+              const day = month + "-" + String(i + 1).padStart(2, "0");
               return (
-                <div className="calendar-day" key={i}>
-                  <span>{i + 1}</span>
-                  {filtered
-                    .filter(
-                      (e) =>
-                        new Intl.DateTimeFormat("en-CA", {
-                          timeZone: "Africa/Johannesburg",
-                          year: "numeric",
-                          month: "2-digit",
-                          day: "2-digit",
-                        }).format(new Date(e.starts_at!)) === day,
-                    )
-                    .map((e) => (
-                      <Link href={`/events/${e.id}`} key={e.id}>
-                        {e.title}
+                <div className="calendar-day" key={day}>
+                  <time dateTime={day}>{i + 1}</time>
+                  {records
+                    .filter((event) => eventTouchesDay(event, day))
+                    .map((event) => (
+                      <Link href={`/events/${event.id}`} key={event.id}>
+                        {event.title}
                       </Link>
                     ))}
                 </div>
               );
             })}
+            {Array.from(
+              { length: (7 - ((offset + days) % 7)) % 7 },
+              (_, index) => (
+                <div
+                  className="calendar-day blank"
+                  key={`end-blank-${index}`}
+                  aria-hidden="true"
+                />
+              ),
+            )}
           </div>
           <p className="caption">
-            All event times use South African Standard Time (UTC+02:00).
+            All event times use South African Standard Time (UTC+02:00). Events
+            spanning several days appear on each applicable day.
           </p>
+          {!records.length && (
+            <p className="caption">
+              {state === "error"
+                ? "Events could not be loaded."
+                : "No published events match this month and these filters."}
+            </p>
+          )}
         </div>
-      ) : filtered.length ? (
+      ) : records.length ? (
         <div className="collection-grid">
-          {filtered.map((r) => (
-            <article key={r.id} className="content-card">
-              {r.media_id && (
+          {records.map((record) => (
+            <article key={record.id} className="content-card">
+              {record.media_id && (
                 <AssetPreview
-                  id={r.media_id}
-                  title={r.title}
-                  mime={r.media_mime_type}
+                  id={record.media_id}
+                  title={record.title}
+                  mime={record.media_mime_type}
                 />
               )}
               <div className="content-card-body">
                 <span className="tag">
-                  {r.category || r.position || r.development_status || slug}
+                  {record.category ||
+                    record.position ||
+                    record.development_status ||
+                    slug}
                 </span>
-                <h2>{r.title}</h2>
-                <p>{r.body?.slice(0, 170)}</p>
-                {r.starts_at && (
+                <h2>{record.title}</h2>
+                <p>{record.body?.slice(0, 170)}</p>
+                {record.starts_at && (
                   <p className="caption">
                     <CalendarDays size={15} />
-                    {dateZA(r.starts_at, true)}
+                    {dateZA(record.starts_at, true)}
+                    {record.ends_at && <> – {dateZA(record.ends_at, true)}</>}
                     <br />
-                    {r.location}
+                    {record.location}
                   </p>
                 )}
-                {r.subjects && <p>{r.subjects}</p>}
-                {r.official_email && (
-                  <a className="text-link" href={`mailto:${r.official_email}`}>
-                    {r.official_email}
+                {record.subjects && <p>{record.subjects}</p>}
+                {record.official_email && (
+                  <a
+                    className="text-link"
+                    href={`mailto:${record.official_email}`}
+                  >
+                    {record.official_email}
                   </a>
                 )}
                 {["resources", "policies"].includes(slug) ? (
                   <a
                     className="text-link"
-                    href={`/api/media/${r.media_id}?download=1`}
+                    href={`/api/media/${record.media_id}?download=1`}
                   >
                     Download document <ArrowRight size={16} />
                   </a>
                 ) : (
-                  <Link className="text-link" href={`/${slug}/${r.id}`}>
+                  <Link className="text-link" href={`/${slug}/${record.id}`}>
                     Read more <ArrowRight size={16} />
                   </Link>
                 )}
@@ -202,18 +247,48 @@ export function PublicCollection({
         <div className="empty-state">
           <FileText size={30} strokeWidth={1.2} />
           <h2>
-            {query || category
+            {filters.q || (filters.category && slug !== "policies")
               ? "No matching results"
               : "More from our school, soon."}
           </h2>
           <p>
             {state === "error"
               ? "This content is temporarily unavailable. Please try again later."
-              : query || category
-                ? "Try a different search or category."
+              : filters.q || (filters.category && slug !== "policies")
+                ? "Try different keywords or a category."
                 : "Approved information will appear here when it is published by the school."}
           </p>
         </div>
+      )}
+      {state !== "error" && (
+        <nav
+          className="collection-pagination"
+          aria-label={calendar ? "Month event pages" : "Content pages"}
+        >
+          <span>
+            {total
+              ? `Showing ${(page - 1) * pageSize + 1}–${Math.min(page * pageSize, total)} of ${total}${calendar ? " events" : ""}`
+              : "0 published results"}
+          </span>
+          <div>
+            {page > 1 && (
+              <Link
+                className="button button-outline"
+                href={browseHref(slug, effective, { page: page - 1 })}
+              >
+                Previous
+              </Link>
+            )}
+            {page * pageSize < total && (
+              <Link
+                className="button button-outline"
+                href={browseHref(slug, effective, { page: page + 1 })}
+              >
+                Next
+              </Link>
+            )}
+          </div>
+        </nav>
       )}
     </>
   );

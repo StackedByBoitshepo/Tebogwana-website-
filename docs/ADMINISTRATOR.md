@@ -20,22 +20,17 @@ Use **Unpublish** to return material to draft. Delete requires confirmation and 
 
 In **Website pages**, create one record per page slug. Supported slugs: about, history, vision-and-mission, leadership, departments, curriculum, engineering, projects, innovation, news, events, gallery, admissions, policies, educators, achievements, resources, contact, privacy. Published content appears above the page’s dynamic module, if any. Use the `achievements` page only for verified achievements. Add official admissions guidance before publishing.
 
-Super administrators manage **Website settings**. Each setting has a unique key and a validated JSON object. Examples use generic copy only:
+Super administrators manage **Website settings** through four labelled forms: homepage introduction, official contacts, website colours and staff email configuration. No JSON editing is needed. Save each section separately. Leave unconfirmed contact fields blank. The colour form previews the primary colours and reports the main text contrast ratios; unreadable combinations are rejected both in the form and by server validation. Review the complete website after changing colours. Provider configuration is private; never enter credentials in onboarding guidance.
 
-```json
-{
-  "heading": "Engineering tomorrow’s innovators.",
-  "introduction": "School-approved homepage introduction."
-}
-```
+Use the search box and status filter in administration modules to find records across the database, then page through the results. The placeholder identifies the field being searched. Staff account and notification reference searches require a full user/enquiry ID. Super administrators can select staff by name when linking educator profiles or assigning roles. Existing role assignments cannot be transferred to a different account.
 
-Save that as `homepage`. For `contact`, supply approved `address`, `telephone` and `email`. For `theme`, supply hex values such as `{"navy":"#092631","accent":"#71d9d2","background":"#fafaf7"}`. Check colour contrast before applying theme changes. The private `email` setting accepts `provider`, `domain` and `onboarding_guidance`. Credentials are not allowed. All keys are unique; edit existing settings rather than adding duplicates.
+Use **Private preview** on a content record to review its saved draft, photographs and attachments before publishing. The preview requires the same role/MFA checks and database permissions as the module. It never makes a draft public. The website-page selector lists actual supported routes so an editor cannot accidentally create a page that visitors cannot open.
 
 ## Educators and accounts
 
 An educator profile is separate from the login account. Add departments first, then educators. A super administrator invites staff using **User accounts → Invite a staff account**. Copy the invited account’s user ID into the linked educator profile’s User ID field. This grants educator self-service on that profile. Add only approved professional information; the public email field is optional and must contain an authorised school address. Publish the profile with Public access and Active profile checked to list it publicly.
 
-Educators may edit their own biography and subjects, and create own draft announcements/resources. They cannot change their name, position, role or publication status. A school administrator reviews and publishes their submissions. Educator resources start with restricted uploads; an administrator must separately review and upload an authorised public copy before public release.
+Educators may edit their own biography and subjects, and create own draft announcements/resources. They cannot change their name, position, role or publication status. A school administrator reviews and publishes their submissions. Reviewed submissions remain visible to their author as read-only records, including access to the approved linked files. Merely linking someone else’s file in an unreviewed draft does not grant file access. Educator resources start with restricted uploads; an administrator must separately review and upload an authorised public copy before public release.
 
 Super administrators change account roles in **Roles & permissions**. To disable an account, clear Platform access enabled in **User accounts**. Existing tokens immediately lose database privileges. Deactivating only an educator’s public profile removes that profile from the directory but does not disable the login account. Platform access and provider mailbox access are distinct; suspend both when appropriate. The last active super administrator is protected from removal.
 

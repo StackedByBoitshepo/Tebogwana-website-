@@ -1,10 +1,11 @@
 "use client";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, useRef } from "react";
 import { Plus, RefreshCw, Upload } from "lucide-react";
 import { modules, type Field } from "@/lib/modules";
 import { browserClient } from "@/lib/supabase/browser";
 import { allowedMimes, MAX_FILE_BYTES, detectMime } from "@/lib/files";
-import { dateZA } from "@/lib/catalog";
+import { dateZA, pages } from "@/lib/catalog";
+import { adminBrowseConfig } from "@/lib/browse";
 type Row = Record<string, unknown> & { id: string };
 type Option = { id: string; title: string };
 const references: Record<string, string> = {
@@ -34,6 +35,11 @@ export function AdminModule({
   role: string;
 }) {
   const config = modules[module];
+  const browse = adminBrowseConfig(module, config.publish);
+  const [searchDraft, setSearchDraft] = useState(""),
+    [statusDraft, setStatusDraft] = useState(""),
+    [filters, setFilters] = useState({ q: "", status: "" });
+  const requestVersion = useRef(0);
   const [records, setRecords] = useState<Row[]>([]),
     [count, setCount] = useState(0),
     [page, setPage] = useState(0),
@@ -43,40 +49,62 @@ export function AdminModule({
     [notice, setNotice] = useState(""),
     [editing, setEditing] = useState<Row | null>(null),
     [options, setOptions] = useState<Record<string, Option[]>>({});
+  const [optionsLoading, setOptionsLoading] = useState(true);
   const ownProfile = role === "educator" && module === "educators";
+  const reviewedSubmission = (row: Row) =>
+    role === "educator" &&
+    ["documents", "announcements"].includes(module) &&
+    row.status !== "draft";
   const fields = ownProfile
     ? config.fields.filter((f) => ["body", "subjects"].includes(f.name))
     : config.fields;
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError("");
-    try {
-      const res = await fetch(`/api/admin/${module}?page=${page}`, {
-        cache: "no-store",
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error);
-      setRecords(data.records);
-      setCount(data.count);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Unable to load records.");
-    } finally {
-      setLoading(false);
-    }
-  }, [module, page]);
+  const load = useCallback(
+    async (signal?: AbortSignal) => {
+      const version = ++requestVersion.current;
+      setLoading(true);
+      setError("");
+      try {
+        const params = new URLSearchParams({ page: String(page), ...filters });
+        const res = await fetch(`/api/admin/${module}?${params}`, {
+          cache: "no-store",
+          signal,
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error);
+        if (signal?.aborted || version !== requestVersion.current) return;
+        setRecords(data.records);
+        setCount(data.count);
+        if (page > 0 && page * 30 >= data.count)
+          setPage(Math.max(0, Math.ceil(data.count / 30) - 1));
+      } catch (e) {
+        if (!signal?.aborted && version === requestVersion.current)
+          setError(e instanceof Error ? e.message : "Unable to load records.");
+      } finally {
+        if (!signal?.aborted && version === requestVersion.current)
+          setLoading(false);
+      }
+    },
+    [module, page, filters],
+  );
   useEffect(() => {
     setEditing(null);
     setNotice("");
-    void load();
+    const controller = new AbortController();
+    void load(controller.signal);
+    return () => controller.abort();
   }, [load]);
   useEffect(() => {
     let active = true;
+    setOptionsLoading(true);
     fetch("/api/admin/options")
       .then((r) => (r.ok ? r.json() : {}))
       .then((data) => {
         if (active) setOptions(data);
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => {
+        if (active) setOptionsLoading(false);
+      });
     return () => {
       active = false;
     };
@@ -227,7 +255,14 @@ export function AdminModule({
                       ];
   function fieldInput(field: Field) {
     const v = editing?.[field.name];
-    const ref = references[field.name];
+    const ref =
+      field.name === "user_id" && options.profiles
+        ? "profiles"
+        : references[field.name];
+    const lockedSubject =
+      module === "user_roles" &&
+      field.name === "user_id" &&
+      Boolean(editing?.id);
     if (field.type === "checkbox")
       return (
         <label key={field.name} className="check-label">
@@ -245,13 +280,22 @@ export function AdminModule({
       <label key={field.name}>
         {field.label}
         {field.required ? " *" : ""}
+        {lockedSubject && (
+          <input type="hidden" name={field.name} value={stringify(v)} />
+        )}
         {ref ? (
           <select
             name={field.name}
             defaultValue={stringify(v)}
             required={field.required}
+            disabled={lockedSubject}
           >
             <option value="">Select {field.label.toLowerCase()}</option>
+            {v && !options[ref]?.some((option) => option.id === v) ? (
+              <option value={stringify(v)}>
+                Current linked record ({stringify(v)})
+              </option>
+            ) : null}
             {options[ref]?.map((o) => (
               <option key={o.id} value={o.id}>
                 {o.title}
@@ -279,7 +323,11 @@ export function AdminModule({
             required={field.required}
           >
             {field.options?.map((o) => (
-              <option key={o}>{o}</option>
+              <option key={o} value={o}>
+                {module === "content_pages" && field.name === "slug"
+                  ? pages.find((page) => page.slug === o)?.title || o
+                  : o}
+              </option>
             ))}
           </select>
         ) : (
@@ -289,6 +337,7 @@ export function AdminModule({
               field.type === "date" ? "datetime-local" : field.type || "text"
             }
             defaultValue={field.type === "date" ? inputDate(v) : stringify(v)}
+            readOnly={lockedSubject}
             required={field.required}
             maxLength={field.type === "date" ? undefined : 300}
           />
@@ -309,12 +358,13 @@ export function AdminModule({
             className="icon-button"
             aria-label="Refresh records"
             disabled={loading || busy}
-            onClick={load}
+            onClick={() => void load()}
           >
             <RefreshCw size={16} />
           </button>
           {canCreate && (
             <button
+              disabled={optionsLoading || busy}
               className="button button-navy"
               onClick={() => {
                 setEditing({ id: "" });
@@ -327,6 +377,60 @@ export function AdminModule({
           )}
         </div>
       </div>
+      <form
+        className="collection-toolbar admin-filters"
+        role="search"
+        onSubmit={(event) => {
+          event.preventDefault();
+          setPage(0);
+          setFilters({ q: searchDraft.trim(), status: statusDraft });
+        }}
+      >
+        <label className="search-input">
+          <span className="sr-only">
+            Search {browse.searchField.replaceAll("_", " ")}
+          </span>
+          <input
+            placeholder={`Search ${browse.searchField.replaceAll("_", " ")}…`}
+            value={searchDraft}
+            onChange={(event) => setSearchDraft(event.target.value)}
+            maxLength={200}
+          />
+        </label>
+        {browse.statuses.length > 0 && (
+          <label>
+            <span className="sr-only">Filter records by status</span>
+            <select
+              value={statusDraft}
+              onChange={(event) => setStatusDraft(event.target.value)}
+            >
+              <option value="">All statuses</option>
+              {browse.statuses.map((status) => (
+                <option key={status} value={status}>
+                  {status.replaceAll("_", " ")}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        <button className="button button-outline" disabled={busy}>
+          Apply filters
+        </button>
+        {(filters.q || filters.status) && (
+          <button
+            className="text-link"
+            type="button"
+            onClick={() => {
+              setSearchDraft("");
+              setStatusDraft("");
+              setPage(0);
+              setFilters({ q: "", status: "" });
+            }}
+          >
+            Clear filters
+          </button>
+        )}
+      </form>
       {role === "educator" && (
         <div className="role-note">
           Your access is limited to your own profile, draft announcements and
@@ -533,7 +637,16 @@ export function AdminModule({
                           <div className="table-actions">
                             {!config.readonly && (
                               <button
-                                disabled={busy}
+                                disabled={
+                                  busy ||
+                                  optionsLoading ||
+                                  reviewedSubmission(row)
+                                }
+                                title={
+                                  reviewedSubmission(row)
+                                    ? "An administrator manages changes to published submissions."
+                                    : undefined
+                                }
                                 onClick={() => {
                                   setEditing(row);
                                   setError("");
@@ -541,6 +654,16 @@ export function AdminModule({
                               >
                                 Edit
                               </button>
+                            )}
+                            {config.publish && (
+                              <a
+                                className="text-link"
+                                href={`/admin/preview/${module}/${row.id}`}
+                                target="_blank"
+                                rel="noreferrer"
+                              >
+                                Private preview
+                              </a>
                             )}
                             {config.publish && role !== "educator" && (
                               <button
@@ -562,14 +685,16 @@ export function AdminModule({
                                 Preview
                               </a>
                             )}
-                            {module !== "profiles" && !ownProfile && (
-                              <button
-                                disabled={busy}
-                                onClick={() => remove(row)}
-                              >
-                                Delete
-                              </button>
-                            )}
+                            {module !== "profiles" &&
+                              !ownProfile &&
+                              !reviewedSubmission(row) && (
+                                <button
+                                  disabled={busy}
+                                  onClick={() => remove(row)}
+                                >
+                                  Delete
+                                </button>
+                              )}
                           </div>
                         </td>
                       )}

@@ -10,6 +10,20 @@ The browser suite visits all twenty public pages plus login/admin setup, checks 
 
 `npm run typecheck`, `npm test`, `npm run build` and `npm run test:browser` are the repeatable checks. The browser test requires installed Microsoft Edge (or adapt the channel to an authorised test browser). This is functional/responsive coverage, not an independent WCAG certification, penetration test or load test.
 
+Additional local coverage checks searches beyond the first 100 records, filter-before-pagination behavior, cross-month events, leap years and timezone boundaries, disjoint notification claims, lease recovery/stale acknowledgments, theme contrast rejection and live-test target guards. Public browsing is also checked with JavaScript disabled, and the calendar at 320/390/768px widths. Colour thresholds are based on [W3C’s text contrast guidance](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html); the form checks principal text combinations and does not certify the complete theme.
+
+## Opt-in live Supabase test
+
+After configuring an **isolated development** project and applying all migrations, run:
+
+```powershell
+npm run test:live -- --project-ref YOUR_DEVELOPMENT_PROJECT_REF --allow-fixtures
+```
+
+Use `--project-ref local` only for a real local Supabase stack. The script refuses a URL/reference mismatch and makes no provider calls without the explicit target and fixture flag. It reads keys from local configuration, creates temporary non-personal school-admin/educator accounts, signs in, verifies test-account MFA, checks real database publication/search/permissions, uploads and downloads a private object, and verifies enquiry persistence/audit/notification queue entries. The test-only TOTP helper is checked against [RFC 6238](https://www.rfc-editor.org/rfc/rfc6238) vectors and is never imported by the application. Credentials and authenticator secrets remain in process memory.
+
+Cleanup removes the script’s accounts, records and object bytes; audit metadata remains, and a non-personal random rate counter expires through normal maintenance. If cleanup fails, the script reports only fixture references for an administrator to remove. It never deletes records outside its recorded fixture IDs. This test has **not** been run here because provider credentials remain unavailable. It does not replace authenticated browser CRUD tests or SMTP/CAPTCHA/webhook/DNS/mailbox acceptance.
+
 ## Not verified: live external boundaries
 
 No Supabase/Vercel/SMTP/Turnstile/mailbox/webhook credentials were provided. Docker was unavailable, so Supabase Auth, PostgREST and Storage were not started locally. Consequently **real staff sign-in, hosted database mutations, authenticated browser CRUD, object upload/download, invitation/recovery email, administrator notifications, DNS, mailboxes, Vercel deployment and restore operations have not been demonstrated against live providers**. Do not treat passing SQL tests as those demonstrations.

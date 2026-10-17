@@ -1,5 +1,7 @@
 import "server-only";
 import { publicClient } from "./supabase/server";
+import { publicCollections, type BrowseFilters } from "./browse";
+import { currentMonth } from "./calendar";
 export type PublicRecord = {
   id: string;
   title: string;
@@ -20,6 +22,50 @@ export type PublicRecord = {
   video_url?: string;
   consent_confirmed?: boolean;
 };
+export type BrowseResult = {
+  records: PublicRecord[];
+  total: number;
+  page: number;
+  pageSize: number;
+  categories: string[];
+  state: "ready" | "setup" | "error";
+};
+export async function browsePublic(
+  collection: string,
+  filters: BrowseFilters,
+): Promise<BrowseResult> {
+  const empty: BrowseResult = {
+    records: [],
+    total: 0,
+    page: 1,
+    pageSize: filters.view === "calendar" ? 100 : 12,
+    categories: [],
+    state: "setup",
+  };
+  if (
+    !publicCollections.includes(
+      collection as (typeof publicCollections)[number],
+    )
+  )
+    return { ...empty, state: "error" };
+  const db = publicClient();
+  if (!db) return empty;
+  const { data, error } = await db.rpc("browse_content", {
+    p_collection: collection,
+    p_query: filters.q,
+    p_category: filters.category,
+    p_page: filters.page,
+    p_month:
+      collection === "events" && filters.view === "calendar"
+        ? filters.month || currentMonth()
+        : null,
+  });
+  if (error) {
+    console.error("Public browsing unavailable:", collection, error.code);
+    return { ...empty, state: "error" };
+  }
+  return { ...data, state: "ready" };
+}
 export async function getPublic(
   collection: string,
   limit = 100,
@@ -59,6 +105,20 @@ export async function settings(key: string): Promise<Record<string, unknown>> {
     .eq("key", key)
     .maybeSingle();
   return data?.value && typeof data.value === "object" ? data.value : {};
+}
+export async function upcomingEvents(
+  limit = 3,
+): Promise<{ records: PublicRecord[]; state: "ready" | "setup" | "error" }> {
+  const db = publicClient();
+  if (!db) return { records: [], state: "setup" };
+  const now = new Date().toISOString();
+  const { data, error } = await db
+    .from("public_events")
+    .select("*")
+    .or(`starts_at.gte.${now},ends_at.gte.${now}`)
+    .order("starts_at", { ascending: true })
+    .limit(limit);
+  return { records: data || [], state: error ? "error" : "ready" };
 }
 export async function projectAttachments(
   id: string,

@@ -299,6 +299,252 @@ test("PostgreSQL migration and access boundaries", async (t) => {
         );
       },
     );
+    await t.test(
+      "public browsing searches beyond the initial page and filters before pagination",
+      async () => {
+        await as("postgres");
+        await db.exec(`insert into public.announcements(title,body,status,category,created_at) select 'Archive record '||n,case when n=145 then 'Searchable tailneedle detail' else 'Archived school fixture' end,'published',case when n%2=0 then 'General' else 'Notice' end,now()-n*interval '1 minute' from generate_series(1,145) n;
+       insert into public.documents(title,media_id,status,category) select 'Policy fixture',id,'draft','Policy' from public.media_assets limit 1;`);
+        await as("anon");
+        const result = (
+          await db.query<{
+            result: {
+              total: number;
+              records: { title: string }[];
+              page: number;
+              pageSize: number;
+              categories: string[];
+            };
+          }>(
+            "select public.browse_content('announcements','tailneedle','','1',null) result",
+          )
+        ).rows[0].result;
+        assert.equal(result.total, 1);
+        assert.equal(result.records[0].title, "Archive record 145");
+        const hidden = (
+          await db.query<{ result: { total: number } }>(
+            "select public.browse_content('announcements','Private','','1',null) result",
+          )
+        ).rows[0].result;
+        assert.equal(hidden.total, 0);
+        const paged = (
+          await db.query<{
+            result: {
+              total: number;
+              records: unknown[];
+              page: number;
+              pageSize: number;
+            };
+          }>(
+            "select public.browse_content('announcements','Archive','Notice',2,null) result",
+          )
+        ).rows[0].result;
+        assert.equal(paged.total, 73);
+        assert.equal(paged.records.length, 12);
+        assert.equal(paged.page, 2);
+        const last = (
+          await db.query<{ result: { page: number; records: unknown[] } }>(
+            "select public.browse_content('announcements','Archive','Notice',999,null) result",
+          )
+        ).rows[0].result;
+        assert.equal(last.page, 7);
+        assert.equal(last.records.length, 1);
+        await assert.rejects(
+          () => rows("select public.browse_content('contact_enquiries')"),
+          /Unsupported collection/,
+        );
+        await assert.rejects(
+          () =>
+            rows("select public.browse_content('events','','',1,'2026-13')"),
+          /Invalid calendar month/,
+        );
+        await rows(
+          "select public.browse_content('announcements',$$'); drop table public.profiles; --$$)",
+        );
+      },
+    );
+    await t.test(
+      "month queries include ongoing multi-day events and exclude unpublished events",
+      async () => {
+        await as("postgres");
+        await db.exec(`insert into public.events(title,status,starts_at,ends_at,location) values
+      ('Cross-month event','published','2026-10-31T23:30:00+02:00','2026-11-02T10:00:00+02:00','Test fixture'),
+      ('Private event','draft','2026-11-01T09:00:00+02:00',null,'Test fixture'),
+      ('Outside month','published','2026-12-01T09:00:00+02:00',null,'Test fixture');`);
+        await as("anon");
+        const result = (
+          await db.query<{
+            result: { total: number; records: { title: string }[] };
+          }>("select public.browse_content('events','','',1,'2026-11') result")
+        ).rows[0].result;
+        assert.equal(result.total, 1);
+        assert.equal(result.records[0].title, "Cross-month event");
+      },
+    );
+    await t.test(
+      "policy categorisation is applied before paging and ignores category capitalisation",
+      async () => {
+        await as("postgres");
+        await db.exec(`with asset as (insert into public.media_assets(title,bucket,path,mime_type,size_bytes,consent_confirmed) values('TEST policy file','public-media','test-fixtures/policy.pdf','application/pdf',100,true) returning id)
+       insert into public.documents(title,body,media_id,status,category,created_at) select 'Approved policy fixture','Test-only public policy',id,'published','policy','2000-01-01T00:00:00Z' from asset;
+       insert into public.documents(title,media_id,status,category) select 'General resource '||n,m.id,'published','Booklet' from generate_series(1,30) n cross join public.media_assets m where m.path='test-fixtures/policy.pdf';`);
+        await as("anon");
+        const data = (
+          await db.query<{
+            result: { total: number; records: { title: string }[] };
+          }>(
+            "select public.browse_content('documents','','Policy',1,null) result",
+          )
+        ).rows[0].result;
+        assert.equal(data.total, 1);
+        assert.equal(data.records[0].title, "Approved policy fixture");
+      },
+    );
+    await t.test(
+      "notification claims cannot overlap and stale leases cannot complete another worker’s delivery",
+      async () => {
+        await as("authenticated", adminId, "aal2");
+        await assert.rejects(() =>
+          rows("select * from public.claim_notifications(2)"),
+        );
+        await as("service_role");
+        const first = await rows("select * from public.claim_notifications(2)");
+        const second = await rows(
+          "select * from public.claim_notifications(20)",
+        );
+        assert.equal(first.length, 2);
+        assert.equal(second.length, 3);
+        assert.ok(
+          second.every((row) => !first.some((item) => item.id === row.id)),
+        );
+        assert.equal(
+          (await rows("select * from public.claim_notifications(20)")).length,
+          0,
+        );
+        const item = first[0];
+        await db.query(
+          "update public.notification_outbox set claimed_until=now()-interval '1 minute' where id=$1",
+          [item.id],
+        );
+        const reclaimed = (
+          await rows("select * from public.claim_notifications(1)")
+        )[0];
+        assert.equal(reclaimed.id, item.id);
+        assert.notEqual(reclaimed.claim_token, item.claim_token);
+        assert.equal(reclaimed.attempts, 2);
+        const finish = async (token: unknown, success: boolean) =>
+          (
+            await db.query<{ done: boolean }>(
+              "select public.finish_notification($1,$2,$3) done",
+              [item.id, token, success],
+            )
+          ).rows[0].done;
+        assert.equal(await finish(item.claim_token, true), false);
+        assert.equal(await finish(reclaimed.claim_token, false), true);
+        assert.equal(
+          (await rows("select * from public.claim_notifications(20)")).length,
+          0,
+        );
+        await db.query(
+          "update public.notification_outbox set next_attempt_at=now()-interval '1 minute' where id=$1",
+          [item.id],
+        );
+        const retry = (
+          await rows("select * from public.claim_notifications(1)")
+        )[0];
+        assert.equal(await finish(retry.claim_token, true), true);
+        assert.equal(await finish(retry.claim_token, true), false);
+        await assert.rejects(
+          () => rows("select * from public.claim_notifications(100)"),
+          /Invalid batch size/,
+        );
+      },
+    );
+    await t.test(
+      "reviewed educator resources remain readable without allowing draft references to expose private files",
+      async () => {
+        await as("authenticated", adminId, "aal2");
+        const file = (
+          await rows(
+            `insert into public.media_assets(title,bucket,path,mime_type,size_bytes,owner_id) values('Reviewed teaching resource','restricted-media','${adminId}/reviewed.pdf','application/pdf',100,'${adminId}') returning id`,
+          )
+        )[0];
+        await db.exec(
+          `insert into storage.objects(bucket_id,name) values('restricted-media','${adminId}/reviewed.pdf')`,
+        );
+        await as("authenticated", educatorId);
+        const resource = (
+          await rows(
+            `insert into public.documents(title,media_id,author_id,status,visibility) values('Teaching draft','${file.id}','${educatorId}','draft','restricted') returning id`,
+          )
+        )[0];
+        assert.equal(
+          (
+            await rows(
+              `select id from public.media_assets where id='${file.id}'`,
+            )
+          ).length,
+          0,
+        );
+        assert.equal(
+          (
+            await rows(
+              `select id from storage.objects where name='${adminId}/reviewed.pdf'`,
+            )
+          ).length,
+          0,
+        );
+        await as("authenticated", adminId, "aal2");
+        await db.exec(
+          `update public.documents set status='published' where id='${resource.id}'`,
+        );
+        await as("authenticated", educatorId);
+        assert.equal(
+          (
+            await rows(
+              `select id from public.documents where id='${resource.id}'`,
+            )
+          ).length,
+          1,
+        );
+        assert.equal(
+          (
+            await rows(
+              `select id from public.media_assets where id='${file.id}'`,
+            )
+          ).length,
+          1,
+        );
+        assert.equal(
+          (
+            await rows(
+              `select id from storage.objects where name='${adminId}/reviewed.pdf'`,
+            )
+          ).length,
+          1,
+        );
+        assert.equal(
+          (
+            await rows(
+              `update public.documents set title='Unauthorised change' where id='${resource.id}' returning id`,
+            )
+          ).length,
+          0,
+        );
+        assert.equal(
+          (
+            await rows(
+              `delete from public.documents where id='${resource.id}' returning id`,
+            )
+          ).length,
+          0,
+        );
+        await as("anon");
+        await assert.rejects(() =>
+          rows(`select id from public.media_assets where id='${file.id}'`),
+        );
+      },
+    );
   } finally {
     await db.close();
   }

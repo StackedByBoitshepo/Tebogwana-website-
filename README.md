@@ -19,11 +19,11 @@ Copy `.env.example` to `.env.local`, configure your Supabase project, apply all 
 
 ## Included
 
-- Twenty public pages including home, dynamic published news and project detail pages, educator directory, searchable resources and monthly/list event calendar.
-- Role-protected staff portal with database counts, reusable CRUD screens, draft/publication controls, staff invitations, platform account deactivation and role management.
+- Twenty public pages including home, dynamic published news and project detail pages, educator directory, database-wide search/pagination and a monthly/list event calendar with multi-day events.
+- Role-protected staff portal with database counts, searchable CRUD screens, private draft previews, labelled website settings forms, staff invitations, platform account deactivation and role management.
 - Educator self-service for authorised biography/subjects changes, own draft announcements and restricted teaching resources.
 - Direct-to-Supabase uploads, MIME signature and size checks, public authorisation checks, private signed downloads and project attachments.
-- Private enquiry storage, CAPTCHA, database rate limiting, notification outbox with retries and delivery history.
+- Private enquiry storage, CAPTCHA, database rate limiting, notification outbox with leased worker claims, retries and delivery history.
 - Private educator email directory that tracks **provider-administered** mailboxes.
 - Row Level Security on application tables, MFA for administrators, server authorization and database audit triggers.
 - Database migrations, deployment configuration, operational guidance and automated database/security/validation tests.

@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { themeChecks } from "./theme";
+import { pages } from "./catalog";
 export type Field = {
   name: string;
   label: string;
@@ -44,7 +46,16 @@ export const modules: Record<string, Module> = {
     label: "Website pages",
     singular: "page",
     publish: true,
-    fields: [...common, text("slug", "Page slug", true)],
+    fields: [
+      ...common,
+      {
+        name: "slug",
+        label: "Website page",
+        type: "select",
+        options: pages.map((page) => page.slug),
+        required: true,
+      },
+    ],
   },
   announcements: {
     label: "News & announcements",
@@ -309,7 +320,21 @@ const settingsSchema = z.discriminatedUnion("key", [
             .regex(/^#[a-fA-F0-9]{6}$/)
             .optional(),
         })
-        .strict(),
+        .strict()
+        .superRefine((value, ctx) => {
+          if (
+            Object.values(value).some(
+              (color) => color && !/^#[a-fA-F0-9]{6}$/.test(color),
+            )
+          )
+            return;
+          for (const check of themeChecks(value))
+            if (check.ratio < 4.5)
+              ctx.addIssue({
+                code: "custom",
+                message: `${check.label} must have at least 4.5:1 contrast.`,
+              });
+        }),
     })
     .strict(),
   z
@@ -334,10 +359,7 @@ const schemas: Record<string, z.ZodType> = {
   content_pages: z
     .object({
       ...base,
-      slug: z
-        .string()
-        .regex(/^[a-z0-9-]+$/)
-        .max(80),
+      slug: z.enum(pages.map((page) => page.slug)),
     })
     .strict(),
   announcements: z
