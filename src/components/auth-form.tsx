@@ -1,0 +1,265 @@
+"use client";
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { browserClient } from "@/lib/supabase/browser";
+export function AuthForm({
+  initial = "login",
+}: {
+  initial?: "login" | "mfa" | "password";
+}) {
+  const [mode, setMode] = useState<string>(initial),
+    [message, setMessage] = useState(""),
+    [busy, setBusy] = useState(false),
+    [qr, setQr] = useState(""),
+    [factor, setFactor] = useState("");
+  const router = useRouter();
+  async function action(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setMessage("");
+    setBusy(true);
+    const data = new FormData(e.currentTarget);
+    const db = browserClient();
+    try {
+      if (mode === "login") {
+        const { error } = await db.auth.signInWithPassword({
+          email: String(data.get("email")),
+          password: String(data.get("password")),
+        });
+        if (error)
+          throw new Error(
+            "Sign-in failed. Check your credentials and try again.",
+          );
+        const { data: role } = await db.rpc("my_role");
+        if (!role) {
+          await db.auth.signOut();
+          throw new Error("This account does not have active platform access.");
+        }
+        if (role === "educator") {
+          router.replace("/admin");
+          router.refresh();
+        } else setMode("mfa");
+      } else if (mode === "recovery") {
+        const { error } = await db.auth.resetPasswordForEmail(
+          String(data.get("email")),
+          { redirectTo: `${window.location.origin}/auth/recovery` },
+        );
+        if (error) throw error;
+        setMessage(
+          "If an authorised account exists, a password recovery email will be sent.",
+        );
+      } else if (mode === "password") {
+        const password = String(data.get("password"));
+        if (password !== data.get("confirm"))
+          throw new Error("The passwords do not match.");
+        const { error } = await db.auth.updateUser({ password });
+        if (error) throw error;
+        router.replace("/admin");
+        router.refresh();
+      } else {
+        let id = factor;
+        if (!id) {
+          const { data, error } = await db.auth.mfa.listFactors();
+          if (error) throw error;
+          id = data.totp.find((f) => f.status === "verified")?.id || "";
+        }
+        if (!id) throw new Error("Set up your authenticator first.");
+        const { error } = await db.auth.mfa.challengeAndVerify({
+          factorId: id,
+          code: String(data.get("code")),
+        });
+        if (error)
+          throw new Error(
+            "Verification failed. Please use a current six-digit code.",
+          );
+        router.replace("/admin");
+        router.refresh();
+      }
+    } catch (error) {
+      setMessage(
+        error instanceof Error
+          ? error.message
+          : "Authentication is unavailable.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function enroll() {
+    setBusy(true);
+    setMessage("");
+    try {
+      const db = browserClient();
+      const { data: factors, error: listError } =
+        await db.auth.mfa.listFactors();
+      if (listError) throw listError;
+      if (factors.totp.some((f) => f.status === "verified")) {
+        setMessage(
+          "An authenticator is already enrolled. Enter its current code below.",
+        );
+        return;
+      }
+      for (const pending of factors.all.filter(
+        (f) => f.factor_type === "totp" && f.status === "unverified",
+      ))
+        await db.auth.mfa.unenroll({ factorId: pending.id });
+      const { data, error } = await db.auth.mfa.enroll({
+        factorType: "totp",
+        friendlyName: "Tebogwana staff",
+        issuer: "Tebogwana",
+      });
+      if (error) throw error;
+      setFactor(data.id);
+      setQr(data.totp.qr_code);
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Unable to enrol.");
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <form className="form" onSubmit={action}>
+      <h2>
+        {mode === "login"
+          ? "Staff sign-in"
+          : mode === "recovery"
+            ? "Recover your account"
+            : mode === "password"
+              ? "Set your password"
+              : "Two-factor verification"}
+      </h2>
+      {mode === "mfa" ? (
+        <>
+          <p className="admin-hint">
+            Administrators must verify with an authenticator app before
+            accessing school records.
+          </p>
+          {qr ? (
+            <img
+              className="mfa-qr"
+              src={qr}
+              alt="Scan this QR code with your authenticator app"
+            />
+          ) : (
+            <button
+              type="button"
+              className="button button-outline"
+              disabled={busy}
+              onClick={enroll}
+            >
+              Set up an authenticator
+            </button>
+          )}
+          <label>
+            Six-digit authentication code
+            <input
+              name="code"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              pattern="[0-9]{6}"
+              minLength={6}
+              maxLength={6}
+              required
+            />
+          </label>
+        </>
+      ) : (
+        <>
+          {mode !== "password" && (
+            <label>
+              School account email
+              <input
+                type="email"
+                name="email"
+                autoComplete="username"
+                required
+              />
+            </label>
+          )}
+          {mode !== "recovery" && (
+            <label>
+              {mode === "password" ? "New password" : "Password"}
+              <input
+                type="password"
+                name="password"
+                autoComplete={
+                  mode === "password" ? "new-password" : "current-password"
+                }
+                required
+                minLength={mode === "password" ? 12 : 1}
+                maxLength={128}
+              />
+            </label>
+          )}
+          {mode === "password" && (
+            <label>
+              Confirm password
+              <input
+                type="password"
+                name="confirm"
+                autoComplete="new-password"
+                required
+                minLength={12}
+                maxLength={128}
+              />
+            </label>
+          )}
+        </>
+      )}
+      {message && (
+        <div
+          className={mode === "recovery" ? "form-status" : "form-error"}
+          role="status"
+        >
+          {message}
+        </div>
+      )}
+      <button className="button button-navy" disabled={busy}>
+        {busy
+          ? "Please wait…"
+          : mode === "login"
+            ? "Sign in securely"
+            : mode === "recovery"
+              ? "Send recovery link"
+              : mode === "password"
+                ? "Save password"
+                : "Verify & continue"}
+      </button>
+      {mode === "login" && (
+        <button
+          className="text-link"
+          type="button"
+          onClick={() => {
+            setMode("recovery");
+            setMessage("");
+          }}
+        >
+          Forgot your password?
+        </button>
+      )}
+      {mode === "recovery" && (
+        <button
+          className="text-link"
+          type="button"
+          onClick={() => {
+            setMode("login");
+            setMessage("");
+          }}
+        >
+          ← Back to sign-in
+        </button>
+      )}
+      {mode === "mfa" && (
+        <button
+          className="text-link"
+          type="button"
+          onClick={async () => {
+            await browserClient().auth.signOut();
+            setMode("login");
+          }}
+        >
+          Sign out
+        </button>
+      )}
+    </form>
+  );
+}

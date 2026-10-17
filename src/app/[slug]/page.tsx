@@ -1,0 +1,195 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import type { Metadata } from "next";
+import { ArrowUpRight, ChevronRight, ShieldCheck } from "lucide-react";
+import { pages } from "@/lib/catalog";
+import { getPublic, settings } from "@/lib/content";
+import { PublicCollection } from "@/components/public-collection";
+import { ContactForm } from "@/components/contact-form";
+export const dynamic = "force-dynamic";
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+  const { slug } = await params;
+  const page = pages.find((p) => p.slug === slug);
+  return { title: page?.title || "Page not found", description: page?.intro };
+}
+export default async function SchoolPage({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}) {
+  const { slug } = await params;
+  const page = pages.find((p) => p.slug === slug);
+  if (!page) notFound();
+  const [content, collection, contact] = await Promise.all([
+    getPublic("content_pages"),
+    "collection" in page ? getPublic(page.collection) : Promise.resolve(null),
+    slug === "contact"
+      ? settings("contact")
+      : Promise.resolve({} as Record<string, unknown>),
+  ]);
+  const pageContent = content.records.find((r) => r.slug === slug);
+  const visible =
+    collection?.records.filter(
+      (r) => slug !== "policies" || r.category?.toLowerCase() === "policy",
+    ) || [];
+  return (
+    <main id="main-content">
+      <div className="page-banner">
+        <div className="container">
+          <nav aria-label="Breadcrumb" className="breadcrumbs">
+            <Link href="/">Home</Link>
+            <ChevronRight size={12} />
+            <span>{page.group}</span>
+            <ChevronRight size={12} />
+            <span>{page.title}</span>
+          </nav>
+          <div className="eyebrow">{page.group}</div>
+          <h1>{page.title}</h1>
+          <p>{page.intro}</p>
+        </div>
+      </div>
+      <div className="container page-layout">
+        <aside className="page-sidebar">
+          <span className="eyebrow dark">EXPLORE TEBOGWANA</span>
+          {pages
+            .filter(
+              (p) =>
+                p.group === page.group ||
+                ["contact", "resources"].includes(p.slug),
+            )
+            .map((p) => (
+              <Link
+                className={p.slug === slug ? "selected" : ""}
+                key={p.slug}
+                href={`/${p.slug}`}
+              >
+                {p.title}
+                <ChevronRight size={13} />
+              </Link>
+            ))}
+          <div className="sidebar-note">
+            <ShieldCheck size={23} />
+            <p>School information is published by authorised staff.</p>
+          </div>
+        </aside>
+        <div className="page-content">
+          {pageContent ? (
+            <div className="prose">
+              <h2>{pageContent.title}</h2>
+              {pageContent.body?.split(/\n\s*\n/).map((p, i) => (
+                <p key={i}>{p}</p>
+              ))}
+            </div>
+          ) : !collection && slug !== "contact" && slug !== "privacy" ? (
+            <div className="prose">
+              <h2>
+                {slug === "about"
+                  ? "Embracing our tomorrow."
+                  : "School information"}
+              </h2>
+              {slug === "about" && (
+                <p>
+                  Tebogwana Engineering School of Specialisation brings together
+                  the identity of a school and the possibilities of engineering.
+                  The official crest pairs an open book with engineering gears,
+                  under the motto “Embracing our tomorrow”.
+                </p>
+              )}
+              <p className="information-note">
+                {content.state === "error"
+                  ? "This page is temporarily unavailable."
+                  : "Detailed school-approved information for this page has not yet been published."}
+              </p>
+              <Link className="text-link" href="/contact">
+                Contact the school for guidance <ArrowUpRight size={16} />
+              </Link>
+            </div>
+          ) : null}
+          {slug === "privacy" && !pageContent && (
+            <div className="prose">
+              <h2>Your information, handled with care.</h2>
+              <p>
+                This platform is designed to collect only the details needed to
+                respond to contact enquiries: your name, email address, subject
+                and message. Please do not submit identity numbers, health
+                information, learner records or other sensitive personal
+                information.
+              </p>
+              <p>
+                Contact enquiries are restricted to authorised school
+                administrators. The application uses Supabase for database,
+                authentication and file storage, and is prepared for hosting on
+                Vercel. When configured, Cloudflare Turnstile checks contact
+                submissions for abuse. An authorised notification provider
+                receives only an enquiry reference and a link to the private
+                staff portal.
+              </p>
+              <p>
+                You may use the contact form to request access to, correction
+                of, or deletion of your personal information, subject to the
+                school’s applicable retention obligations.
+              </p>
+              <h3>Information still to be confirmed before launch</h3>
+              <p>
+                The school must approve its Information Officer contact details,
+                purposes and lawful basis, retention periods, hosting region,
+                operator agreements and any international transfer arrangements
+                before collecting real enquiries. This is an implementation
+                notice awaiting that approval.
+              </p>
+              <p>
+                The staff portal uses essential session cookies. This
+                application does not install advertising or analytics cookies.
+              </p>
+            </div>
+          )}
+          {slug === "contact" && (
+            <div className="contact-layout">
+              <div className="prose">
+                <h2>How can we help?</h2>
+                <p>
+                  Send an enquiry to the school administration. For your
+                  privacy, please do not include sensitive learner information.
+                </p>
+                {["address", "telephone", "email"].map((key) =>
+                  typeof contact[key] === "string" && contact[key] ? (
+                    <div className="contact-detail" key={key}>
+                      <span>{key}</span>
+                      <p>
+                        {key === "email" ? (
+                          <a href={`mailto:${contact[key]}`}>
+                            {String(contact[key])}
+                          </a>
+                        ) : (
+                          String(contact[key])
+                        )}
+                      </p>
+                    </div>
+                  ) : null,
+                )}
+                {!contact.email && !contact.telephone && !contact.address && (
+                  <p className="information-note">
+                    Official address, telephone and email details are awaiting
+                    school confirmation.
+                  </p>
+                )}
+              </div>
+              <ContactForm />
+            </div>
+          )}
+          {collection && (
+            <PublicCollection
+              records={visible}
+              state={collection.state}
+              slug={slug}
+            />
+          )}
+        </div>
+      </div>
+    </main>
+  );
+}

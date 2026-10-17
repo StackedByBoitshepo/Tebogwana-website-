@@ -1,0 +1,802 @@
+"use client";
+import { useCallback, useEffect, useState } from "react";
+import { Plus, RefreshCw, Upload } from "lucide-react";
+import { modules, type Field } from "@/lib/modules";
+import { browserClient } from "@/lib/supabase/browser";
+import { allowedMimes, MAX_FILE_BYTES, detectMime } from "@/lib/files";
+import { dateZA } from "@/lib/catalog";
+type Row = Record<string, unknown> & { id: string };
+type Option = { id: string; title: string };
+const references: Record<string, string> = {
+  media_id: "media_assets",
+  department_id: "departments",
+  category_id: "project_categories",
+  project_id: "school_projects",
+  educator_id: "educators",
+};
+function stringify(value: unknown) {
+  return value === null || value === undefined
+    ? ""
+    : typeof value === "object"
+      ? JSON.stringify(value, null, 2)
+      : String(value);
+}
+function inputDate(value: unknown) {
+  if (!value) return "";
+  const d = new Date(String(value));
+  return new Date(d.getTime() + 7200000).toISOString().slice(0, 16);
+}
+export function AdminModule({
+  module,
+  role,
+}: {
+  module: string;
+  role: string;
+}) {
+  const config = modules[module];
+  const [records, setRecords] = useState<Row[]>([]),
+    [count, setCount] = useState(0),
+    [page, setPage] = useState(0),
+    [loading, setLoading] = useState(true),
+    [busy, setBusy] = useState(false),
+    [error, setError] = useState(""),
+    [notice, setNotice] = useState(""),
+    [editing, setEditing] = useState<Row | null>(null),
+    [options, setOptions] = useState<Record<string, Option[]>>({});
+  const ownProfile = role === "educator" && module === "educators";
+  const fields = ownProfile
+    ? config.fields.filter((f) => ["body", "subjects"].includes(f.name))
+    : config.fields;
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const res = await fetch(`/api/admin/${module}?page=${page}`, {
+        cache: "no-store",
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error);
+      setRecords(data.records);
+      setCount(data.count);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Unable to load records.");
+    } finally {
+      setLoading(false);
+    }
+  }, [module, page]);
+  useEffect(() => {
+    setEditing(null);
+    setNotice("");
+    void load();
+  }, [load]);
+  useEffect(() => {
+    let active = true;
+    fetch("/api/admin/options")
+      .then((r) => (r.ok ? r.json() : {}))
+      .then((data) => {
+        if (active) setOptions(data);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [module]);
+  async function request(url: string, method: string, value: unknown) {
+    const res = await fetch(url, {
+      method,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(value),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.details?.[0]?.message || data.error);
+    return data;
+  }
+  async function save(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!editing) return;
+    setBusy(true);
+    setError("");
+    const data = new FormData(event.currentTarget);
+    const value: Record<string, unknown> = {};
+    try {
+      for (const field of fields) {
+        const v = data.get(field.name);
+        value[field.name] =
+          field.type === "checkbox"
+            ? v === "on"
+            : field.type === "json"
+              ? JSON.parse(String(v))
+              : field.type === "date"
+                ? v
+                  ? new Date(`${v}:00+02:00`).toISOString()
+                  : null
+                : String(v ?? "");
+      }
+      if (config.publish && !ownProfile) {
+        value.status = role === "educator" ? "draft" : data.get("status");
+        value.visibility = data.get("visibility");
+      }
+      await request(`/api/admin/${module}`, editing.id ? "PATCH" : "POST", {
+        ...(editing.id ? { id: editing.id } : {}),
+        value,
+      });
+      setEditing(null);
+      setNotice(
+        role === "educator" && !ownProfile
+          ? "Draft saved for administrator review."
+          : "Changes saved to the school database.",
+      );
+      await load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Unable to save.");
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function remove(row: Row) {
+    if (
+      !window.confirm(
+        `Delete this ${config.singular}? This cannot be undone.${module === "media_assets" ? " Public files may have been downloaded or cached." : ""}`,
+      )
+    )
+      return;
+    setBusy(true);
+    setError("");
+    try {
+      await request(
+        module === "media_assets"
+          ? `/api/admin/media/${row.id}`
+          : `/api/admin/${module}`,
+        "DELETE",
+        { id: row.id },
+      );
+      setNotice("Record deleted.");
+      await load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Unable to delete.");
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function publish(row: Row) {
+    setBusy(true);
+    setError("");
+    try {
+      const value: Record<string, unknown> = {};
+      for (const field of config.fields)
+        value[field.name] =
+          row[field.name] ?? (field.type === "checkbox" ? false : "");
+      value.status = row.status === "published" ? "draft" : "published";
+      value.visibility = row.visibility;
+      await request(`/api/admin/${module}`, "PATCH", { id: row.id, value });
+      setNotice(
+        value.status === "published"
+          ? "Content published."
+          : "Content unpublished.",
+      );
+      await load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Unable to publish.");
+    } finally {
+      setBusy(false);
+    }
+  }
+  const canCreate =
+    !config.readonly &&
+    !ownProfile &&
+    !["profiles", "contact_enquiries"].includes(module);
+  const columns =
+    module === "contact_enquiries"
+      ? ["name", "email", "subject", "message", "status", "created_at"]
+      : module === "media_assets"
+        ? ["title", "mime_type", "bucket", "size_bytes", "id"]
+        : module === "audit_logs"
+          ? [
+              "action",
+              "table_name",
+              "record_id",
+              "changed_fields",
+              "actor_id",
+              "created_at",
+            ]
+          : module === "notification_outbox"
+            ? [
+                "enquiry_id",
+                "attempts",
+                "delivered_at",
+                "last_error",
+                "next_attempt_at",
+              ]
+            : module === "profiles"
+              ? ["display_name", "active", "id"]
+              : module === "user_roles"
+                ? ["user_id", "role"]
+                : module === "website_settings"
+                  ? ["key", "value"]
+                  : module === "educator_email_accounts"
+                    ? [
+                        "title",
+                        "provider",
+                        "provisioning_status",
+                        "educator_id",
+                      ]
+                    : [
+                        "title",
+                        ...(config.publish ? ["status", "visibility"] : []),
+                        "id",
+                      ];
+  function fieldInput(field: Field) {
+    const v = editing?.[field.name];
+    const ref = references[field.name];
+    if (field.type === "checkbox")
+      return (
+        <label key={field.name} className="check-label">
+          <input
+            type="checkbox"
+            name={field.name}
+            defaultChecked={
+              v === undefined ? field.name === "active" : Boolean(v)
+            }
+          />
+          <span>{field.label}</span>
+        </label>
+      );
+    return (
+      <label key={field.name}>
+        {field.label}
+        {field.required ? " *" : ""}
+        {ref ? (
+          <select
+            name={field.name}
+            defaultValue={stringify(v)}
+            required={field.required}
+          >
+            <option value="">Select {field.label.toLowerCase()}</option>
+            {options[ref]?.map((o) => (
+              <option key={o.id} value={o.id}>
+                {o.title}
+              </option>
+            ))}
+          </select>
+        ) : field.type === "textarea" || field.type === "json" ? (
+          <textarea
+            name={field.name}
+            required={field.required}
+            defaultValue={
+              field.type === "json"
+                ? v === undefined
+                  ? "{}"
+                  : JSON.stringify(v, null, 2)
+                : stringify(v)
+            }
+            rows={field.type === "textarea" ? 8 : 5}
+            maxLength={field.type === "textarea" ? 30000 : 20000}
+          />
+        ) : field.type === "select" ? (
+          <select
+            name={field.name}
+            defaultValue={stringify(v) || field.options?.[0]}
+            required={field.required}
+          >
+            {field.options?.map((o) => (
+              <option key={o}>{o}</option>
+            ))}
+          </select>
+        ) : (
+          <input
+            name={field.name}
+            type={
+              field.type === "date" ? "datetime-local" : field.type || "text"
+            }
+            defaultValue={field.type === "date" ? inputDate(v) : stringify(v)}
+            required={field.required}
+            maxLength={field.type === "date" ? undefined : 300}
+          />
+        )}
+        {field.help && <small>{field.help}</small>}
+        {field.type === "date" && (
+          <small>South African Standard Time (UTC+02:00)</small>
+        )}
+      </label>
+    );
+  }
+  return (
+    <>
+      <div className="admin-module-top">
+        <h2>{config.label}</h2>
+        <div className="flex gap-3">
+          <button
+            className="icon-button"
+            aria-label="Refresh records"
+            disabled={loading || busy}
+            onClick={load}
+          >
+            <RefreshCw size={16} />
+          </button>
+          {canCreate && (
+            <button
+              className="button button-navy"
+              onClick={() => {
+                setEditing({ id: "" });
+                setError("");
+              }}
+            >
+              <Plus size={16} />
+              Add {config.singular}
+            </button>
+          )}
+        </div>
+      </div>
+      {role === "educator" && (
+        <div className="role-note">
+          Your access is limited to your own profile, draft announcements and
+          restricted teaching resources. Administrators review and publish
+          submissions.
+        </div>
+      )}
+      {module === "website_settings" && (
+        <p className="admin-hint">
+          homepage: heading, introduction. contact: address, telephone, email.
+          theme: navy, accent, background (hex colours). email: provider, domain
+          and onboarding guidance. Never store credentials here.
+        </p>
+      )}
+      {module === "user_roles" && (
+        <p className="admin-hint">
+          Assign a role to an existing user ID. Use User accounts to invite
+          staff. Administrator roles require two-factor verification.
+        </p>
+      )}
+      {module === "educator_email_accounts" && (
+        <p className="admin-hint">
+          This private directory tracks accounts created by an authorised
+          Microsoft 365 or Google Workspace administrator. Saving an entry does
+          not create a mailbox. Provision, suspend and recover mailboxes in your
+          provider’s admin console, then update this record.
+        </p>
+      )}
+      {module === "profiles" && (
+        <Invite
+          onSuccess={() => {
+            setNotice("Invitation sent.");
+            void load();
+          }}
+        />
+      )}
+      {module === "media_assets" && (
+        <MediaUpload
+          role={role}
+          onSuccess={(id) => {
+            setNotice(`File uploaded. Asset ID: ${id}`);
+            void load();
+          }}
+        />
+      )}
+      {module === "documents" && role === "educator" && (
+        <MediaUpload
+          role={role}
+          onSuccess={(id) => {
+            setNotice(`Restricted file uploaded. Asset ID: ${id}`);
+            fetch("/api/admin/options")
+              .then((r) => r.json())
+              .then(setOptions)
+              .catch(() => {});
+          }}
+        />
+      )}
+      {module === "notification_outbox" && (
+        <div className="mb-6">
+          <p className="admin-hint">
+            Failed notifications retry with backoff. The provider must honour
+            the Idempotency-Key header.
+          </p>
+          <button
+            className="button button-outline"
+            disabled={busy}
+            onClick={async () => {
+              setBusy(true);
+              try {
+                const result = await request(
+                  "/api/admin/notifications",
+                  "POST",
+                  {},
+                );
+                setNotice(`${result.delivered} notification(s) delivered.`);
+                await load();
+              } catch (e) {
+                setError(
+                  e instanceof Error ? e.message : "Delivery unavailable.",
+                );
+              } finally {
+                setBusy(false);
+              }
+            }}
+          >
+            Retry due notifications
+          </button>
+        </div>
+      )}
+      {notice && (
+        <div role="status" className="form-status mb-6">
+          {notice}
+        </div>
+      )}
+      {error && (
+        <div role="alert" className="form-error mb-6">
+          {error}
+        </div>
+      )}
+      {editing && (
+        <section className="admin-editor">
+          <h2>
+            {editing.id ? "Edit" : "Create"} {config.singular}
+          </h2>
+          <form key={editing.id || "new"} className="form" onSubmit={save}>
+            <div className="admin-fields">
+              {fields.map(fieldInput)}
+              {config.publish && !ownProfile && (
+                <>
+                  <label>
+                    Publication status
+                    <select
+                      name="status"
+                      defaultValue={stringify(editing.status) || "draft"}
+                      disabled={role === "educator"}
+                    >
+                      <option value="draft">Draft / awaiting review</option>
+                      <option value="published">Published</option>
+                    </select>
+                  </label>
+                  <label>
+                    Access
+                    <select
+                      name="visibility"
+                      defaultValue={
+                        stringify(editing.visibility) ||
+                        (role === "educator" ? "restricted" : "public")
+                      }
+                    >
+                      <option value="public">Public</option>
+                      <option value="restricted">Restricted to staff</option>
+                    </select>
+                  </label>
+                </>
+              )}
+            </div>
+            <div className="form-actions">
+              <button
+                type="button"
+                className="button button-outline"
+                disabled={busy}
+                onClick={() => setEditing(null)}
+              >
+                Cancel
+              </button>
+              <button className="button button-navy" disabled={busy}>
+                {busy ? "Saving…" : "Save changes"}
+              </button>
+            </div>
+          </form>
+        </section>
+      )}
+      {loading ? (
+        <p className="admin-hint" role="status">
+          Loading records from the database…
+        </p>
+      ) : (
+        <>
+          <div className="data-table-wrap">
+            <table className="data-table">
+              <thead>
+                <tr>
+                  {columns.map((c) => (
+                    <th key={c}>{c.replaceAll("_", " ")}</th>
+                  ))}
+                  {(!config.readonly || module === "media_assets") && (
+                    <th>Actions</th>
+                  )}
+                </tr>
+              </thead>
+              <tbody>
+                {records.length ? (
+                  records.map((row) => (
+                    <tr key={row.id}>
+                      {columns.map((c) => (
+                        <td key={c}>
+                          {c === "status" ? (
+                            <span className={`badge ${row.status}`}>
+                              {stringify(row[c])}
+                            </span>
+                          ) : c === "created_at" ||
+                            c === "next_attempt_at" ||
+                            c === "delivered_at" ? (
+                            row[c] ? (
+                              dateZA(String(row[c]), true)
+                            ) : (
+                              "—"
+                            )
+                          ) : typeof row[c] === "object" ? (
+                            <pre>{stringify(row[c])}</pre>
+                          ) : typeof row[c] === "boolean" ? (
+                            row[c] ? (
+                              "Yes"
+                            ) : (
+                              "No"
+                            )
+                          ) : (
+                            stringify(row[c]) || "—"
+                          )}
+                        </td>
+                      ))}
+                      {(!config.readonly || module === "media_assets") && (
+                        <td>
+                          <div className="table-actions">
+                            {!config.readonly && (
+                              <button
+                                disabled={busy}
+                                onClick={() => {
+                                  setEditing(row);
+                                  setError("");
+                                }}
+                              >
+                                Edit
+                              </button>
+                            )}
+                            {config.publish && role !== "educator" && (
+                              <button
+                                disabled={busy}
+                                onClick={() => publish(row)}
+                              >
+                                {row.status === "published"
+                                  ? "Unpublish"
+                                  : "Publish"}
+                              </button>
+                            )}
+                            {module === "media_assets" && (
+                              <a
+                                className="text-link"
+                                target="_blank"
+                                rel="noreferrer"
+                                href={`/api/media/${row.id}`}
+                              >
+                                Preview
+                              </a>
+                            )}
+                            {module !== "profiles" && !ownProfile && (
+                              <button
+                                disabled={busy}
+                                onClick={() => remove(row)}
+                              >
+                                Delete
+                              </button>
+                            )}
+                          </div>
+                        </td>
+                      )}
+                    </tr>
+                  ))
+                ) : (
+                  <tr>
+                    <td colSpan={columns.length + 1}>No records yet.</td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+          <div className="flex items-center justify-between gap-4 mt-6">
+            <span className="admin-hint">
+              {count} record(s) · Page {page + 1}
+            </span>
+            <div className="flex gap-3">
+              <button
+                className="button button-outline"
+                disabled={!page || busy}
+                onClick={() => setPage(page - 1)}
+              >
+                Previous
+              </button>
+              <button
+                className="button button-outline"
+                disabled={(page + 1) * 30 >= count || busy}
+                onClick={() => setPage(page + 1)}
+              >
+                Next
+              </button>
+            </div>
+          </div>
+        </>
+      )}
+    </>
+  );
+}
+function Invite({ onSuccess }: { onSuccess: () => void }) {
+  const [busy, setBusy] = useState(false),
+    [error, setError] = useState("");
+  return (
+    <details className="upload-panel">
+      <summary>Invite a staff account</summary>
+      <form
+        className="form mt-6"
+        onSubmit={async (e) => {
+          e.preventDefault();
+          setBusy(true);
+          setError("");
+          const form = e.currentTarget,
+            data = new FormData(form);
+          try {
+            const res = await fetch("/api/admin/invite", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(Object.fromEntries(data)),
+            });
+            const result = await res.json();
+            if (!res.ok) throw new Error(result.error);
+            form.reset();
+            onSuccess();
+          } catch (e) {
+            setError(e instanceof Error ? e.message : "Invitation failed.");
+          } finally {
+            setBusy(false);
+          }
+        }}
+      >
+        <label>
+          Full name
+          <input name="display_name" required minLength={2} maxLength={120} />
+        </label>
+        <label>
+          Authorised school email
+          <input name="email" type="email" required />
+        </label>
+        <label>
+          Role
+          <select name="role">
+            <option value="educator">Educator</option>
+            <option value="school_admin">School administrator</option>
+            <option value="super_admin">Super administrator</option>
+          </select>
+        </label>
+        {error && (
+          <p role="alert" className="form-error">
+            {error}
+          </p>
+        )}
+        <button className="button button-navy" disabled={busy}>
+          {busy ? "Sending…" : "Send invitation"}
+        </button>
+      </form>
+    </details>
+  );
+}
+function MediaUpload({
+  role,
+  onSuccess,
+}: {
+  role: string;
+  onSuccess: (id: string) => void;
+}) {
+  const [busy, setBusy] = useState(false),
+    [error, setError] = useState("");
+  return (
+    <details className="upload-panel">
+      <summary className="flex items-center gap-3">
+        <Upload size={18} /> Upload a file
+      </summary>
+      <form
+        className="form mt-6"
+        onSubmit={async (e) => {
+          e.preventDefault();
+          setBusy(true);
+          setError("");
+          const form = e.currentTarget,
+            data = new FormData(form);
+          try {
+            const file = data.get("file") as File;
+            if (
+              !file?.size ||
+              file.size > MAX_FILE_BYTES ||
+              !allowedMimes.includes(file.type)
+            )
+              throw new Error(
+                "Choose a JPEG, PNG, WebP, PDF or MP4 file up to 20 MB.",
+              );
+            if (
+              detectMime(
+                new Uint8Array(await file.slice(0, 32).arrayBuffer()),
+              ) !== file.type
+            )
+              throw new Error(
+                "The file contents do not match its declared type.",
+              );
+            const value = {
+              title: String(data.get("title")),
+              mime: file.type,
+              size: file.size,
+              visibility:
+                role === "educator"
+                  ? "restricted"
+                  : String(data.get("visibility")),
+              consent: data.get("consent") === "on",
+            };
+            const init = await fetch("/api/admin/upload", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(value),
+            });
+            const signed = await init.json();
+            if (!init.ok) throw new Error(signed.error);
+            const { error: uploadError } = await browserClient()
+              .storage.from(signed.bucket)
+              .uploadToSignedUrl(signed.path, signed.token, file, {
+                contentType: file.type,
+              });
+            if (uploadError) throw uploadError;
+            const finish = await fetch("/api/admin/upload", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ ...value, path: signed.path }),
+            });
+            const result = await finish.json();
+            if (!finish.ok) throw new Error(result.error);
+            form.reset();
+            onSuccess(result.id);
+          } catch (e) {
+            setError(e instanceof Error ? e.message : "Upload failed.");
+          } finally {
+            setBusy(false);
+          }
+        }}
+      >
+        <label>
+          Asset title
+          <input name="title" required maxLength={200} />
+        </label>
+        <label>
+          File
+          <input
+            type="file"
+            name="file"
+            required
+            accept="image/jpeg,image/png,image/webp,application/pdf,video/mp4"
+          />
+          <small>
+            Maximum 20 MB. SVG, executable and office macro files are not
+            accepted.
+          </small>
+        </label>
+        {role !== "educator" && (
+          <label>
+            File access
+            <select name="visibility">
+              <option value="restricted">
+                Restricted — signed staff downloads
+              </option>
+              <option value="public">
+                Public — anyone with the link may access it
+              </option>
+            </select>
+            <small>
+              A public file cannot be made private by unpublishing a page.
+              Upload confidential files as restricted.
+            </small>
+          </label>
+        )}
+        <label className="check-label">
+          <input type="checkbox" name="consent" />
+          <span>
+            I have recorded the necessary authorisation and any required consent
+            to publish this file. Required for public uploads.
+          </span>
+        </label>
+        {error && (
+          <p className="form-error" role="alert">
+            {error}
+          </p>
+        )}
+        <button className="button button-navy" disabled={busy}>
+          {busy ? "Uploading…" : "Upload to school storage"}
+        </button>
+      </form>
+    </details>
+  );
+}

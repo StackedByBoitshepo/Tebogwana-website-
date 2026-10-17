@@ -1,0 +1,41 @@
+# Verification and remaining acceptance work
+
+## Verified locally
+
+The user story is: visitors read school-approved published content; authorised staff sign in, pass role/MFA checks and save data through API routes to PostgreSQL, which controls publication and private access. Uploads use a separate protected Supabase Storage flow.
+
+The implemented SQL migrations are executed in a fresh PGlite PostgreSQL test instance with **test-only auth/storage fixtures**, not production Supabase. Automated tests verify RLS, anonymous projections, scheduled announcements, private enquiry access, draft-only educator submissions, profile field restrictions, role escalation prevention, inactive account enforcement, AAL1 administrator rejection, verified-admin publishing, gallery consent, public/restricted media separation, backwards event range rejection, persistent enquiries/outbox, abuse limits and last-super-admin protection. File/input validators reject unsupported signatures, extra fields and unsafe URLs.
+
+The browser suite visits all twenty public pages plus login/admin setup, checks headings and successful HTTP responses, exercises navigation, mobile menu, search and month calendar controls, and checks representative 390px mobile layouts for horizontal overflow. It also verifies contact submission is disabled while unconfigured, cross-origin administrative mutations are rejected and cron requires authentication. Screenshots and the browser report are written to the ignored `artifacts` directory. Desktop target: 1440px; mobile target: 390px. The supplied crest is used; missing institutional content is visibly unpublished.
+
+`npm run typecheck`, `npm test`, `npm run build` and `npm run test:browser` are the repeatable checks. The browser test requires installed Microsoft Edge (or adapt the channel to an authorised test browser). This is functional/responsive coverage, not an independent WCAG certification, penetration test or load test.
+
+## Not verified: live external boundaries
+
+No Supabase/Vercel/SMTP/Turnstile/mailbox/webhook credentials were provided. Docker was unavailable, so Supabase Auth, PostgREST and Storage were not started locally. Consequently **real staff sign-in, hosted database mutations, authenticated browser CRUD, object upload/download, invitation/recovery email, administrator notifications, DNS, mailboxes, Vercel deployment and restore operations have not been demonstrated against live providers**. Do not treat passing SQL tests as those demonstrations.
+
+## Required live acceptance
+
+Use an isolated Supabase development project with explicit test accounts and non-personal content. Keep fixture names clearly marked TEST and remove them afterwards.
+
+| Step                       | Expected evidence                                                                                                                      |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Apply all migrations       | Successful migration history, expected tables/views/RLS and both storage buckets                                                       |
+| Bootstrap and invite staff | Delivered invite; password set through single-use token-hash link; no public sign-up                                                   |
+| Sign in as admin           | Correct password plus authenticator challenge; private access denied at AAL1                                                           |
+| Publish announcement       | Create draft → absent from public view → publish → visible on public page without redeploy → unpublish/delete                          |
+| Manage events              | Create/update/delete dates in SAST; monthly/list views agree, upcoming homepage entry accurate                                         |
+| Manage educators           | Create department/profile, link invited educator, publish only approved fields; educator edits only own biography/subjects             |
+| Manage projects            | Create case study/category/cover and multiple attachments; restricted attachment blocks public publication                             |
+| Upload real files          | Correct supported file stored once, preview/download works; oversized/disguised file rejected; referenced file deletion blocked        |
+| Test private downloads     | Anonymous/other educators denied, administrator allowed, signed URL expires                                                            |
+| Test permissions directly  | No role escalation by changing frontend requests; inactive account denied with existing session; audit history immutable to staff      |
+| Submit enquiry             | CAPTCHA checked; record private; success reference returned; authenticated notification received; resolved/delete actions work         |
+| Test notification failure  | Simulated provider rejection retained in outbox; successful deduplicated retry; cron rejects missing/wrong secret                      |
+| Recover access             | Password recovery email and MFA recovery procedure succeed after identity verification                                                 |
+| Configure real mailboxes   | Domain verified; correct MX/SPF/DKIM/DMARC; inbound/outbound and recovery tested; directory matches provider                           |
+| Accessibility/responsive   | Keyboard, screen-reader, contrast and touch review at 320/390/768/1440px with real content; no identifying photo without authorisation |
+| Backup recovery            | Isolated restored database and matching private/public file objects, with measured recovery time                                       |
+| Launch                     | Approved privacy notice/content/consent records, real contacts, production HTTPS/domain, monitoring and named maintenance owners       |
+
+School-specific text and photography, Information Officer details, retention periods, operator arrangements and domain/provider licences remain school decisions. Publish a verified map only after the school supplies an approved location; this version does not embed an unverified map.

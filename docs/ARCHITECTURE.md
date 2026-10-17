@@ -1,0 +1,43 @@
+# Architecture
+
+The public visitor reads approved content through server-rendered Next.js pages → a stateless Supabase publishable client → explicit public database views. Staff actions flow through authenticated Next.js route handlers → a request-scoped Supabase SSR client → PostgreSQL RLS and database triggers. The service-role client is server-only and used for invitations, abuse-protected enquiries and notification delivery.
+
+## Data
+
+The three ordered migrations define profiles, roles, user_roles, educators, departments, school_projects, project_categories, announcements, events, gallery_items, documents, contact_enquiries, website_settings, media_assets, audit_logs, content_pages, project_media, educator_email_accounts and notification_outbox. The private schema stores only contact rate counters and internal functions. Database timestamps are UTC; all displayed and entered event times use Africa/Johannesburg / UTC+02:00.
+
+`content_pages.slug` maps to one of the nineteen secondary public page routes. The home page uses the `homepage` setting. Category names are descriptive taxonomy only and make no claim that every category is a school programme. Public material must be explicitly published and public. Future-dated announcements are hidden until the publication instant. Restricted documents are available through the portal, not through public collections. Public educator projections exclude user linkage, account data and authorship. Only an expressly approved school email is stored on a public educator profile; provider mailbox records remain private.
+
+Public views are intentionally security-definer, security-barrier views with explicit columns and publication filters. Anonymous users have no privileges on base application tables. Do not change these views to `security_invoker` without also redesigning anonymous RLS/table grants. Authenticated base-table access always passes RLS. Service-role keys bypass RLS and must remain server-only. All user account creation happens by invitation; auth metadata cannot grant roles.
+
+## Roles
+
+| Capability                                   | Super admin | School admin | Educator        | Visitor |
+| -------------------------------------------- | ----------- | ------------ | --------------- | ------- |
+| Read published public content                | Yes         | Yes          | Yes             | Yes     |
+| Publish/manage school content and enquiries  | Yes + MFA   | Yes + MFA    | No              | No      |
+| Update own biography and subjects            | Yes         | Yes          | Yes             | No      |
+| Submit own draft announcements/resources     | Yes         | Yes          | Yes             | No      |
+| Upload public authorised media               | Yes + MFA   | Yes + MFA    | No              | No      |
+| Upload restricted resources                  | Yes         | Yes          | Yes, own folder | No      |
+| Invite accounts / assign roles / settings    | Yes + MFA   | No           | No              | No      |
+| Read audit and notification delivery history | Yes + MFA   | Yes + MFA    | No              | No      |
+| Manage private mailbox directory             | Yes + MFA   | Yes + MFA    | No              | No      |
+
+Database helpers inspect the role from the database, the profile active flag and, for administrator powers, the signed JWT AAL2 claim. Frontend changes cannot alter these checks. Educator triggers restrict profile changes to biography and subjects and require own draft submissions. A disabled profile loses database access with its existing token. The last active super administrator cannot be demoted, deleted or disabled. Role assignments cannot be transferred to another account.
+
+## Files
+
+Uploads are signed by a protected server route and go directly to Supabase Storage to avoid Vercel request-body limits. The upload finalisation endpoint downloads the file for signature/size validation and records ownership. Only JPEG, PNG, WebP, PDF and MP4 files up to 20 MB are accepted. Restricted assets use private buckets and 60-second signed download URLs. Public assets require the administrator to attest publication authorisation. Reference constraints prevent deleting media still in use. Gallery entries require publication consent. Project attachments inherit the public parent project filter and must use approved public media before publication.
+
+Public storage objects are public as soon as they are uploaded; draft page status does not make a public object confidential. Public links may be cached or retained after deletion. Use restricted storage until authorisation is settled. Executable/SVG/HTML formats are rejected. This version does not perform malware scanning, video transcoding or EXIF stripping; staff must review files and remove metadata before public upload. Images rendered through public listings load lazily; the local school crest uses Next.js image optimisation.
+
+## Notifications and audit
+
+Enquiry creation, rate counter update and notification queue insertion happen in one transaction. CAPTCHA is checked server-side, and rate keys are HMAC hashes rather than raw IPs. The application tries immediate delivery after saving the enquiry. Undelivered notifications remain queued, with backoff, for manual retry or the daily authenticated Vercel cron. Webhook payloads contain only a record reference and private portal URL. Delivery is at-least-once; the provider must deduplicate `Idempotency-Key`.
+
+Audit triggers record actor, operation, table, record ID and changed field names, not private message bodies or secrets. Audit records have no staff mutation policies. Retention is governed by the school’s approved policy and applied through an authorised operations process.
+
+## Portability
+
+Application code and SQL are version-controlled. Data uses PostgreSQL tables and standard SQL. Supabase Auth, storage access policies and JWT helper functions are the provider-specific boundary. Migration to another host requires corresponding identity/storage policy adapters; it is not automatic.

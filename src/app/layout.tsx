@@ -1,0 +1,37 @@
+import type { Metadata } from "next";
+import type { CSSProperties } from "react";
+import { SiteHeader } from "@/components/site-header";
+import { SiteFooter } from "@/components/site-footer";
+import { settings } from "@/lib/content";
+import { school } from "@/lib/catalog";
+import "./globals.css";
+export const metadata: Metadata = {
+  title: { default: school.name, template: "%s | Tebogwana" },
+  description:
+    "Tebogwana Engineering School of Specialisation. Embracing our tomorrow.",
+  robots: { index: true, follow: true },
+  icons: { icon: "/school-crest.jpeg" },
+};
+export default async function RootLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  const theme = await settings("theme");
+  const custom: Record<string, string> = {};
+  for (const key of ["navy", "accent", "background"])
+    if (typeof theme[key] === "string" && /^#[0-9a-fA-F]{6}$/.test(theme[key]))
+      custom[`--${key}`] = theme[key];
+  return (
+    <html lang="en-ZA" data-scroll-behavior="smooth">
+      <body style={custom as CSSProperties}>
+        <a className="skip-link" href="#main-content">
+          Skip to content
+        </a>
+        <SiteHeader />
+        {children}
+        <SiteFooter />
+      </body>
+    </html>
+  );
+}
