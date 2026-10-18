@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import type { Metadata } from "next";
-import { ArrowUpRight, ChevronRight, ShieldCheck } from "lucide-react";
+import { ArrowUpRight, ChevronRight } from "lucide-react";
 import { pages } from "@/lib/catalog";
 import { getPublic, settings, browsePublic } from "@/lib/content";
 import { publicBrowseParams } from "@/lib/browse";
@@ -79,10 +79,6 @@ export default async function SchoolPage({
                 <ChevronRight size={13} />
               </Link>
             ))}
-          <div className="sidebar-note">
-            <ShieldCheck size={23} />
-            <p>School information is published by authorised staff.</p>
-          </div>
         </aside>
         <div className="page-content">
           {pageContent ? (
@@ -110,7 +106,7 @@ export default async function SchoolPage({
               <p className="information-note">
                 {content.state === "error"
                   ? "This page is temporarily unavailable."
-                  : "Detailed school-approved information for this page has not yet been published."}
+                  : "More information for this page is not available yet. Please contact the school with any enquiries."}
               </p>
               <Link className="text-link" href="/contact">
                 Contact the school for guidance <ArrowUpRight size={16} />

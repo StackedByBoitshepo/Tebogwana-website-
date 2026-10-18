@@ -8,14 +8,13 @@ export const pages = [
     slug: "about",
     title: "About our school",
     group: "Our school",
-    intro:
-      "A school identity rooted in education, engineering and the possibilities of tomorrow.",
+    intro: "Get to know Tebogwana Engineering School of Specialisation.",
   },
   {
     slug: "history",
     title: "Our history",
     group: "Our school",
-    intro: "The story of Tebogwana, preserved for the next generation.",
+    intro: "The history and development of our school.",
   },
   {
     slug: "vision-and-mission",
@@ -33,8 +32,7 @@ export const pages = [
     slug: "departments",
     title: "Academic departments",
     group: "Learning",
-    intro:
-      "Explore the disciplines that connect knowledge with practical understanding.",
+    intro: "Information about the school's academic departments.",
     collection: "departments",
   },
   {
@@ -47,22 +45,20 @@ export const pages = [
     slug: "engineering",
     title: "Engineering specialisation",
     group: "Learning",
-    intro: "Where curiosity meets the discipline of engineering.",
+    intro: "Explore the engineering focus behind our school's name.",
   },
   {
     slug: "projects",
-    title: "Ideas into action",
+    title: "Engineering projects",
     group: "Innovation",
-    intro:
-      "Explore approved engineering projects and the thinking behind them.",
+    intro: "Projects and their development, shared by the school.",
     collection: "school_projects",
   },
   {
     slug: "innovation",
     title: "Science & innovation",
     group: "Innovation",
-    intro:
-      "A space for scientific thinking, creative exploration and new possibilities.",
+    intro: "Science and innovation at Tebogwana.",
   },
   {
     slug: "news",
@@ -80,17 +76,16 @@ export const pages = [
   },
   {
     slug: "gallery",
-    title: "Life at Tebogwana",
+    title: "School gallery",
     group: "School life",
-    intro: "Approved moments from our school community.",
+    intro: "Photographs and moments shared by our school community.",
     collection: "gallery_items",
   },
   {
     slug: "admissions",
-    title: "Your next chapter",
+    title: "Admissions",
     group: "Admissions",
-    intro:
-      "Find school-approved admissions guidance and application documents.",
+    intro: "Admissions guidance and application information for families.",
   },
   {
     slug: "policies",
@@ -103,14 +98,14 @@ export const pages = [
     slug: "educators",
     title: "Our educators",
     group: "Our school",
-    intro: "Meet our educators through their approved public profiles.",
+    intro: "Meet our educators and find information about their subjects.",
     collection: "educators",
   },
   {
     slug: "achievements",
     title: "School achievements",
     group: "School life",
-    intro: "Celebrating verified achievements, published by the school.",
+    intro: "Achievements and milestones from our school community.",
   },
   {
     slug: "resources",
@@ -121,7 +116,7 @@ export const pages = [
   },
   {
     slug: "contact",
-    title: "Let’s connect",
+    title: "Contact the school",
     group: "Contact",
     intro: "Get in touch with the school administration.",
   },

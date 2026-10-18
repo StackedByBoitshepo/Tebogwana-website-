@@ -2,7 +2,7 @@
 
 Next.js App Router, React, TypeScript, Tailwind CSS, Supabase PostgreSQL/Auth/Storage. Built for Tebogwana Engineering School of Specialisation by OMNITECHWORKS (PTY) LTD.
 
-The visual identity uses royal blue, white and yellow, locally hosted Inter typography and an editorial school prospectus layout. Brand colours are centrally configured in `src/lib/theme.ts` and editable through authorised website settings. The original supplied crest is retained as a reference; the website uses a flat SVG interpretation of its shield, book, five gears, curved name and motto ribbon. The Inter font licence is included in `public/font-licenses`.
+The visual identity uses royal blue, white and yellow, locally hosted Source Serif 4 and Inter, and a contemporary institutional prospectus layout. The homepage includes keyboard-accessible audience links and an interactive SVG gear-ratio illustration. A review of ten official US school/university sites informed the design; sources, critique and decisions are in [Design research](docs/DESIGN-RESEARCH.md). Brand colours are centrally configured in `src/lib/theme.ts` and editable through authorised website settings. The original supplied crest is retained as a reference; the website uses a flat SVG interpretation of its shield, book, five gears, curved name and motto ribbon. Both font licences are included in `public/font-licenses`.
 
 The editable vector artwork is in `public/school-crest.svg`, with a simplified shield in `public/school-mark.svg` for the header, footer and favicon. Both are generated from documented paths and gear geometry in `scripts/generate-school-crest.mjs` (`node scripts/generate-school-crest.mjs`). They contain no raster images, external assets or scripts. This is a website rendition of the supplied identity, not an exact trace of its three-dimensional effects.
 
@@ -52,5 +52,6 @@ Database tests run the actual application migrations in isolated PostgreSQL usin
 - [Educator email and DNS plan](docs/EMAIL.md)
 - [Maintenance, recovery and privacy operations](docs/OPERATIONS.md)
 - [Verification and launch checklist](docs/VERIFICATION.md)
+- [Institutional website research and design rationale](docs/DESIGN-RESEARCH.md)
 
-The crest artwork follows the image supplied by the user. The decorative drafting illustration is not a representation of the actual campus. No school photograph, address, staff identity, result, accreditation or achievement has been invented. These must be approved and published by the school. This local implementation is **not a completed production deployment** until the documented provider, content and live acceptance steps are complete.
+The crest artwork follows the image supplied by the user. The interactive gear study demonstrates an engineering principle; it is not a claim about a school project or course. No school photograph, address, staff identity, result, accreditation or achievement has been invented. These must be approved and published by the school. This local implementation is **not a completed production deployment** until the documented provider, content and live acceptance steps are complete.

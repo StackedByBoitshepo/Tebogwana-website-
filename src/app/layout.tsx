@@ -7,12 +7,29 @@ import { settings } from "@/lib/content";
 import { school } from "@/lib/catalog";
 import { defaultTheme } from "@/lib/theme";
 import "./globals.css";
+import "./brand.css";
 import "./home.css";
 const inter = localFont({
   src: "../../node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2",
   variable: "--font-inter",
   display: "swap",
   weight: "100 900",
+});
+const editorial = localFont({
+  src: [
+    {
+      path: "../../node_modules/@fontsource-variable/source-serif-4/files/source-serif-4-latin-wght-normal.woff2",
+      weight: "200 900",
+      style: "normal",
+    },
+    {
+      path: "../../node_modules/@fontsource-variable/source-serif-4/files/source-serif-4-latin-wght-italic.woff2",
+      weight: "200 900",
+      style: "italic",
+    },
+  ],
+  variable: "--font-editorial",
+  display: "swap",
 });
 export const metadata: Metadata = {
   title: { default: school.name, template: "%s | Tebogwana" },
@@ -36,7 +53,11 @@ export default async function RootLayout({
     if (typeof theme[key] === "string" && /^#[0-9a-fA-F]{6}$/.test(theme[key]))
       custom[`--${key}`] = theme[key];
   return (
-    <html lang="en-ZA" className={inter.variable} data-scroll-behavior="smooth">
+    <html
+      lang="en-ZA"
+      className={`${inter.variable} ${editorial.variable}`}
+      data-scroll-behavior="smooth"
+    >
       <body style={custom as CSSProperties}>
         <a className="skip-link" href="#main-content">
           Skip to content

@@ -1,61 +1,55 @@
 import Link from "next/link";
 import Image from "next/image";
-import { ArrowUpRight } from "lucide-react";
 import { school } from "@/lib/catalog";
+
 export function SiteFooter() {
   return (
     <footer className="site-footer">
       <div className="container footer-grid">
-        <div>
-          <div className="footer-identity">
-            <Image
-              src="/school-mark.svg"
-              alt="Tebogwana shield"
-              width={68}
-              height={70}
-            />
-            <div className="footer-wordmark">
-              TEBOGWANA
-              <span>
-                ENGINEERING SCHOOL
-                <br />
-                OF SPECIALISATION
-              </span>
-            </div>
-          </div>
-          <p>{school.motto}.</p>
+        <div className="footer-school">
+          <Image
+            className="school-seal"
+            src="/school-crest.svg"
+            alt="Tebogwana school crest: an open book and five gears, with the motto Embracing our tomorrow"
+            width={664}
+            height={755}
+          />
+          <p>{school.name}</p>
         </div>
         <div>
-          <h2>Explore</h2>
-          <Link href="/about">Our school</Link>
+          <h2>The school</h2>
+          <Link href="/about">About Tebogwana</Link>
+          <Link href="/vision-and-mission">Vision & mission</Link>
+          <Link href="/leadership">Leadership</Link>
+          <Link href="/educators">Our educators</Link>
+        </div>
+        <div>
+          <h2>Learning & life</h2>
           <Link href="/departments">Academics</Link>
-          <Link href="/projects">Engineering & innovation</Link>
-          <Link href="/admissions">Admissions</Link>
+          <Link href="/engineering">Engineering</Link>
+          <Link href="/projects">Projects & innovation</Link>
+          <Link href="/news">School news</Link>
+          <Link href="/gallery">School gallery</Link>
         </div>
         <div>
-          <h2>Stay connected</h2>
-          <Link href="/news">News & announcements</Link>
+          <h2>Useful information</h2>
+          <Link href="/admissions">Admissions</Link>
           <Link href="/events">School calendar</Link>
           <Link href="/resources">Resources & downloads</Link>
-          <Link href="/contact">
-            Contact the school <ArrowUpRight size={14} />
-          </Link>
-        </div>
-        <div>
-          <h2>For our community</h2>
-          <Link href="/educators">Educator directory</Link>
           <Link href="/policies">School policies</Link>
-          <Link href="/privacy">Privacy notice</Link>
-          <Link href="/login">
-            Staff portal <ArrowUpRight size={14} />
-          </Link>
+          <Link href="/contact">Contact the school</Link>
+          <Link href="/login">Staff portal ↗</Link>
         </div>
+      </div>
+      <div className="container footer-signature" aria-hidden="true">
+        Tebogwana<span>.</span>
       </div>
       <div className="container footer-bottom">
         <span>
           © {new Date().getFullYear()} Tebogwana Engineering School of
           Specialisation
         </span>
+        <Link href="/privacy">Privacy notice</Link>
         <span>
           Designed & developed by <strong>OMNITECHWORKS (PTY) LTD</strong>
         </span>

@@ -103,11 +103,78 @@ try {
       );
     }
   }
+  await page.locator(".school-seal").scrollIntoViewIfNeeded();
   await page.waitForFunction(() => {
-    const crest = document.querySelector(".hero-crest");
+    const crest = document.querySelector(".school-seal");
     return crest?.complete && crest.naturalWidth > 0;
   });
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
   await page.screenshot({ path: "artifacts/home-desktop.png", fullPage: true });
+  await page.screenshot({ path: "artifacts/home-first-screen.png" });
+  const learners = page.getByRole("tab", { name: "Learners", exact: true });
+  await learners.click();
+  assert.equal(await learners.getAttribute("aria-selected"), "true");
+  assert.equal(
+    await page
+      .getByRole("tabpanel")
+      .getByRole("link", { name: "Curriculum & learning" })
+      .getAttribute("href"),
+    "/curriculum",
+  );
+  await learners.press("ArrowRight");
+  assert.equal(
+    await page
+      .getByRole("tab", { name: "Educators", exact: true })
+      .getAttribute("aria-selected"),
+    "true",
+  );
+  assert.equal(
+    await page
+      .getByRole("tabpanel")
+      .getByRole("link", { name: "Sign in to the staff portal" })
+      .getAttribute("href"),
+    "/login",
+  );
+  await page.getByRole("tab", { name: "Educators", exact: true }).press("Home");
+  assert.equal(
+    await page
+      .getByRole("tab", { name: "Parents & families" })
+      .getAttribute("aria-selected"),
+    "true",
+  );
+  const inputGear = page.getByRole("slider", { name: "Turn the input gear" });
+  await inputGear.fill("180");
+  assert.ok(
+    await page.getByText("Output rotation: -90°", { exact: true }).isVisible(),
+  );
+  await page.getByRole("button", { name: "3:1", exact: true }).click();
+  assert.ok(
+    await page.getByText("Output rotation: -60°", { exact: true }).isVisible(),
+  );
+  await inputGear.fill("360");
+  assert.ok(
+    await page.getByText("Output rotation: -120°", { exact: true }).isVisible(),
+  );
+  await page.getByRole("button", { name: "2:1", exact: true }).click();
+  assert.ok(
+    await page.getByText("Output rotation: -180°", { exact: true }).isVisible(),
+  );
+  await inputGear.fill("90");
+  await page.getByText("Our school", { exact: true }).first().click();
+  await page.keyboard.press("Escape");
+  assert.equal(
+    await page.locator("#main-nav details[open]").count(),
+    0,
+    "Escape closes the open navigation group",
+  );
+  await page.getByText("Our school", { exact: true }).first().click();
+  await page.getByText("Academics", { exact: true }).first().click();
+  assert.equal(
+    await page.locator("#main-nav details[open]").count(),
+    1,
+    "Only one navigation group opens at a time",
+  );
+  await page.keyboard.press("Escape");
   for (const width of [320, 768]) {
     await page.setViewportSize({ width, height: 900 });
     assert.equal(
@@ -117,7 +184,7 @@ try {
       false,
       `${width}px homepage overflow`,
     );
-    const bounds = await page.locator(".hero-crest").boundingBox();
+    const bounds = await page.locator(".school-seal").boundingBox();
     assert.ok(
       bounds &&
         bounds.width > 100 &&
@@ -196,15 +263,16 @@ try {
     results.push(`Mobile /${slug}: no horizontal overflow`);
   }
   await page.goto(base, { waitUntil: "networkidle" });
+  await page.locator(".school-seal").scrollIntoViewIfNeeded();
   await page.waitForFunction(() => {
-    const crest = document.querySelector(".hero-crest");
+    const crest = document.querySelector(".school-seal");
     return (
       crest?.complete &&
       crest.naturalWidth > 0 &&
       crest.getBoundingClientRect().width > 100
     );
   });
-  await page.locator(".hero-crest").scrollIntoViewIfNeeded();
+  await page.locator(".school-seal").scrollIntoViewIfNeeded();
   await page.screenshot({ path: "artifacts/mobile-crest.png" });
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
   await page.screenshot({ path: "artifacts/home-mobile.png", fullPage: true });
@@ -253,6 +321,19 @@ try {
   );
   const noJs = await browser.newContext({ javaScriptEnabled: false });
   const serverPage = await noJs.newPage();
+  await serverPage.goto(base);
+  assert.ok(
+    await serverPage
+      .getByRole("heading", { name: "Embracing our tomorrow." })
+      .isVisible(),
+  );
+  assert.equal(
+    await serverPage
+      .getByRole("tabpanel")
+      .getByRole("link", { name: "Admissions information" })
+      .getAttribute("href"),
+    "/admissions",
+  );
   await serverPage.goto(`${base}/news`);
   await serverPage
     .getByRole("textbox", { name: "Search news" })
@@ -265,7 +346,7 @@ try {
   await noJs.close();
   assert.deepEqual(errors, [], "No browser runtime errors");
   results.push(
-    "Navigation, URL-based search without JavaScript, leap-year/month controls, 320/390/768px layouts, unconfigured contact, public API validation, cross-origin mutation rejection and cron authentication passed.",
+    "Community tabs with keyboard navigation, interactive gear ratios at 180/360 degrees, Escape/single-open navigation, SVG bounds, URL-based search without JavaScript, leap-year/month controls, 320/390/768px layouts, unconfigured contact, public API validation, cross-origin mutation rejection and cron authentication passed.",
   );
   await writeFile(
     "artifacts/browser-report.json",
