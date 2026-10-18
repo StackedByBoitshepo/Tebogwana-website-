@@ -51,11 +51,49 @@ try {
     results.push(`Desktop /${slug}: 200, heading, no horizontal overflow`);
   }
   await page.goto(base, { waitUntil: "networkidle" });
+  for (const asset of ["/school-crest.svg", "/school-mark.svg"]) {
+    const response = await page.request.get(`${base}${asset}`);
+    assert.equal(response.status(), 200, `${asset} must load`);
+    assert.match(response.headers()["content-type"], /image\/svg\+xml/);
+    const svg = await response.text();
+    assert.doesNotMatch(
+      svg,
+      /<image\b|data:image|https?:\/\/(?!www\.w3\.org)/i,
+      "School vectors must render without raster or remote dependencies",
+    );
+    const valid = await page.evaluate((source) => {
+      const document = new DOMParser().parseFromString(source, "image/svg+xml");
+      return (
+        !document.querySelector("parsererror") &&
+        !!document.querySelector("svg title")
+      );
+    }, svg);
+    assert.ok(valid, `${asset} must be valid, labelled SVG`);
+  }
   await page.waitForFunction(() => {
     const crest = document.querySelector(".hero-crest");
     return crest?.complete && crest.naturalWidth > 0;
   });
   await page.screenshot({ path: "artifacts/home-desktop.png", fullPage: true });
+  for (const width of [320, 768]) {
+    await page.setViewportSize({ width, height: 900 });
+    assert.equal(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth > innerWidth,
+      ),
+      false,
+      `${width}px homepage overflow`,
+    );
+    const bounds = await page.locator(".hero-crest").boundingBox();
+    assert.ok(
+      bounds &&
+        bounds.width > 100 &&
+        bounds.x >= 0 &&
+        bounds.x + bounds.width <= width,
+      `Vector crest must fit the ${width}px homepage`,
+    );
+  }
+  await page.setViewportSize({ width: 1440, height: 1000 });
   await page.getByText("Our school", { exact: true }).first().click();
   await page.getByRole("link", { name: "Our history", exact: true }).click();
   await page.waitForURL("**/history");

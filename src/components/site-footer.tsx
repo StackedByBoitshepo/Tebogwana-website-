@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 import { ArrowUpRight } from "lucide-react";
 import { school } from "@/lib/catalog";
 export function SiteFooter() {
@@ -6,13 +7,23 @@ export function SiteFooter() {
     <footer className="site-footer">
       <div className="container footer-grid">
         <div>
-          <div className="footer-wordmark">
-            TEBOGWANA<span>ENGINEERING SCHOOL OF SPECIALISATION</span>
+          <div className="footer-identity">
+            <Image
+              src="/school-mark.svg"
+              alt="Tebogwana shield"
+              width={68}
+              height={70}
+            />
+            <div className="footer-wordmark">
+              TEBOGWANA
+              <span>
+                ENGINEERING SCHOOL
+                <br />
+                OF SPECIALISATION
+              </span>
+            </div>
           </div>
-          <p>
-            {school.motto}.<br />
-            Education with tomorrow in mind.
-          </p>
+          <p>{school.motto}.</p>
         </div>
         <div>
           <h2>Explore</h2>

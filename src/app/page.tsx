@@ -1,21 +1,46 @@
 import Image from "next/image";
 import Link from "next/link";
-import {
-  ArrowRight,
-  ArrowUpRight,
-  BookOpen,
-  Cog,
-  CircuitBoard,
-  CalendarDays,
-  Download,
-  GraduationCap,
-  Lightbulb,
-  Compass,
-  MoveUpRight,
-} from "lucide-react";
+import { ArrowDown, ArrowRight, ArrowUpRight } from "lucide-react";
 import { dateZA } from "@/lib/catalog";
 import { getPublic, settings, upcomingEvents } from "@/lib/content";
+
 export const dynamic = "force-dynamic";
+
+const directory = [
+  {
+    number: "01",
+    title: "Our school",
+    description: "The people, purpose and identity of Tebogwana.",
+    links: [
+      ["About Tebogwana", "/about"],
+      ["Leadership", "/leadership"],
+      ["Our educators", "/educators"],
+    ],
+  },
+  {
+    number: "02",
+    title: "Academics & engineering",
+    description:
+      "Find your way through our academic and specialist learning information.",
+    links: [
+      ["Departments", "/departments"],
+      ["Curriculum", "/curriculum"],
+      ["Engineering", "/engineering"],
+    ],
+  },
+  {
+    number: "03",
+    title: "Ideas & school life",
+    description:
+      "Projects, achievements and moments from our school community.",
+    links: [
+      ["Project showcase", "/projects"],
+      ["Achievements", "/achievements"],
+      ["Gallery", "/gallery"],
+    ],
+  },
+];
+
 export default async function Home() {
   const [home, news, events] = await Promise.all([
     settings("homepage"),
@@ -23,332 +48,285 @@ export default async function Home() {
     upcomingEvents(3),
   ]);
   const upcoming = events.records
-    .filter((e) => Date.parse(e.ends_at || e.starts_at || "") >= Date.now())
+    .filter(
+      (event) =>
+        Date.parse(event.ends_at || event.starts_at || "") >= Date.now(),
+    )
     .slice(0, 3);
+
   return (
-    <main id="main-content">
-      <section className="hero">
-        <div className="hero-grid container">
-          <div className="hero-copy">
-            <div className="eyebrow">
-              <span className="small-line" />
-              TEBOGWANA ENGINEERING SCHOOL OF SPECIALISATION
-            </div>
-            <h1>
+    <main id="main-content" className="school-home">
+      <section className="school-masthead" aria-labelledby="school-title">
+        <div className="container masthead-grid">
+          <div className="masthead-copy">
+            <p className="folio-label">
+              <span /> WELCOME TO OUR SCHOOL
+            </p>
+            <h1 id="school-title">
               {typeof home.heading === "string" ? (
                 home.heading
               ) : (
                 <>
-                  Engineering
-                  <br />
-                  tomorrow’s
-                  <br />
-                  <em>innovators.</em>
+                  <span className="school-name">Tebogwana</span>
+                  <span className="school-designation">
+                    Engineering School
+                    <br />
+                    of Specialisation.
+                  </span>
                 </>
               )}
             </h1>
-            <p>
+            <div className="motto-line">
+              <span />
+              Embracing our tomorrow.
+            </div>
+            <p className="masthead-intro">
               {typeof home.introduction === "string"
                 ? home.introduction
-                : "Discover our school, explore engineering and stay connected with the news, resources and important dates that matter to our community."}
+                : "A place for learners, families and educators to connect with Tebogwana. Explore our school, our engineering focus and the information you need."}
             </p>
-            <div className="hero-actions">
-              <Link className="button button-accent" href="/about">
-                Discover our school <ArrowUpRight size={18} />
+            <div className="masthead-actions">
+              <Link className="button button-navy" href="/about">
+                Discover Tebogwana <ArrowUpRight size={18} />
               </Link>
-              <Link className="text-link light" href="/engineering">
-                Explore engineering <ArrowRight size={17} />
-              </Link>
-            </div>
-            <div className="hero-footnote">
-              <span className="status-dot" />
-              LEARNING WITH PURPOSE. LOOKING AHEAD.
+              <a className="masthead-scroll" href="#school-directory">
+                Find your way <ArrowDown size={16} />
+              </a>
             </div>
           </div>
-          <div className="crest-stage">
-            <div className="stage-top">
-              <span>OUR SCHOOL CREST</span>
+          <figure className="identity-plate">
+            <div className="plate-heading">
+              <span>SCHOOL IDENTITY</span>
               <span>TESS</span>
             </div>
-            <Image
-              className="hero-crest"
-              src="/school-crest.jpeg"
-              alt="Official Tebogwana crest: an open book and engineering gears, with the motto Embracing our tomorrow"
-              width={1386}
-              height={1600}
-              priority
-              sizes="(max-width: 800px) 90vw, 42vw"
-            />
-            <div className="stage-caption">
-              <span>
-                Our school. Our identity.
-                <br />
-                <strong>Embracing our tomorrow.</strong>
-              </span>
-              <MoveUpRight size={27} />
+            <div className="crest-drawing">
+              <div className="draft-circle" aria-hidden="true" />
+              <span className="draft-axis horizontal" aria-hidden="true" />
+              <span className="draft-axis vertical" aria-hidden="true" />
+              <Image
+                className="hero-crest"
+                src="/school-crest.svg"
+                alt="Tebogwana crest: TESS, an open book, five gears and the motto Embracing our tomorrow"
+                width={640}
+                height={730}
+                priority
+              />
+              <span className="drawing-corner top-left" aria-hidden="true" />
+              <span
+                className="drawing-corner bottom-right"
+                aria-hidden="true"
+              />
             </div>
-          </div>
+            <figcaption>
+              <span>KNOWLEDGE & ENGINEERING</span>
+              <span className="plate-square" aria-hidden="true" />
+            </figcaption>
+          </figure>
+        </div>
+        <div className="masthead-baseline container">
+          <span>TEBOGWANA ENGINEERING SCHOOL OF SPECIALISATION</span>
+          <span>EMBRACING OUR TOMORROW</span>
         </div>
       </section>
-      <div className="quicklinks">
-        <div className="container quicklink-grid">
+
+      <nav className="service-band" aria-label="School essentials">
+        <div className="container service-grid">
           {[
-            {
-              label: "Admissions",
-              sub: "Begin your journey",
-              href: "/admissions",
-              icon: GraduationCap,
-            },
-            {
-              label: "School calendar",
-              sub: "Plan ahead",
-              href: "/events",
-              icon: CalendarDays,
-            },
-            {
-              label: "Resources",
-              sub: "Find what you need",
-              href: "/resources",
-              icon: Download,
-            },
-            {
-              label: "Staff portal",
-              sub: "Your school workspace",
-              href: "/login",
-              icon: BookOpen,
-            },
-          ].map((item) => (
-            <Link href={item.href} key={item.href}>
-              <item.icon size={23} strokeWidth={1.5} />
+            ["01", "Admissions", "Information for families", "/admissions"],
+            ["02", "School calendar", "Dates & upcoming events", "/events"],
+            ["03", "Resources", "Documents & downloads", "/resources"],
+            ["04", "Staff portal", "Sign in to your workspace", "/login"],
+          ].map(([number, label, detail, href]) => (
+            <Link key={href} href={href}>
+              <span className="service-number">{number}</span>
               <span>
-                <strong>{item.label}</strong>
-                <small>{item.sub}</small>
+                <strong>{label}</strong>
+                <small>{detail}</small>
               </span>
-              <ArrowUpRight size={17} />
+              <ArrowUpRight size={19} strokeWidth={1.5} />
             </Link>
           ))}
         </div>
-      </div>
-      <section className="section container welcome-grid">
-        <div>
-          <div className="eyebrow dark">WELCOME TO TEBOGWANA</div>
-          <h2>
-            Learning today.
-            <br />
-            <span className="muted">Engineering tomorrow.</span>
+      </nav>
+
+      <section
+        className="container school-directory"
+        id="school-directory"
+        aria-labelledby="directory-title"
+      >
+        <div className="directory-intro">
+          <p className="folio-label">01 / EXPLORE TEBOGWANA</p>
+          <h2 id="directory-title">
+            Know your <br />
+            school.
           </h2>
-        </div>
-        <div className="welcome-copy">
-          <p>
-            Welcome to Tebogwana Engineering School of Specialisation. This is
-            your connection to our school’s academic information, engineering
-            projects, notices and resources.
-          </p>
-          <p>
-            Guided by our motto, <strong>“Embracing our tomorrow,”</strong> we
-            invite learners, families and educators to explore our school and
-            stay informed.
-          </p>
-          <Link className="text-link" href="/about">
-            Get to know our school <ArrowRight size={17} />
-          </Link>
-        </div>
-      </section>
-      <section className="learning-section">
-        <div className="container section">
-          <div className="section-heading">
-            <div>
-              <div className="eyebrow dark">LEARNING WITH PURPOSE</div>
-              <h2>
-                Academic focus.
-                <br />
-                Engineering identity.
-              </h2>
-            </div>
-            <p>
-              Find academic information, discover our specialisation
-              <br />
-              and explore school-published projects.
-            </p>
+          <p>Start with what matters to you.</p>
+          <div className="directory-symbol" aria-hidden="true">
+            <svg viewBox="0 0 180 150" fill="none">
+              <path
+                d="M10 133H170M24 133V70L90 27L156 70V133M39 133V78L90 45L141 78V133M65 133V92H115V133M90 10V145M10 70H170"
+                stroke="currentColor"
+                strokeWidth="1"
+              />
+              <path
+                d="M65 133V92H115V133"
+                stroke="currentColor"
+                strokeWidth="3"
+              />
+              <circle
+                cx="90"
+                cy="27"
+                r="5"
+                fill="var(--accent)"
+                stroke="currentColor"
+              />
+              <path d="M10 25V15H20M160 15H170V25" stroke="currentColor" />
+            </svg>
+            <span>A SCHOOL. A SHARED FUTURE.</span>
           </div>
-          <div className="learning-grid">
-            {[
-              {
-                n: "01",
-                title: "Academics",
-                text: "Explore departments, curriculum information and resources for learning.",
-                href: "/departments",
-                icon: BookOpen,
-              },
-              {
-                n: "02",
-                title: "Engineering",
-                text: "Discover the specialisation at the centre of our school’s identity.",
-                href: "/engineering",
-                icon: Cog,
-              },
-              {
-                n: "03",
-                title: "Projects & innovation",
-                text: "Follow school-published projects, scientific ideas and creative exploration.",
-                href: "/projects",
-                icon: CircuitBoard,
-              },
-            ].map((item) => (
-              <Link className="learning-card" href={item.href} key={item.n}>
-                <div className="card-top">
-                  <span>{item.n}</span>
-                  <item.icon size={36} strokeWidth={1.2} />
-                </div>
+        </div>
+        <div className="directory-rows">
+          {directory.map((item) => (
+            <article className="directory-row" key={item.number}>
+              <span className="directory-number">{item.number}</span>
+              <div>
                 <h3>{item.title}</h3>
-                <p>{item.text}</p>
-                <span className="card-link">
-                  Explore <ArrowUpRight size={19} />
+                <p>{item.description}</p>
+                <div className="directory-links">
+                  {item.links.map(([label, href]) => (
+                    <Link key={href} href={href}>
+                      {label}
+                      <ArrowUpRight size={13} />
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      <section
+        className="school-noticeboard"
+        aria-labelledby="noticeboard-title"
+      >
+        <div className="container">
+          <header className="noticeboard-heading">
+            <div>
+              <p className="folio-label">02 / KEEP IN TOUCH</p>
+              <h2 id="noticeboard-title">The school noticeboard.</h2>
+            </div>
+            <span>NEWS. NOTICES. IMPORTANT DATES.</span>
+          </header>
+          <div className="noticeboard-grid">
+            <div className="school-news">
+              <div className="notice-column-heading">
+                <h3>News & announcements</h3>
+                <Link href="/news" aria-label="All school news">
+                  <ArrowUpRight size={22} />
+                </Link>
+              </div>
+              {news.records.length ? (
+                news.records.map((item) => (
+                  <Link
+                    className="school-news-row"
+                    key={item.id}
+                    href={`/news/${item.id}`}
+                  >
+                    <span className="notice-meta">
+                      {item.category || "SCHOOL UPDATE"} /{" "}
+                      {dateZA(item.publication_date || item.created_at!)}
+                    </span>
+                    <h4>{item.title}</h4>
+                    <ArrowRight size={18} />
+                  </Link>
+                ))
+              ) : (
+                <div className="notice-empty">
+                  <span className="notice-rule" />
+                  <h4>News from Tebogwana</h4>
+                  <p>
+                    {news.state === "error"
+                      ? "School updates are temporarily unavailable. Please try again later."
+                      : "School announcements will appear here when they are published."}
+                  </p>
+                </div>
+              )}
+              <Link className="notice-all" href="/news">
+                Visit the noticeboard <ArrowRight size={17} />
+              </Link>
+            </div>
+            <div className="school-dates">
+              <div className="notice-column-heading">
+                <h3>On the calendar</h3>
+                <span className="calendar-mark" aria-hidden="true">
+                  <span />
+                  <span />
                 </span>
+              </div>
+              {upcoming.length ? (
+                upcoming.map((event) => (
+                  <Link
+                    key={event.id}
+                    className="school-date-row"
+                    href={`/events/${event.id}`}
+                  >
+                    <time dateTime={event.starts_at!}>
+                      <strong>
+                        {new Intl.DateTimeFormat("en-ZA", {
+                          day: "2-digit",
+                          timeZone: "Africa/Johannesburg",
+                        }).format(new Date(event.starts_at!))}
+                      </strong>
+                      <span>
+                        {new Intl.DateTimeFormat("en-ZA", {
+                          month: "short",
+                          timeZone: "Africa/Johannesburg",
+                        }).format(new Date(event.starts_at!))}
+                      </span>
+                    </time>
+                    <div>
+                      <h4>{event.title}</h4>
+                      {event.location && <p>{event.location}</p>}
+                    </div>
+                    <ArrowUpRight size={17} />
+                  </Link>
+                ))
+              ) : (
+                <div className="notice-empty">
+                  <span className="notice-rule" />
+                  <h4>School dates</h4>
+                  <p>
+                    {events.state === "error"
+                      ? "The school calendar is temporarily unavailable. Please try again later."
+                      : "Confirmed school events and important dates will be listed here."}
+                  </p>
+                </div>
+              )}
+              <Link className="notice-all" href="/events">
+                Open the school calendar <ArrowRight size={17} />
               </Link>
-            ))}
+            </div>
           </div>
         </div>
       </section>
-      <section className="innovation-band">
-        <div className="container innovation-grid">
-          <div className="engineering-drawing" aria-hidden="true">
-            <Cog className="drawing-cog" strokeWidth={0.65} />
-            <div className="drawing-axis axis-x" />
-            <div className="drawing-axis axis-y" />
-            <span className="drawing-label">THE NEXT IDEA STARTS HERE</span>
-          </div>
+
+      <section className="admissions-desk">
+        <div className="container admissions-desk-grid">
           <div>
-            <div className="eyebrow">ENGINEERING & INNOVATION</div>
-            <h2>
-              Engineering
-              <br />
-              with tomorrow
-              <br />
-              <em>in mind.</em>
-            </h2>
-            <p>
-              Discover the ideas taking shape in our school’s published
-              engineering and innovation projects.
-            </p>
-            <Link className="button button-accent" href="/projects">
-              Explore the project showcase <ArrowUpRight size={18} />
+            <p className="folio-label">YOUR NEXT STEP</p>
+            <h2>Joining Tebogwana?</h2>
+            <p>Find admissions information or get in touch with the school.</p>
+          </div>
+          <div className="admissions-desk-links">
+            <Link href="/admissions">
+              Admissions information <ArrowUpRight size={20} />
+            </Link>
+            <Link href="/contact">
+              Contact our school <ArrowUpRight size={20} />
             </Link>
           </div>
         </div>
-      </section>
-      <section className="section container updates-grid">
-        <div>
-          <div className="section-heading compact">
-            <div>
-              <div className="eyebrow dark">FROM OUR SCHOOL</div>
-              <h2>News & notices</h2>
-            </div>
-            <Link href="/news" className="text-link">
-              All updates <ArrowUpRight size={17} />
-            </Link>
-          </div>
-          {news.records.length ? (
-            news.records.map((n) => (
-              <Link className="news-row" key={n.id} href={`/news/${n.id}`}>
-                <span className="tag">{n.category || "School update"}</span>
-                <h3>{n.title}</h3>
-                <div className="flex justify-between">
-                  <small>{dateZA(n.publication_date || n.created_at!)}</small>
-                  <ArrowRight size={18} />
-                </div>
-              </Link>
-            ))
-          ) : (
-            <div className="editorial-empty">
-              <BookOpen size={26} strokeWidth={1.2} />
-              <h3>The school noticeboard.</h3>
-              <p>
-                {news.state === "error"
-                  ? "School updates are temporarily unavailable. Please try again later."
-                  : "School announcements and notices will appear here as they are released."}
-              </p>
-              <Link className="text-link" href="/news">
-                Visit the noticeboard <ArrowRight size={16} />
-              </Link>
-            </div>
-          )}
-        </div>
-        <div className="events-panel">
-          <div className="section-heading compact">
-            <div>
-              <div className="eyebrow dark">WHAT’S AHEAD</div>
-              <h2>School calendar</h2>
-            </div>
-            <CalendarDays size={25} strokeWidth={1.4} />
-          </div>
-          {upcoming.length ? (
-            upcoming.map((e) => (
-              <Link key={e.id} className="event-row" href={`/events/${e.id}`}>
-                <div className="date-tile">
-                  <strong>
-                    {new Intl.DateTimeFormat("en-ZA", {
-                      day: "2-digit",
-                      timeZone: "Africa/Johannesburg",
-                    }).format(new Date(e.starts_at!))}
-                  </strong>
-                  <span>
-                    {new Intl.DateTimeFormat("en-ZA", {
-                      month: "short",
-                      timeZone: "Africa/Johannesburg",
-                    }).format(new Date(e.starts_at!))}
-                  </span>
-                </div>
-                <div>
-                  <h3>{e.title}</h3>
-                  <small>{e.location}</small>
-                </div>
-              </Link>
-            ))
-          ) : (
-            <div className="calendar-empty">
-              <CalendarDays size={30} strokeWidth={1.2} />
-              <p>
-                {events.state === "error"
-                  ? "The calendar is temporarily unavailable."
-                  : "Upcoming school dates"}
-              </p>
-              <small>Confirmed events will be listed here.</small>
-            </div>
-          )}
-          <Link className="text-link" href="/events">
-            View the school calendar <ArrowRight size={17} />
-          </Link>
-        </div>
-      </section>
-      <section className="community-strip">
-        <div className="container flex items-center justify-between gap-8">
-          <div>
-            <div className="eyebrow dark">THE NEXT CHAPTER</div>
-            <h2>Get to know Tebogwana.</h2>
-            <p>Find admissions information and connect with our school.</p>
-          </div>
-          <Link className="button button-navy" href="/admissions">
-            Explore admissions <ArrowUpRight size={18} />
-          </Link>
-        </div>
-      </section>
-      <section className="container bottom-links">
-        <Link href="/achievements">
-          <Lightbulb size={23} />
-          <span>School achievements</span>
-          <ArrowUpRight size={18} />
-        </Link>
-        <Link href="/gallery">
-          <Compass size={23} />
-          <span>Life at Tebogwana</span>
-          <ArrowUpRight size={18} />
-        </Link>
-        <Link href="/contact">
-          <GraduationCap size={23} />
-          <span>Connect with our school</span>
-          <ArrowUpRight size={18} />
-        </Link>
       </section>
     </main>
   );

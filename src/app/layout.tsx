@@ -7,6 +7,7 @@ import { settings } from "@/lib/content";
 import { school } from "@/lib/catalog";
 import { defaultTheme } from "@/lib/theme";
 import "./globals.css";
+import "./home.css";
 const inter = localFont({
   src: "../../node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2",
   variable: "--font-inter",
@@ -18,7 +19,7 @@ export const metadata: Metadata = {
   description:
     "Tebogwana Engineering School of Specialisation. Embracing our tomorrow.",
   robots: { index: true, follow: true },
-  icons: { icon: "/school-crest.jpeg" },
+  icons: { icon: { url: "/school-mark.svg", type: "image/svg+xml" } },
 };
 export default async function RootLayout({
   children,
