@@ -71,7 +71,7 @@ const ribbon = `
   <text fill="${blue}" font-family="Arial, Helvetica, sans-serif" font-size="21" font-weight="700" text-anchor="middle"><textPath href="#motto" startOffset="50%">EMBRACING OUR TOMORROW</textPath></text>
 `;
 
-const full = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 730" width="640" height="730" role="img" aria-labelledby="title description">
+const full = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-12 -25 664 755" width="664" height="755" role="img" aria-labelledby="title description">
   <title id="title">Tebogwana Engineering School of Specialisation</title>
   <desc id="description">TESS shield with an open book and five engineering gears. A yellow ribbon reads Embracing our tomorrow.</desc>
   <defs><path id="school-name" d="M30 305 A290 290 0 0 1 610 305"/></defs>

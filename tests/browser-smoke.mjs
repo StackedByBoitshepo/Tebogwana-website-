@@ -69,6 +69,39 @@ try {
       );
     }, svg);
     assert.ok(valid, `${asset} must be valid, labelled SVG`);
+    if (asset === "/school-crest.svg") {
+      const clearEdges = await page.evaluate(async (source) => {
+        const vector = new Image();
+        vector.src = `data:image/svg+xml,${encodeURIComponent(source)}`;
+        await vector.decode();
+        const canvas = document.createElement("canvas");
+        canvas.width = vector.naturalWidth;
+        canvas.height = vector.naturalHeight;
+        const context = canvas.getContext("2d");
+        context.drawImage(vector, 0, 0);
+        const { data, width, height } = context.getImageData(
+          0,
+          0,
+          canvas.width,
+          canvas.height,
+        );
+        // Catch clipped curved lettering and ribbon edges in the exported artwork.
+        for (let y = 0; y < height; y++) {
+          for (let x = 0; x < width; x++) {
+            if (
+              (x < 3 || y < 3 || x >= width - 3 || y >= height - 3) &&
+              data[(y * width + x) * 4 + 3] > 16
+            )
+              return false;
+          }
+        }
+        return true;
+      }, svg);
+      assert.ok(
+        clearEdges,
+        "The full crest needs clear space on every SVG edge",
+      );
+    }
   }
   await page.waitForFunction(() => {
     const crest = document.querySelector(".hero-crest");

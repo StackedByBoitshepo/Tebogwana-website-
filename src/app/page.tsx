@@ -107,8 +107,8 @@ export default async function Home() {
                 className="hero-crest"
                 src="/school-crest.svg"
                 alt="Tebogwana crest: TESS, an open book, five gears and the motto Embracing our tomorrow"
-                width={640}
-                height={730}
+                width={664}
+                height={755}
                 priority
               />
               <span className="drawing-corner top-left" aria-hidden="true" />
