@@ -1,7 +1,8 @@
 export const defaultTheme = {
-  navy: "#092631",
-  accent: "#71d9d2",
-  background: "#fafaf7",
+  // The persisted "navy" key is retained for compatibility with existing settings.
+  navy: "#153DC4",
+  accent: "#FFD42A",
+  background: "#FFFFFF",
 };
 export function contrastRatio(first: string, second: string) {
   const luminance = (hex: string) => {
@@ -20,20 +21,20 @@ export function themeChecks(value: Partial<typeof defaultTheme>) {
   const theme = { ...defaultTheme, ...value };
   return [
     {
-      label: "White text on navy",
+      label: "White text on royal blue",
       ratio: contrastRatio("#ffffff", theme.navy),
     },
     {
-      label: "Navy text on accent buttons",
+      label: "Royal blue text on yellow buttons",
       ratio: contrastRatio(theme.navy, theme.accent),
     },
     {
       label: "Main text on page background",
-      ratio: contrastRatio("#192e35", theme.background),
+      ratio: contrastRatio("#182238", theme.background),
     },
     {
       label: "Secondary text on page background",
-      ratio: contrastRatio("#617078", theme.background),
+      ratio: contrastRatio("#57637A", theme.background),
     },
   ];
 }

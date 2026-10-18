@@ -40,8 +40,8 @@ const sections = [
     description:
       "These colours apply across the website. Basic text contrast is checked before saving.",
     fields: [
-      { name: "navy", label: "Primary navy", type: "color", max: 7 },
-      { name: "accent", label: "Accent colour", type: "color", max: 7 },
+      { name: "navy", label: "Primary royal blue", type: "color", max: 7 },
+      { name: "accent", label: "Accent yellow", type: "color", max: 7 },
       { name: "background", label: "Page background", type: "color", max: 7 },
     ],
   },

@@ -50,10 +50,10 @@ export default async function Home() {
             <p>
               {typeof home.introduction === "string"
                 ? home.introduction
-                : "A place for curious minds and ambitious ideas. Discover a school with engineering at the heart of its identity."}
+                : "Discover our school, explore engineering and stay connected with the news, resources and important dates that matter to our community."}
             </p>
             <div className="hero-actions">
-              <Link className="button button-cyan" href="/about">
+              <Link className="button button-accent" href="/about">
                 Discover our school <ArrowUpRight size={18} />
               </Link>
               <Link className="text-link light" href="/engineering">
@@ -62,13 +62,13 @@ export default async function Home() {
             </div>
             <div className="hero-footnote">
               <span className="status-dot" />
-              KNOWLEDGE. CURIOSITY. POSSIBILITY.
+              LEARNING WITH PURPOSE. LOOKING AHEAD.
             </div>
           </div>
           <div className="crest-stage">
             <div className="stage-top">
-              <span>OUR IDENTITY</span>
-              <span>01 / TESS</span>
+              <span>OUR SCHOOL CREST</span>
+              <span>TESS</span>
             </div>
             <Image
               className="hero-crest"
@@ -81,9 +81,9 @@ export default async function Home() {
             />
             <div className="stage-caption">
               <span>
-                Rooted in learning.
+                Our school. Our identity.
                 <br />
-                <strong>Looking to the future.</strong>
+                <strong>Embracing our tomorrow.</strong>
               </span>
               <MoveUpRight size={27} />
             </div>
@@ -133,21 +133,21 @@ export default async function Home() {
         <div>
           <div className="eyebrow dark">WELCOME TO TEBOGWANA</div>
           <h2>
-            A foundation in learning.
+            Learning today.
             <br />
-            <span className="muted">A future in possibility.</span>
+            <span className="muted">Engineering tomorrow.</span>
           </h2>
         </div>
         <div className="welcome-copy">
           <p>
-            At Tebogwana Engineering School of Specialisation, our name reflects
-            a connection between education and engineering. Our motto captures
-            the spirit of that journey:{" "}
-            <strong>“Embracing our tomorrow.”</strong>
+            Welcome to Tebogwana Engineering School of Specialisation. This is
+            your connection to our school’s academic information, engineering
+            projects, notices and resources.
           </p>
           <p>
-            Explore our school, discover our engineering identity and stay
-            connected with our community.
+            Guided by our motto, <strong>“Embracing our tomorrow,”</strong> we
+            invite learners, families and educators to explore our school and
+            stay informed.
           </p>
           <Link className="text-link" href="/about">
             Get to know our school <ArrowRight size={17} />
@@ -160,36 +160,36 @@ export default async function Home() {
             <div>
               <div className="eyebrow dark">LEARNING WITH PURPOSE</div>
               <h2>
-                Curiosity is just
+                Academic focus.
                 <br />
-                the beginning.
+                Engineering identity.
               </h2>
             </div>
             <p>
-              Explore the school’s academic information
+              Find academic information, discover our specialisation
               <br />
-              and its engineering specialisation.
+              and explore school-published projects.
             </p>
           </div>
           <div className="learning-grid">
             {[
               {
                 n: "01",
-                title: "Academic learning",
+                title: "Academics",
                 text: "Explore departments, curriculum information and resources for learning.",
                 href: "/departments",
                 icon: BookOpen,
               },
               {
                 n: "02",
-                title: "Engineering thinking",
+                title: "Engineering",
                 text: "Discover the specialisation at the centre of our school’s identity.",
                 href: "/engineering",
                 icon: Cog,
               },
               {
                 n: "03",
-                title: "Ideas & innovation",
+                title: "Projects & innovation",
                 text: "Follow school-published projects, scientific ideas and creative exploration.",
                 href: "/projects",
                 icon: CircuitBoard,
@@ -221,17 +221,17 @@ export default async function Home() {
           <div>
             <div className="eyebrow">ENGINEERING & INNOVATION</div>
             <h2>
-              Think it.
+              Engineering
               <br />
-              Explore it.
+              with tomorrow
               <br />
-              <em>Make it possible.</em>
+              <em>in mind.</em>
             </h2>
             <p>
               Discover the ideas taking shape in our school’s published
               engineering and innovation projects.
             </p>
-            <Link className="button button-cyan" href="/projects">
+            <Link className="button button-accent" href="/projects">
               Explore the project showcase <ArrowUpRight size={18} />
             </Link>
           </div>
@@ -262,11 +262,11 @@ export default async function Home() {
           ) : (
             <div className="editorial-empty">
               <BookOpen size={26} strokeWidth={1.2} />
-              <h3>A place for the latest updates.</h3>
+              <h3>The school noticeboard.</h3>
               <p>
                 {news.state === "error"
                   ? "School updates are temporarily unavailable. Please try again later."
-                  : "School announcements will appear here once published."}
+                  : "School announcements and notices will appear here as they are released."}
               </p>
               <Link className="text-link" href="/news">
                 Visit the noticeboard <ArrowRight size={16} />
@@ -311,7 +311,7 @@ export default async function Home() {
               <p>
                 {events.state === "error"
                   ? "The calendar is temporarily unavailable."
-                  : "New dates. New possibilities."}
+                  : "Upcoming school dates"}
               </p>
               <small>Confirmed events will be listed here.</small>
             </div>

@@ -22,6 +22,8 @@ In **Website pages**, create one record per page slug. Supported slugs: about, h
 
 Super administrators manage **Website settings** through four labelled forms: homepage introduction, official contacts, website colours and staff email configuration. No JSON editing is needed. Save each section separately. Leave unconfirmed contact fields blank. The colour form previews the primary colours and reports the main text contrast ratios; unreadable combinations are rejected both in the form and by server validation. Review the complete website after changing colours. Provider configuration is private; never enter credentials in onboarding guidance.
 
+The school’s default colours are royal blue `#153DC4`, white `#FFFFFF` and yellow `#FFD42A`. Keep these as the institutional palette unless the school authorises a branding change. Existing saved theme settings take precedence over defaults.
+
 Use the search box and status filter in administration modules to find records across the database, then page through the results. The placeholder identifies the field being searched. Staff account and notification reference searches require a full user/enquiry ID. Super administrators can select staff by name when linking educator profiles or assigning roles. Existing role assignments cannot be transferred to a different account.
 
 Use **Private preview** on a content record to review its saved draft, photographs and attachments before publishing. The preview requires the same role/MFA checks and database permissions as the module. It never makes a draft public. The website-page selector lists actual supported routes so an editor cannot accidentally create a page that visitors cannot open.

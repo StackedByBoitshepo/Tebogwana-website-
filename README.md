@@ -2,6 +2,8 @@
 
 Next.js App Router, React, TypeScript, Tailwind CSS, Supabase PostgreSQL/Auth/Storage. Built for Tebogwana Engineering School of Specialisation by OMNITECHWORKS (PTY) LTD.
 
+The visual identity uses royal blue, white and yellow, minimal square geometry and locally hosted Inter typography. Brand colours are centrally configured in `src/lib/theme.ts` and editable through authorised website settings. The supplied school crest is retained. The Inter font licence is included in `public/font-licenses`.
+
 ## Run locally
 
 Requires Node.js 24 or newer.

@@ -24,13 +24,15 @@ export function SiteHeader() {
       <header className="site-header">
         <div className="container header-inner">
           <Link href="/" className="brand" aria-label="Tebogwana home">
-            <Image
-              src="/school-crest.jpeg"
-              alt="Tebogwana school crest"
-              width={53}
-              height={61}
-              priority
-            />
+            <span className="brand-crest">
+              <Image
+                src="/school-crest.jpeg"
+                alt="Tebogwana school crest"
+                width={53}
+                height={61}
+                priority
+              />
+            </span>
             <span>
               <strong>TEBOGWANA</strong>
               <small>
@@ -58,7 +60,7 @@ export function SiteHeader() {
               <details
                 key={nav.label}
                 className={
-                  nav.items.includes(path.slice(1))
+                  nav.items.includes(path.split("/")[1])
                     ? "nav-group active"
                     : "nav-group"
                 }
