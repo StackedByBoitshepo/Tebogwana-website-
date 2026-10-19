@@ -37,7 +37,7 @@ export const metadata: Metadata = {
   description:
     "Tebogwana Engineering School of Specialisation. Embracing our tomorrow.",
   robots: { index: true, follow: true },
-  icons: { icon: { url: "/school-mark.svg?v=3", type: "image/svg+xml" } },
+  icons: { icon: { url: "/school-mark.svg?v=4", type: "image/svg+xml" } },
 };
 export default async function RootLayout({
   children,

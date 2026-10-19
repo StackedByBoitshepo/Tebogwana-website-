@@ -85,3 +85,33 @@ test("the complete crest renders with clear space around its lettering and scrol
     "The asset must contain substantial visible artwork",
   );
 });
+
+test("the motto's open letter counters reveal the yellow ribbon", async () => {
+  // Centres of the four O counters measured from the supplied 1386×1600 crest.
+  // These must remain yellow, including when tracing produces nested islands.
+  const counters = [
+    [679, 1356],
+    [786, 1357],
+    [843, 1358],
+    [918, 1361],
+  ];
+  for (const [asset, originX, originY] of [
+    ["school-crest.svg", 20, 65],
+    ["school-crest-display.svg", 0, 0],
+  ] as const) {
+    const { data, info } = await sharp(
+      await readFile(new URL(`../public/${asset}`, import.meta.url)),
+    )
+      .removeAlpha()
+      .raw()
+      .toBuffer({ resolveWithObject: true });
+    for (const [x, y] of counters) {
+      const index = ((y - originY) * info.width + x - originX) * info.channels;
+      const [r, g, b] = data.subarray(index, index + 3);
+      assert.ok(
+        r > 190 && g > 160 && b < 90,
+        `${asset}: letter counter at ${x},${y} must be yellow`,
+      );
+    }
+  }
+});

@@ -1,0 +1,83 @@
+<g id="open-book" stroke="#101841" stroke-linejoin="round" stroke-linecap="round" filter="url(#raised)">
+  <defs>
+    <linearGradient id="book-left-page" x1="0" y1="0" x2="1" y2=".75">
+      <stop stop-color="#dcdff1"/><stop offset=".36" stop-color="#ededf7"/><stop offset=".75" stop-color="#fafafa"/><stop offset="1" stop-color="#efeff2"/>
+    </linearGradient>
+    <linearGradient id="book-turning-paper" x1=".14" y1="0" x2=".85" y2="1">
+      <stop stop-color="#fff"/><stop offset=".48" stop-color="#fcfcfb"/><stop offset=".83" stop-color="#f4f4f1"/><stop offset="1" stop-color="#e6e8ec"/>
+    </linearGradient>
+    <linearGradient id="book-right-page" x1="0" y1="0" x2="1" y2=".8">
+      <stop stop-color="#f6f6f3"/><stop offset=".38" stop-color="#fdfdfb"/><stop offset=".76" stop-color="#f2f2ef"/><stop offset="1" stop-color="#e7e8eb"/>
+    </linearGradient>
+    <linearGradient id="book-fold-paper" x1="0" y1="0" x2="1" y2=".5">
+      <stop stop-color="#fafbfc"/><stop offset=".65" stop-color="#fff"/><stop offset="1" stop-color="#d0d4e2"/>
+    </linearGradient>
+    <linearGradient id="book-spine-shade" x1="0" y1="0" x2="1" y2="0">
+      <stop stop-color="#263366" stop-opacity=".22"/><stop offset="1" stop-color="#344372" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+
+  <!-- The source has an oblique board, a curved fore-edge and an uneven fan
+       of individual sheets. Its spine sits well to the right of centre. -->
+  <path d="M373 607 C379 603 387 601 395 602 L449 791 C558 788 679 786 780 782 C879 773 955 772 1025 778 L1033 795 C944 797 853 800 781 803 C653 807 535 810 443 813Z" fill="url(#silver)" stroke="#81868e" stroke-width="9"/>
+  <path d="M374 607 L392 604 L447 796 C555 793 680 791 781 787 C879 778 959 776 1028 781 L1032 795 C942 797 851 799 781 802 C654 807 533 809 443 812Z" fill="url(#blue)" stroke="#0d225f" stroke-width="4"/>
+  <path d="M379 610 L443 804 C555 801 679 799 780 795 C876 787 953 786 1025 789" fill="none" stroke="#4d68b3" stroke-width="2.2"/>
+  <path d="M382 611 L447 799" fill="none" stroke="#d6dbed" stroke-width="1.8"/>
+
+  <!-- White page edges begin at different heights along the left board. -->
+  <path d="M395 603 L411 586 L471 780 C578 754 690 764 778 786 C874 774 956 768 1021 772 L1027 783 C945 785 866 790 781 796 C667 790 548 794 451 796Z" fill="url(#page-edge)" stroke-width="4.3"/>
+  <path d="M407 590 L424 573 L485 770 C596 749 700 761 780 782 C869 763 952 758 1016 764 L1020 776 C932 773 857 782 782 791 C670 772 555 782 464 787Z" fill="url(#page-edge)" stroke-width="4"/>
+  <path d="M420 577 L438 560 L497 761 C609 741 709 753 779 778 C873 752 955 750 1009 756 L1017 767 C925 760 850 776 781 787 C668 764 559 772 477 779Z" fill="url(#page-edge)" stroke-width="3.8"/>
+
+  <!-- The back sheet on the right remains visible beyond the raised page. -->
+  <path d="M441 548 L462 548 C534 554 608 573 672 587 C740 599 817 572 916 554 L931 557 C969 612 1009 682 1043 744 C952 736 861 748 783 780 C692 740 587 742 495 767Z" fill="url(#paper)" stroke-width="4.8"/>
+  <path d="M445 549 L462 550" fill="none" stroke="#fff" stroke-width="2"/>
+
+  <!-- Broad lavender-white left page, largely covered by the turning leaf. -->
+  <path d="M439 545 C456 543 475 544 495 546 C547 616 598 690 671 731 C711 751 748 765 781 779 C713 746 610 732 510 756 C485 688 461 615 439 545Z" fill="url(#book-left-page)" stroke-width="4.8"/>
+  <path d="M447 553 C466 616 487 685 514 747 C603 729 695 740 756 767" fill="none" stroke="#fff" stroke-width="2.4" opacity=".9"/>
+
+  <!-- The right page has a rising, curved head and a bowed lower edge. -->
+  <path d="M671 584 C689 558 739 544 792 525 C819 516 842 502 856 487 C886 539 914 588 941 637 C957 666 970 687 979 699 C947 724 896 733 850 745 C818 753 795 763 782 778 C748 711 708 645 671 584Z" fill="url(#book-right-page)" stroke-width="4.9"/>
+  <path d="M677 584 C696 560 741 547 795 528 C820 519 842 506 854 493 C883 543 910 590 936 638 C952 667 964 685 973 698 C940 721 895 728 849 741" fill="none" stroke="#fff" stroke-width="2.1" opacity=".85"/>
+  <path d="M674 585 C708 641 748 709 781 775 C767 752 751 725 736 701 C711 658 691 621 674 585Z" fill="url(#book-spine-shade)" stroke="none"/>
+
+  <!-- The tall left leaf has a soft convex shoulder and an S-shaped curl;
+       the little fold is a pocket in that leaf, not a triangular icon. -->
+  <path d="M475 478 C525 491 579 510 619 532 C644 546 662 561 671 584 C705 643 740 718 781 777 C735 754 694 738 661 719 C645 697 640 678 638 657 C605 654 574 644 549 627 C518 602 499 544 475 478Z" fill="url(#book-turning-paper)" stroke-width="4.9"/>
+  <path d="M480 483 C529 497 578 514 616 536 C640 550 657 565 666 585" fill="none" stroke="#fff" stroke-width="2"/>
+  <path d="M531 619 C558 639 598 652 638 657 C640 679 646 700 661 719 C632 706 605 690 582 672 C560 655 545 638 531 619Z" fill="url(#book-fold-paper)" stroke-width="3.7"/>
+  <path d="M540 629 C568 646 599 656 634 659 C637 682 644 699 652 711" fill="none" stroke="#fff" stroke-width="1.8" opacity=".9"/>
+  <path d="M662 720 C699 741 743 757 780 777" fill="none" stroke="#24305b" stroke-width="3"/>
+
+  <!-- Uneven, lightly buckled sheet edges converge into the deep blue gutter. -->
+  <g fill="none" stroke-width="2.7">
+    <path d="M482 773 C514 762 551 751 584 751 C609 750 629 754 651 752 C696 753 744 768 778 784"/>
+    <path d="M475 780 C501 779 524 773 548 769 C568 766 587 771 608 768 C627 767 648 767 666 771 C705 770 745 783 777 789"/>
+    <path d="M462 789 C493 785 527 784 558 780 C585 776 609 780 633 779 C659 778 684 782 710 784 C731 785 753 791 777 794"/>
+    <path d="M790 784 C839 768 886 762 932 761 C959 760 987 760 1010 763"/>
+    <path d="M792 790 C840 776 887 773 931 773 C961 772 988 772 1018 775"/>
+  </g>
+  <path d="M485 783 C530 778 559 777 587 776 M617 776 C661 776 709 782 744 789 M824 788 C861 780 900 777 929 777 M949 778 L999 778" fill="none" stroke="#fff" stroke-width="1.7"/>
+  <path d="M400 607 C416 651 432 701 446 744 M406 646 L432 724 M415 690 L430 735" fill="none" stroke-width="2.5"/>
+
+  <!-- The source's text is a set of irregular ink curves in perspective. -->
+  <g fill="none" stroke="#fff" stroke-width="7" transform="translate(.8 1.6)" opacity=".8">
+    <path d="M756 601 C776 592 798 585 820 578 M752 635 C777 620 818 605 869 589 M748 652 C780 634 827 618 878 606 M758 670 C792 652 841 635 888 623 M768 688 C803 668 854 654 898 643 M780 707 C814 688 862 675 907 663 M790 725 C827 705 872 695 913 684 M802 741 C831 725 870 715 907 706"/>
+  </g>
+  <g fill="none" stroke-width="4.3">
+    <path d="M756 601 C776 592 798 585 820 578"/>
+    <path d="M752 635 C777 620 818 605 869 589"/>
+    <path d="M748 652 C780 634 827 618 878 606"/>
+    <path d="M758 670 C792 652 841 635 888 623"/>
+    <path d="M768 688 C803 668 854 654 898 643"/>
+    <path d="M780 707 C814 688 862 675 907 663"/>
+    <path d="M790 725 C827 705 872 695 913 684"/>
+    <path d="M802 741 C831 725 870 715 907 706"/>
+  </g>
+  <g fill="#101a4d" stroke="none">
+    <path d="M766 569 C768 564 772 562 775 562 L778 564 L774 567 L777 569 L773 572 L769 571 L768 575 L765 574Z"/>
+    <path d="M777 572 C780 570 782 572 783 575 C784 578 781 580 779 578 C777 577 776 574 777 572Z"/>
+    <path d="M770 575 C772 573 775 575 774 578 C772 580 768 578 770 575Z"/>
+  </g>
+</g>
