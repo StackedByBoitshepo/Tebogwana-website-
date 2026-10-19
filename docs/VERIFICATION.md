@@ -2,6 +2,8 @@
 
 ## Verified locally
 
+On 19 October 2026, source commit `9f3cd81` was built successfully on Vercel as [a READY preview](https://tebogwana-engineering-school-ezrr2847e.vercel.app). Inspection confirmed target `preview`. Authenticated HTTP checks returned 200 for the homepage, educators directory and SVG logo; rendered HTML contained four/six placeholder slots, the compact footer and updated subject wording, and the hosted SVG was byte-identical to the local checked asset. The unintended automatically promoted first deployment was removed. This verifies the hosted public preview with provider setup states, not live Supabase operation or a new browser visual review.
+
 The later fidelity revision replaces substitute lettering and geometric gears with contours extracted from the supplied JPEG, including its shield ring and ribbon surfaces, plus a source-specific curved book drawing. TypeScript checking and all 43 automated tests pass. Offline enlarged previews are `artifacts/crest-source-traced-preview.png` and `artifacts/crest-source-traced-display.png`. A raster regression now checks that the four O counters in the motto show yellow rather than blue. The existing clear-edge and 44/51/64/72px scaling checks also cover these assets. The local preview compiled the revised asset references and continued logging homepage HTTP 200 responses; this is not browser visual acceptance.
 
 The subsequent small-size logo correction on 19 October passes TypeScript checking and all 42 automated tests. Native glyph coordinates replace non-scaling outlines, with raster comparisons at the actual 44/51/64/72px header/footer widths. The preview server compiled the update and logged homepage HTTP 200 responses. The production build recorded below preceded this correction; no new browser visual check is claimed.
@@ -30,9 +32,9 @@ Use `--project-ref local` only for a real local Supabase stack. The script refus
 
 Cleanup removes the script’s accounts, records and object bytes; audit metadata remains, and a non-personal random rate counter expires through normal maintenance. If cleanup fails, the script reports only fixture references for an administrator to remove. It never deletes records outside its recorded fixture IDs. This test has **not** been run here because provider credentials remain unavailable. It does not replace authenticated browser CRUD tests or SMTP/CAPTCHA/webhook/DNS/mailbox acceptance.
 
-## Not verified: live external boundaries
+## Not verified: live backend and production boundaries
 
-No Supabase/Vercel/SMTP/Turnstile/mailbox/webhook credentials were provided. Docker was unavailable, so Supabase Auth, PostgREST and Storage were not started locally. Consequently **real staff sign-in, hosted database mutations, authenticated browser CRUD, object upload/download, invitation/recovery email, administrator notifications, DNS, mailboxes, Vercel deployment and restore operations have not been demonstrated against live providers**. Do not treat passing SQL tests as those demonstrations.
+No Supabase/SMTP/Turnstile/mailbox/webhook credentials were provided. Docker was unavailable, so Supabase Auth, PostgREST and Storage were not started locally. Consequently **real staff sign-in, hosted database mutations, authenticated browser CRUD, object upload/download, invitation/recovery email, administrator notifications, DNS, mailboxes and restore operations have not been demonstrated against live providers**. The authenticated Vercel CLI was available and used to deploy and verify the frontend preview described above. Do not treat passing SQL tests as live backend demonstrations.
 
 ## Required live acceptance
 

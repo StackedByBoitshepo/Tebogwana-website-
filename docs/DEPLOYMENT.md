@@ -1,6 +1,10 @@
 # Local setup and deployment
 
-No Supabase project, Vercel project, school domain, mailbox tenant, SMTP provider or notification endpoint was supplied. No paid resource was provisioned and nothing has been published.
+The current website is deployed as a Vercel **preview** at [Tebogwana preview](https://tebogwana-engineering-school-ezrr2847e.vercel.app), in `stackedbyboitshepos-projects/tebogwana-engineering-school`. Deployment `dpl_DR8AqDfkhZqwTE3ZjDNGp4BGXDHj` was verified READY with target `preview` on 19 October 2026, from source commit `9f3cd81`. Vercel built Next.js 16.4.2 using Node.js 24; the cached build completed in 11 seconds. Authenticated requests verified HTTP 200 for the homepage, educators directory and SVG logo, including four/six educator placeholders and the exact current crest bytes. Vercel sign-in may be required to access the protected preview.
+
+Vercel automatically assigned the first deployment to production despite the CLI's explicit preview flag. That deployment was removed after the separate preview was verified. Always check the actual target reported by `vercel inspect` rather than assuming the requested CLI flag determines the environment.
+
+Supabase, the production school domain, mailbox tenant, SMTP provider and notification endpoint remain unconfigured. Staff sign-in and contact submission still require the provider setup below. Local `.vercel` metadata, environment files, logs and preview artifacts are excluded from source uploads.
 
 ## 1. Supabase
 
