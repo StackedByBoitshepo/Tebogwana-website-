@@ -2,6 +2,8 @@
 
 ## Verified locally
 
+On 19 October 2026, the crest and educators update passed the production build and all 41 automated tests. Offline SVG rendering and component tests verify outlined/self-contained SVG assets, unclipped crest edges, four/six clearly labelled placeholder slots, replacement by real educator records, preservation of profile/photo/email links, and search/error behavior. Live browser inspection for this update was blocked by the browser security policy; the previously recorded browser screenshots and checks below describe the 18 October version and must not be treated as new visual acceptance evidence. `artifacts/crest-redrawn-preview.png` and `artifacts/educators-preview.html` are the new offline previews.
+
 The user story is: visitors read school-approved published content; authorised staff sign in, pass role/MFA checks and save data through API routes to PostgreSQL, which controls publication and private access. Uploads use a separate protected Supabase Storage flow.
 
 The implemented SQL migrations are executed in a fresh PGlite PostgreSQL test instance with **test-only auth/storage fixtures**, not production Supabase. Automated tests verify RLS, anonymous projections, scheduled announcements, private enquiry access, draft-only educator submissions, profile field restrictions, role escalation prevention, inactive account enforcement, AAL1 administrator rejection, verified-admin publishing, gallery consent, public/restricted media separation, backwards event range rejection, persistent enquiries/outbox, abuse limits and last-super-admin protection. File/input validators reject unsupported signatures, extra fields and unsafe URLs.

@@ -4,14 +4,16 @@ import { dateZA } from "@/lib/catalog";
 import { getPublic, settings, upcomingEvents } from "@/lib/content";
 import { CommunityPaths } from "@/components/community-paths";
 import { EngineeringStudy } from "@/components/engineering-study";
+import { EducatorShowcase } from "@/components/educator-showcase";
 
 export const dynamic = "force-dynamic";
 
 export default async function Home() {
-  const [home, news, events] = await Promise.all([
+  const [home, news, events, educators] = await Promise.all([
     settings("homepage"),
     getPublic("announcements", 3),
     upcomingEvents(3),
+    getPublic("educators", 4),
   ]);
   const upcoming = events.records
     .filter(
@@ -100,6 +102,11 @@ export default async function Home() {
         </div>
         <EngineeringStudy />
       </section>
+      <EducatorShowcase
+        records={educators.records}
+        state={educators.state}
+        variant="homepage"
+      />
       <section className="school-dispatch" aria-labelledby="dispatch-title">
         <div className="container dispatch-grid">
           <div className="dispatch-main">

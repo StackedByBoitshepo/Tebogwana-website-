@@ -17,6 +17,7 @@ import {
   eventTouchesDay,
 } from "@/lib/calendar";
 import { AssetPreview } from "./asset-preview";
+import { EducatorShowcase } from "./educator-showcase";
 
 export function PublicCollection({
   result,
@@ -189,6 +190,10 @@ export function PublicCollection({
             </p>
           )}
         </div>
+      ) : slug === "educators" &&
+        state !== "error" &&
+        (records.length > 0 || (!filters.q && !filters.category)) ? (
+        <EducatorShowcase records={records} state={state} variant="directory" />
       ) : records.length ? (
         <div className="collection-grid">
           {records.map((record) => (
