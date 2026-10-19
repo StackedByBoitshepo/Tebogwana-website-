@@ -14,6 +14,7 @@ test("the reconstructed crest is self-contained vector artwork with outlined let
       "utf8",
     );
     assert.doesNotMatch(svg, /<(?:image|script|foreignObject|text)\b/i);
+    assert.doesNotMatch(svg, /non-scaling-stroke/);
     assert.match(
       svg,
       /<title[^>]*>Tebogwana Engineering School of Specialisation<\/title>/,
@@ -26,6 +27,36 @@ test("the reconstructed crest is self-contained vector artwork with outlined let
     );
     for (const match of svg.matchAll(/(?:href="#|url\(#)([^"\)]+)/g))
       assert.ok(ids.includes(match[1]), `Missing SVG definition: ${match[1]}`);
+  }
+});
+
+test("masthead and footer sizes preserve the crest rather than expanding the letter outlines", async () => {
+  const svg = await readFile(
+    new URL("../public/school-crest.svg", import.meta.url),
+  );
+  const native = await sharp(svg).png().toBuffer();
+  // A downsampled full-size raster gives an independent reference for how the
+  // complete artwork should shrink. The old screen-sized strokes differed by
+  // 15–22 intensity levels; ordinary vector/raster antialiasing differs by 5–8.
+  for (const width of [44, 51, 64, 72]) {
+    const pixels = (input: Buffer) =>
+      sharp(input)
+        .resize({ width })
+        .flatten({ background: "#fff" })
+        .removeAlpha()
+        .raw()
+        .toBuffer();
+    const [actual, reference] = await Promise.all([
+      pixels(svg),
+      pixels(native),
+    ]);
+    assert.equal(actual.length, reference.length);
+    const error =
+      actual.reduce(
+        (total, value, index) => total + Math.abs(value - reference[index]),
+        0,
+      ) / actual.length;
+    assert.ok(error < 10, `Logo scaling diverged at ${width}px: ${error}`);
   }
 });
 

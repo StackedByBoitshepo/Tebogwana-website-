@@ -9,7 +9,7 @@ export function SiteFooter() {
         <div className="footer-school">
           <Image
             className="school-seal"
-            src="/school-crest.svg"
+            src="/school-crest.svg?v=3"
             alt="Tebogwana school crest: an open book and five gears, with the motto Embracing our tomorrow"
             width={1380}
             height={1465}

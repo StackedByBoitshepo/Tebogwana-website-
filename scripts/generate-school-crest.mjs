@@ -11,6 +11,34 @@ const lettering = JSON.parse(
 );
 const n = (value) => Number(value.toFixed(3));
 
+// Bake the font outlines into the crest's coordinate system. Keeping the font
+// transforms with non-scaling strokes makes 8-unit borders stay 8 SCREEN pixels
+// at masthead size and obliterates the lettering. Native paths let every detail
+// scale together, including its silver/white outline.
+function outlineInCrest(outline, transform) {
+  const tokens =
+    outline.match(/[a-zA-Z]|[-+]?(?:\d*\.?\d+)(?:e[-+]?\d+)?/g) || [];
+  const argumentsPerCommand = { M: 2, L: 2, Q: 4, C: 6, Z: 0 };
+  const result = [];
+  let cursor = 0;
+  while (cursor < tokens.length) {
+    const command = tokens[cursor++];
+    if (!(command in argumentsPerCommand))
+      throw new Error(`Unsupported absolute outline command: ${command}`);
+    const coordinates = [];
+    for (let pair = 0; pair < argumentsPerCommand[command]; pair += 2) {
+      const x = Number(tokens[cursor++]);
+      const y = Number(tokens[cursor++]);
+      if (!Number.isFinite(x) || !Number.isFinite(y))
+        throw new Error("Invalid glyph outline coordinate");
+      const point = transform(x, y);
+      coordinates.push(n(point.x), n(point.y));
+    }
+    result.push(command + coordinates.join(" "));
+  }
+  return result.join("");
+}
+
 // Place the condensed capitals by travelled distance, not by equal angles.
 // This keeps the original tall lettering consistent around its circular sweep.
 function onCurve(source, height, start, end, curve) {
@@ -41,9 +69,18 @@ function onCurve(source, height, start, end, curve) {
       const fraction = (target - a.length) / (b.length - a.length);
       const x = a.x + (b.x - a.x) * fraction,
         y = a.y + (b.y - a.y) * fraction;
-      const angle = (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI;
+      const angle = Math.atan2(b.y - a.y, b.x - a.x);
+      const cos = Math.cos(angle),
+        sin = Math.sin(angle);
       return glyph.d
-        ? `<path d="${glyph.d}" transform="translate(${n(x)} ${n(y)}) rotate(${n(angle)}) scale(${n(sx)} ${n(-sy)}) translate(${n(-glyph.advance / 2)} 0)" vector-effect="non-scaling-stroke"/>`
+        ? `<path d="${outlineInCrest(glyph.d, (gx, gy) => {
+            const localX = (gx - glyph.advance / 2) * sx;
+            const localY = -gy * sy;
+            return {
+              x: x + localX * cos - localY * sin,
+              y: y + localX * sin + localY * cos,
+            };
+          })}"/>`
         : "";
     })
     .join("");
@@ -56,7 +93,7 @@ function straight(source, x, y, width, height) {
   return source.glyphs
     .map((glyph) => {
       const path = glyph.d
-        ? `<path d="${glyph.d}" transform="translate(${n(left)} ${y}) scale(${n(sx)} ${n(-sy)})" vector-effect="non-scaling-stroke"/>`
+        ? `<path d="${outlineInCrest(glyph.d, (gx, gy) => ({ x: left + gx * sx, y: y - gy * sy }))}"/>`
         : "";
       left += glyph.advance * sx;
       return path;

@@ -8,6 +8,8 @@ The full transparent vector in `public/school-crest.svg` is used in the header a
 
 Educator photo/profile placeholders are explicitly labelled: four slots on the homepage and six in the unfiltered empty directory. Published educator records replace the placeholders and display actual biographies, subjects, approved media, profile links and public school email addresses. Searches with no results and provider errors retain their actual states. Placeholder slots are presentation only; they create no staff accounts or database records.
 
+Logo glyph coordinates are baked into the crest's native coordinate system so letter outlines scale with the artwork. Do not reintroduce `non-scaling-stroke`: it expands the lettering into solid bands at masthead sizes. The crest tests compare 44/51/64/72px SVG renders with a downsampled native-size reference.
+
 ## Run locally
 
 Requires Node.js 24 or newer.

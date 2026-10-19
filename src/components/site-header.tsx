@@ -58,7 +58,7 @@ export function SiteHeader() {
         <Link href="/" className="brand" aria-label="Tebogwana home">
           <span className="brand-crest">
             <Image
-              src="/school-crest.svg"
+              src="/school-crest.svg?v=3"
               alt=""
               width={1380}
               height={1465}
