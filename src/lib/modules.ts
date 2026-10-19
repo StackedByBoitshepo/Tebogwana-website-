@@ -95,7 +95,7 @@ export const modules: Record<string, Module> = {
       { ...title, label: "Full name" },
       body,
       text("user_id", "Linked user ID"),
-      text("department_id", "Department ID"),
+      text("department_id", "Learning area (optional)"),
       text("position", "Position"),
       text("subjects", "Subjects taught"),
       {
@@ -108,8 +108,8 @@ export const modules: Record<string, Module> = {
     ],
   },
   departments: {
-    label: "Departments",
-    singular: "department",
+    label: "Learning areas",
+    singular: "learning area",
     publish: true,
     fields: common,
   },

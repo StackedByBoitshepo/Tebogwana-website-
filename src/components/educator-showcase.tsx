@@ -91,7 +91,7 @@ function EducatorCard({ record }: { record?: PublicRecord }) {
               Profile placeholder
             </span>
             <h3>Educator name</h3>
-            <p className="educator-subjects">Subject / department</p>
+            <p className="educator-subjects">Teaching subjects</p>
             <p className="educator-placeholder-note">
               A short introduction to this educator will appear here.
             </p>

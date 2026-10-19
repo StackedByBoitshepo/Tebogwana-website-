@@ -165,7 +165,7 @@
   border: 0;
 }
 .site-footer {
-  padding-top: 65px;
+  padding-top: 48px;
   background: white;
   color: var(--navy);
 }
@@ -173,17 +173,18 @@
   display: grid;
   grid-template-columns: 1.3fr 1fr 1fr 1fr;
   gap: 65px;
+  padding-bottom: 44px;
 }
 .school-seal {
   display: block;
-  width: 135px;
+  width: 72px;
   height: auto;
 }
 .footer-school p {
   font-size: 11px;
   line-height: 1.7;
   max-width: 195px;
-  margin-top: 22px;
+  margin-top: 16px;
 }
 .site-footer h2 {
   font-size: 12px;
@@ -200,19 +201,6 @@
 .site-footer a:hover {
   text-decoration: underline;
   text-underline-offset: 4px;
-}
-.footer-signature {
-  font-family: var(--font-display);
-  font-weight: 450;
-  font-size: clamp(75px, 13.8vw, 210px);
-  letter-spacing: -0.07em;
-  line-height: 1;
-  margin-top: 48px;
-  padding-bottom: 25px;
-  white-space: nowrap;
-}
-.footer-signature > span {
-  color: var(--navy);
 }
 .footer-bottom {
   display: flex;
@@ -389,9 +377,6 @@
   .footer-grid {
     gap: 25px;
   }
-  .school-seal {
-    width: 125px;
-  }
   .footer-bottom {
     flex-wrap: wrap;
   }
@@ -442,6 +427,7 @@
   .footer-grid {
     grid-template-columns: 1fr 1fr;
     gap: 33px 25px;
+    padding-bottom: 32px;
   }
   .footer-school {
     grid-column: 1/-1;
@@ -450,7 +436,8 @@
     gap: 26px;
   }
   .school-seal {
-    width: 115px;
+    width: 64px;
+    flex-shrink: 0;
   }
   .footer-school p {
     max-width: 150px;
@@ -464,11 +451,6 @@
   .site-footer a {
     font-size: 10px;
     margin-top: 10px;
-  }
-  .footer-signature {
-    font-size: 14.5vw;
-    margin-top: 35px;
-    padding-bottom: 20px;
   }
   .footer-bottom {
     display: grid;

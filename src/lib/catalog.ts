@@ -30,9 +30,10 @@ export const pages = [
   },
   {
     slug: "departments",
-    title: "Academic departments",
+    title: "Subjects & learning",
     group: "Learning",
-    intro: "Information about the school's academic departments.",
+    intro:
+      "Subject and learning information from our engineering-focused school.",
     collection: "departments",
   },
   {

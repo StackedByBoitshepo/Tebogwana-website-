@@ -95,7 +95,7 @@ export default async function Home() {
             Engineering at Tebogwana <ArrowRight size={20} />
           </Link>
           <div className="engineering-index">
-            <Link href="/departments">Academic departments</Link>
+            <Link href="/departments">Subjects & learning</Link>
             <Link href="/curriculum">Our curriculum</Link>
             <Link href="/projects">Engineering projects</Link>
           </div>

@@ -25,7 +25,7 @@ export function SiteFooter() {
         </div>
         <div>
           <h2>Learning & life</h2>
-          <Link href="/departments">Academics</Link>
+          <Link href="/departments">Subjects & learning</Link>
           <Link href="/engineering">Engineering</Link>
           <Link href="/projects">Projects & innovation</Link>
           <Link href="/news">School news</Link>
@@ -40,9 +40,6 @@ export function SiteFooter() {
           <Link href="/contact">Contact the school</Link>
           <Link href="/login">Staff portal ↗</Link>
         </div>
-      </div>
-      <div className="container footer-signature" aria-hidden="true">
-        Tebogwana<span>.</span>
       </div>
       <div className="container footer-bottom">
         <span>

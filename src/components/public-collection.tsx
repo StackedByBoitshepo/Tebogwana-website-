@@ -29,6 +29,7 @@ export function PublicCollection({
   filters: BrowseFilters;
 }) {
   const { records, total, page, pageSize, categories, state } = result;
+  const collectionName = slug === "departments" ? "subjects" : slug;
   const month = filters.month || currentMonth();
   const calendar = slug === "events" && filters.view === "calendar";
   const effective = { ...filters, page, month };
@@ -48,10 +49,10 @@ export function PublicCollection({
       >
         <label className="search-input">
           <Search size={17} />
-          <span className="sr-only">Search {slug}</span>
+          <span className="sr-only">Search {collectionName}</span>
           <input
             name="q"
-            placeholder={`Search ${slug}…`}
+            placeholder={`Search ${collectionName}…`}
             defaultValue={filters.q}
             maxLength={200}
           />
@@ -210,7 +211,7 @@ export function PublicCollection({
                   {record.category ||
                     record.position ||
                     record.development_status ||
-                    slug}
+                    collectionName}
                 </span>
                 <h2>{record.title}</h2>
                 <p>{record.body?.slice(0, 170)}</p>

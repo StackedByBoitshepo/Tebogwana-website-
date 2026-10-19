@@ -34,24 +34,24 @@ No Supabase/Vercel/SMTP/Turnstile/mailbox/webhook credentials were provided. Doc
 
 Use an isolated Supabase development project with explicit test accounts and non-personal content. Keep fixture names clearly marked TEST and remove them afterwards.
 
-| Step                       | Expected evidence                                                                                                                      |
-| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| Apply all migrations       | Successful migration history, expected tables/views/RLS and both storage buckets                                                       |
-| Bootstrap and invite staff | Delivered invite; password set through single-use token-hash link; no public sign-up                                                   |
-| Sign in as admin           | Correct password plus authenticator challenge; private access denied at AAL1                                                           |
-| Publish announcement       | Create draft → absent from public view → publish → visible on public page without redeploy → unpublish/delete                          |
-| Manage events              | Create/update/delete dates in SAST; monthly/list views agree, upcoming homepage entry accurate                                         |
-| Manage educators           | Create department/profile, link invited educator, publish only approved fields; educator edits only own biography/subjects             |
-| Manage projects            | Create case study/category/cover and multiple attachments; restricted attachment blocks public publication                             |
-| Upload real files          | Correct supported file stored once, preview/download works; oversized/disguised file rejected; referenced file deletion blocked        |
-| Test private downloads     | Anonymous/other educators denied, administrator allowed, signed URL expires                                                            |
-| Test permissions directly  | No role escalation by changing frontend requests; inactive account denied with existing session; audit history immutable to staff      |
-| Submit enquiry             | CAPTCHA checked; record private; success reference returned; authenticated notification received; resolved/delete actions work         |
-| Test notification failure  | Simulated provider rejection retained in outbox; successful deduplicated retry; cron rejects missing/wrong secret                      |
-| Recover access             | Password recovery email and MFA recovery procedure succeed after identity verification                                                 |
-| Configure real mailboxes   | Domain verified; correct MX/SPF/DKIM/DMARC; inbound/outbound and recovery tested; directory matches provider                           |
-| Accessibility/responsive   | Keyboard, screen-reader, contrast and touch review at 320/390/768/1440px with real content; no identifying photo without authorisation |
-| Backup recovery            | Isolated restored database and matching private/public file objects, with measured recovery time                                       |
-| Launch                     | Approved privacy notice/content/consent records, real contacts, production HTTPS/domain, monitoring and named maintenance owners       |
+| Step                       | Expected evidence                                                                                                                                                 |
+| -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Apply all migrations       | Successful migration history, expected tables/views/RLS and both storage buckets                                                                                  |
+| Bootstrap and invite staff | Delivered invite; password set through single-use token-hash link; no public sign-up                                                                              |
+| Sign in as admin           | Correct password plus authenticator challenge; private access denied at AAL1                                                                                      |
+| Publish announcement       | Create draft → absent from public view → publish → visible on public page without redeploy → unpublish/delete                                                     |
+| Manage events              | Create/update/delete dates in SAST; monthly/list views agree, upcoming homepage entry accurate                                                                    |
+| Manage educators           | Create profile with teaching subjects and optional learning area, link invited educator, publish only approved fields; educator edits only own biography/subjects |
+| Manage projects            | Create case study/category/cover and multiple attachments; restricted attachment blocks public publication                                                        |
+| Upload real files          | Correct supported file stored once, preview/download works; oversized/disguised file rejected; referenced file deletion blocked                                   |
+| Test private downloads     | Anonymous/other educators denied, administrator allowed, signed URL expires                                                                                       |
+| Test permissions directly  | No role escalation by changing frontend requests; inactive account denied with existing session; audit history immutable to staff                                 |
+| Submit enquiry             | CAPTCHA checked; record private; success reference returned; authenticated notification received; resolved/delete actions work                                    |
+| Test notification failure  | Simulated provider rejection retained in outbox; successful deduplicated retry; cron rejects missing/wrong secret                                                 |
+| Recover access             | Password recovery email and MFA recovery procedure succeed after identity verification                                                                            |
+| Configure real mailboxes   | Domain verified; correct MX/SPF/DKIM/DMARC; inbound/outbound and recovery tested; directory matches provider                                                      |
+| Accessibility/responsive   | Keyboard, screen-reader, contrast and touch review at 320/390/768/1440px with real content; no identifying photo without authorisation                            |
+| Backup recovery            | Isolated restored database and matching private/public file objects, with measured recovery time                                                                  |
+| Launch                     | Approved privacy notice/content/consent records, real contacts, production HTTPS/domain, monitoring and named maintenance owners                                  |
 
 School-specific text and photography, Information Officer details, retention periods, operator arrangements and domain/provider licences remain school decisions. Publish a verified map only after the school supplies an approved location; this version does not embed an unverified map.
