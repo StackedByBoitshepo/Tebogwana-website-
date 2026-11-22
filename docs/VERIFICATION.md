@@ -1,6 +1,6 @@
 # Verification and remaining acceptance work
 
-The previous verified Preview is [school community update](https://tebogwana-engineering-school-hwngrjmgo.vercel.app), deployment `dpl_4fFNZfz23yH7UJagfqTER4JJ15Jd`, source `dcc1d94`; its 14 anonymous HTTP checks passed. The new photograph/content Preview will be recorded after deployment checks.
+Latest verified Preview: [school photographs and sourced content](https://tebogwana-engineering-school-m3uquo8c6.vercel.app), deployment `dpl_9y4Hn8t4VvLZYJhmwviNysgn58rx`, application source `ba76cca`. Vercel inspection confirmed READY and target Preview on 22 November 2026. All **23 anonymous hosted checks** passed: embedded photographs, three local WebP responses, the responsive image optimiser, both map providers, official contacts, sourced articles/resources/admissions/term dates, public access, existing portal protection, closed report submission, registration sign-in, exact SVG bytes and Preview-origin sitemap. The previous photo-link deployment is superseded.
 
 On 22 November 2026, the photograph/content update passed TypeScript checking, all **63 tests**, and the production build. Three additional tests verify Google/Apple destination URLs without a visitor origin, South African admissions-window date boundaries, and the actual local WebP files' dimensions, size, metadata removal and descriptive credits. Three downloaded photos were visually inspected. Offline renders of the official results table and final 2027 calendar were also visually checked. See [Content sources](CONTENT-SOURCES.md).
 
