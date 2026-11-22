@@ -2,6 +2,8 @@
 
 ## Current state — 22 November 2026
 
+The current [public Preview](https://tebogwana-engineering-school-hwngrjmgo.vercel.app) includes the community features, verified Contact information and links to the original school photo collection. Fourteen anonymous hosted-page/API checks passed. The photo-download approval gate declined file export, so direct photo placement remains pending and no asset-download workaround was used.
+
 The community features are implemented and the isolated integration is installed in **Braintiq** (`iftajzohlrjmspuyuyah`, eu-west-3). Supabase MCP access is working. School data lives in `tebogwana`, with safeguarding records in `tebogwana_private`. Only prefixed `public.tebogwana_*` invoker views/RPC bridges are exposed through the existing Data API. Three uniquely named school Storage buckets were added. The project's exposed schemas and global Auth configuration were not changed.
 
 The user confirmed there is **no first school administrator or designated safety responder yet**, and real school content is not yet available. No user has been promoted or invited, no school reports have been accepted, and reporting remains closed in both database and web configuration. Contact form delivery remains unconfigured. The user subsequently provided a Google Maps listing; its public location, phone and listed hours were verified and saved in the school Contact settings. See [content sources](CONTENT-SOURCES.md).

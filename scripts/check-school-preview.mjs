@@ -18,7 +18,15 @@ const results = await Promise.allSettled([
     assert.equal(response.status, 200);
     assert.ok(body.includes("Tebogwana"));
     assert.ok((body.match(/href="\/speak-up"/g) || []).length >= 2);
+    assert.ok(body.includes("View school photos on Google Maps"));
     return "homepage public; Speak Up linked in header and footer";
+  })(),
+  (async () => {
+    const { response, body } = await get("/gallery");
+    assert.equal(response.status, 200);
+    assert.ok(body.includes("View school photos on Google Maps"));
+    assert.ok(body.includes("RBLEKMSv7TLkdngj6"));
+    return "gallery links to the original credited school photo collection";
   })(),
   (async () => {
     const { response, body } = await get("/contact");

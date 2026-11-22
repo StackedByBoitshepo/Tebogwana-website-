@@ -1,5 +1,7 @@
 # Verification and remaining acceptance work
 
+Latest verified Preview: [school community update](https://tebogwana-engineering-school-hwngrjmgo.vercel.app), deployment `dpl_4fFNZfz23yH7UJagfqTER4JJ15Jd`, source `dcc1d94`. Vercel reported READY/Preview, and all 14 anonymous HTTP checks passed on 22 November 2026. The latest check adds the original photo-collection links on the homepage and gallery. Direct photo export was declined by the browser approval gate; no copied photos or new photographic assets are claimed. The production build passed after this component change; the 60-test suite had already passed for the shared integration.
+
 ## Verified locally
 
 The community build from source `6d61ba4` was deployed to [a public Vercel Preview](https://tebogwana-engineering-school-op122kkj5.vercel.app), deployment `dpl_71TNQwWesAKgKRnjSibMpec2Vazc`, on 22 November 2026. Inspection confirmed READY and target Preview. All 13 anonymous checks in `scripts/check-school-preview.mjs` passed, including Contact details, initial absence of an embedded map, protected portal redirect, disabled report API, verified-sign-in requirement and exact SVG bytes. These are HTTP checks, not a new mobile/screen-reader visual certification.

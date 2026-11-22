@@ -1,5 +1,7 @@
 # Local setup and deployment
 
+Latest verified Preview: [community and school photo links](https://tebogwana-engineering-school-hwngrjmgo.vercel.app), deployment `dpl_4fFNZfz23yH7UJagfqTER4JJ15Jd`, source `dcc1d94`. On 22 November 2026, Vercel inspection confirmed READY and target Preview; all 14 anonymous HTTP checks passed. The homepage and gallery link to the original Google Maps photos. The browser download gate declined photo export, so no photo files were copied or hotlinked.
+
 The 22 November community additions use the existing shared Braintiq project, with isolated school schemas, uniquely prefixed API bridges and Storage buckets. **Do not run the standalone instructions/migrations below on Braintiq.** Read [the applied shared integration](COMMUNITY-FEATURES.md) first. Existing application definitions were checked before and after installation and remained unchanged. No first school administrator or responder has been appointed; Speak Up and contact collection remain closed.
 
 The `tebogwana-community` Edge Function is deployed with gateway verification enabled and uses Supabase's built-in service credentials. Vercel receives only the publishable key and a public anon JWT for the Edge gateway, never the shared service key. The deployment helper `node scripts/deploy-school-preview.mjs` scopes configuration to one Preview deployment. The CLI's project-wide `env add` path demands a Git branch, but this project has no connected repository; deployment overrides avoid changing Git integration or Production configuration.
