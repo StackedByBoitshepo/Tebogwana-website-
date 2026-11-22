@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { schoolBucket } from "./supabase/school";
 export const publicCollections = [
   "announcements",
   "events",
@@ -66,7 +67,10 @@ export function adminBrowseConfig(module: string, publish = false) {
     educator_email_accounts: ["planned", "active", "suspended", "deactivated"],
     notification_outbox: ["pending", "delivered"],
     user_roles: ["super_admin", "school_admin", "educator"],
-    media_assets: ["public-media", "restricted-media"],
+    media_assets: [
+      schoolBucket("public-media"),
+      schoolBucket("restricted-media"),
+    ],
   };
   return {
     searchField: searchFields[module] || "title",

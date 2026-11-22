@@ -56,7 +56,7 @@ export function PortalShell({
           <button
             className="button button-outline"
             onClick={async () => {
-              await browserClient().auth.signOut();
+              await browserClient().auth.signOut({ scope: "local" });
               router.replace("/login");
               router.refresh();
             }}

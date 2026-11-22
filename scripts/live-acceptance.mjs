@@ -13,6 +13,10 @@ if (
   throw new Error(
     "Use: npm run test:live -- --project-ref YOUR_DEVELOPMENT_PROJECT_REF --allow-fixtures. This creates and removes temporary test accounts and records.",
   );
+if (process.env.NEXT_PUBLIC_SHARED_AUTH === "true")
+  throw new Error(
+    "The standalone live fixture runner must not run against shared Braintiq Auth. Use the isolated SQL integration tests and read-only API checks.",
+  );
 for (const key of [
   "NEXT_PUBLIC_SUPABASE_URL",
   "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY",

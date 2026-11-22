@@ -17,6 +17,9 @@ export const requestAccessSchema = z
     acknowledged: z.literal(true),
   })
   .strict();
+export const sharedRequestSchema = z
+  .object({ code: referenceSchema, acknowledged: z.literal(true) })
+  .strict();
 export const materialSchema = z
   .object({
     title: z.string().trim().min(1).max(200),

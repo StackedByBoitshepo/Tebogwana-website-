@@ -2,7 +2,11 @@
 
 ## Verified locally
 
-On 22 November 2026, the community-feature implementation passed all 52 local tests and the production build. Tests now cover designated-MFA safety access, private reference-code replies, concurrent report updates, school-code reuse/approval, evidence metadata removal and grade-restricted read-only learner/parent library/Storage access. These are standalone test-database checks, not a compatibility test of the shared Braintiq project. Supabase MCP remained unavailable in this chat; no live Braintiq database, Auth or Storage settings were changed. See [Community features](COMMUNITY-FEATURES.md). The public Vercel preview described below predates these local additions.
+On 22 November 2026, all **60 tests** and the production build passed. Tests cover safety membership/MFA, reference replies, concurrent updates, code approval/reuse, evidence metadata removal, grade-restricted read-only library access and a shared-project fixture preserving Braintiq's existing Auth trigger, profiles/events tables and original Storage policy. The isolated school schemas and public invoker bridges were applied through the working Supabase MCP. Existing table/function/policy/Auth-trigger/bucket fingerprints matched before and after installation. All school tables enforce RLS. No school users were granted roles and no real reports were submitted.
+
+Nine live anonymous API checks passed using `node --use-system-ca --env-file=.env.local scripts/check-shared-api.mjs`: public projections and directory RPCs respond, private account/registration/library reads and direct safety submission RPCs are denied, the Edge gateway requires project credentials, and reporting is closed independently at the database/Edge boundary. This does not demonstrate signed-in HTTP uploads, emails, responder operations or every existing application's workflows. See [Community features](COMMUNITY-FEATURES.md).
+
+The user-supplied Google Maps listing was opened in the browser and weekly hours expanded. The listed address, phone and hours were saved only in school Contact settings; no email or staff profiles were invented. Embedded Maps is opt-in. Source details are in [Content sources](CONTENT-SOURCES.md). The dated October preview evidence below is historical.
 
 At the user's explicit request on 19 October 2026, Vercel Authentication was disabled for this school project. Fresh anonymous requests, with curl configuration disabled and no cookies/authorization/bypass token, returned HTTP 200 and zero redirects for `/`, `/educators` and `/school-crest.svg?v=4`. Response bodies contained the actual school heading, four/six educator slots and the byte-identical current SVG. Public preview access no longer requires Vercel sign-in. No application staff/API authentication controls were changed.
 
@@ -65,3 +69,4 @@ Use an isolated Supabase development project with explicit test accounts and non
 | Launch                     | Approved privacy notice/content/consent records, real contacts, production HTTPS/domain, monitoring and named maintenance owners                                  |
 
 School-specific text and photography, Information Officer details, retention periods, operator arrangements and domain/provider licences remain school decisions. Publish a verified map only after the school supplies an approved location; this version does not embed an unverified map.
+

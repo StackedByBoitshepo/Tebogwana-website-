@@ -1,6 +1,6 @@
 # Tebogwana school platform
 
-The community feature update adds Speak Up, school-approved learner/parent registration, a private grade-filtered learning library and safeguarding/access dashboards. See [Community features and Braintiq integration](docs/COMMUNITY-FEATURES.md) for implementation, privacy controls and activation requirements. **Do not apply the standalone database migrations to the shared Braintiq project.** That integration awaits inspection of its existing schemas/Auth/RLS; no live database was changed.
+The community feature update adds Speak Up, school-approved learner/parent registration, a private grade-filtered learning library and safeguarding/access dashboards. See [Community features and Braintiq integration](docs/COMMUNITY-FEATURES.md) for implementation, privacy controls and activation requirements. The isolated school schemas and API bridges are installed in shared Braintiq; existing application definitions were preserved. **Do not apply the standalone database migrations or bootstrap scripts to Braintiq.** No school administrator or responder has been appointed, and reporting remains closed.
 
 Next.js App Router, React, TypeScript, Tailwind CSS, Supabase PostgreSQL/Auth/Storage. Built for Tebogwana Engineering School of Specialisation by OMNITECHWORKS (PTY) LTD.
 
@@ -25,7 +25,7 @@ Open http://127.0.0.1:3000. The public website works without provider credential
 
 ## Connect the backend
 
-Copy `.env.example` to `.env.local`, configure your Supabase project, apply all migrations, configure invitation/recovery email templates and invite the first administrator. Follow [Deployment](docs/DEPLOYMENT.md).
+For shared Braintiq, use the isolated integration in [Community features](docs/COMMUNITY-FEATURES.md). Only a new, dedicated school project uses `supabase/migrations` and the standalone bootstrap. Follow [Deployment](docs/DEPLOYMENT.md); never replace the shared project's Auth trigger, templates or users.
 
 ## Included
 

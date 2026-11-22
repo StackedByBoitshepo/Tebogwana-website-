@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import { siteOrigin } from "@/lib/site-origin";
 export default function robots(): MetadataRoute.Robots {
   return {
     rules: {
@@ -14,9 +15,8 @@ export default function robots(): MetadataRoute.Robots {
         "/api",
       ],
     },
-    ...(process.env.NEXT_PUBLIC_SITE_URL &&
-    !process.env.NEXT_PUBLIC_SITE_URL.includes("localhost")
-      ? { sitemap: `${process.env.NEXT_PUBLIC_SITE_URL}/sitemap.xml` }
+    ...(!siteOrigin().includes("localhost")
+      ? { sitemap: `${siteOrigin()}/sitemap.xml` }
       : {}),
   };
 }

@@ -1,6 +1,14 @@
 "use client";
 import { useState } from "react";
-export function RegistrationForm({ enabled }: { enabled: boolean }) {
+export function RegistrationForm({
+  enabled,
+  shared = false,
+  email,
+}: {
+  enabled: boolean;
+  shared?: boolean;
+  email?: string;
+}) {
   const [busy, setBusy] = useState(false),
     [message, setMessage] = useState("");
   async function submit(e: React.FormEvent<HTMLFormElement>) {
@@ -13,7 +21,7 @@ export function RegistrationForm({ enabled }: { enabled: boolean }) {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          email: values.get("email"),
+          ...(shared ? {} : { email: values.get("email") }),
           code: values.get("code"),
           acknowledged: values.get("acknowledged") === "on",
         }),
@@ -44,20 +52,26 @@ export function RegistrationForm({ enabled }: { enabled: boolean }) {
           placeholder="TESS-…"
         />
       </label>
-      <label>
-        Email for your invitation
-        <input
-          name="email"
-          type="email"
-          required
-          maxLength={254}
-          autoComplete="email"
-        />
-      </label>
+      {shared ? (
+        <p>
+          Signed in as {email}. School approval applies only to this school;
+          your other Braintiq access stays separate.
+        </p>
+      ) : (
+        <label>
+          Email for your invitation
+          <input
+            name="email"
+            type="email"
+            required
+            maxLength={254}
+            autoComplete="email"
+          />
+        </label>
+      )}
       <p>
         The code identifies a school-approved learner or parent role and grade.
-        Do not share it. Educators receive invitations directly from an
-        administrator.
+        Do not share it. An administrator assigns educator access separately.
       </p>
       <label>
         <input type="checkbox" name="acknowledged" required /> I understand that
@@ -71,7 +85,9 @@ export function RegistrationForm({ enabled }: { enabled: boolean }) {
       </p>
       {!enabled && (
         <p role="status">
-          Online registration is awaiting the school&apos;s database setup.
+          {shared
+            ? "Verify your account email before requesting school access."
+            : "Online registration is awaiting the school’s database setup."}
         </p>
       )}
       <button className="button button-navy" disabled={!enabled || busy}>

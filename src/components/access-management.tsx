@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { sharedAuth } from "@/lib/supabase/school";
 type RequestRow = {
   id: string;
   email: string;
@@ -108,13 +109,15 @@ export function AccessManagement({
                   onClick={() => {
                     if (
                       window.confirm(
-                        "Eligibility, grade and any required guardian authorisation verified? Approve and send invitation?",
+                        sharedAuth()
+                          ? "Eligibility, grade and required guardian authorisation verified? Grant school access to this verified account?"
+                          : "Eligibility, grade and any required guardian authorisation verified? Approve and send invitation?",
                       )
                     )
                       void action({ action: "approve", id: r.id });
                   }}
                 >
-                  Approve & invite
+                  {sharedAuth() ? "Approve school access" : "Approve & invite"}
                 </button>
                 <button
                   className="button button-outline"

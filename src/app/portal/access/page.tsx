@@ -17,9 +17,7 @@ export default async function AccessManagementPage({
   const [requests, members, profiles] = await Promise.all([
     db
       .from("registration_requests")
-      .select(
-        "id,email,status,created_at,user_id,school_access_codes(role,grade)",
-      )
+      .select("id,email,status,created_at,user_id,code_id")
       .order("created_at", { ascending: false })
       .order("id", { ascending: false })
       .range(page * 30, page * 30 + 29),
@@ -30,6 +28,13 @@ export default async function AccessManagementPage({
       .eq("active", true)
       .limit(300),
   ]);
+  const codeIds = (requests.data || []).map((r) => r.code_id);
+  const codes = codeIds.length
+    ? await db
+        .from("school_access_codes")
+        .select("id,role,grade")
+        .in("id", codeIds)
+    : { data: [], error: null };
   return (
     <>
       <h1>School access approvals.</h1>
@@ -38,7 +43,7 @@ export default async function AccessManagementPage({
         authorisation before approving an account. Codes are single use and
         expire after 14 days.
       </p>
-      {requests.error || members.error || profiles.error ? (
+      {requests.error || members.error || profiles.error || codes.error ? (
         <p role="alert">
           Account management is unavailable. Check migrations and provider
           configuration.
@@ -47,9 +52,7 @@ export default async function AccessManagementPage({
         <>
           <AccessManagement
             requests={(requests.data || []).map((r) => {
-              const code = Array.isArray(r.school_access_codes)
-                ? r.school_access_codes[0]
-                : r.school_access_codes;
+              const code = codes.data?.find((c) => c.id === r.code_id);
               return { ...r, requested_role: code?.role, grade: code?.grade };
             })}
             members={members.data || []}

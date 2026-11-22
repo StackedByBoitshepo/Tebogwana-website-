@@ -14,7 +14,9 @@ export function SetupPanel() {
         </p>
         <ul>
           <li>
-            Apply the migration in <code>supabase/migrations</code>.
+            Use the reviewed school setup in the project deployment guide.
+            Shared Braintiq uses its isolated school migration; standalone
+            migrations must not be applied to the shared project.
           </li>
           <li>
             Set the Supabase URL and publishable key in <code>.env.local</code>.

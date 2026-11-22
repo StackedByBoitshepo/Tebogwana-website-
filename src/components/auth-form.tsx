@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { browserClient } from "@/lib/supabase/browser";
+import { sharedAuth } from "@/lib/supabase/school";
 export function AuthForm({
   initial = "login",
 }: {
@@ -31,7 +32,12 @@ export function AuthForm({
           );
         const { data: role } = await db.rpc("my_role");
         if (!role) {
-          await db.auth.signOut();
+          if (sharedAuth()) {
+            router.replace("/register");
+            router.refresh();
+            return;
+          }
+          await db.auth.signOut({ scope: "local" });
           throw new Error("This account does not have active platform access.");
         }
         if (["educator", "learner", "parent"].includes(role)) {
@@ -120,7 +126,7 @@ export function AuthForm({
     <form className="form" onSubmit={action}>
       <h2>
         {mode === "login"
-          ? "Staff sign-in"
+          ? "School portal sign-in"
           : mode === "recovery"
             ? "Recover your account"
             : mode === "password"
@@ -253,7 +259,7 @@ export function AuthForm({
           className="text-link"
           type="button"
           onClick={async () => {
-            await browserClient().auth.signOut();
+            await browserClient().auth.signOut({ scope: "local" });
             setMode("login");
           }}
         >

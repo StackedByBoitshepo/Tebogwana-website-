@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { schoolBucket } from "@/lib/supabase/school";
 import { publicClient } from "@/lib/supabase/server";
 import { access, apiError, HttpError } from "@/lib/access";
 export async function GET(
@@ -19,7 +20,7 @@ export async function GET(
       .maybeSingle();
     if (publicAsset) {
       const { data } = anon.storage
-        .from("public-media")
+        .from(schoolBucket("public-media"))
         .getPublicUrl(publicAsset.path, {
           download: new URL(request.url).searchParams.has("download")
             ? publicAsset.title

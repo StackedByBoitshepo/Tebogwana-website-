@@ -1,6 +1,6 @@
 import { sanitiseEvidence } from "@/lib/evidence-image";
 import { sameOrigin, HttpError } from "@/lib/access";
-import { configured, serviceClient } from "@/lib/supabase/server";
+import { safetyConnected, safetyRpc } from "@/lib/safety-service";
 import { reportSchema, referenceSchema } from "@/lib/community";
 import {
   hashCode,
@@ -11,11 +11,7 @@ import {
 } from "@/lib/community-server";
 export const runtime = "nodejs";
 function ready() {
-  if (
-    !configured() ||
-    !process.env.SUPABASE_SERVICE_ROLE_KEY ||
-    process.env.SPEAK_UP_ENABLED !== "true"
-  )
+  if (!safetyConnected() || process.env.SPEAK_UP_ENABLED !== "true")
     throw new HttpError(
       503,
       "Online reporting is not open yet. Tell a trusted adult or use the help numbers on this page.",
@@ -45,7 +41,7 @@ export async function POST(request: Request) {
       evidence = image.toString("base64");
     }
     const reference = secretCode();
-    const { error } = await serviceClient().rpc("submit_safety_report", {
+    const { error } = await safetyRpc("submit_safety_report", {
       p_hash: hashCode(reference),
       p_type: value.incident_type,
       p_location: value.location,
@@ -84,7 +80,7 @@ export async function PUT(request: Request) {
     ready();
     const body = await boundedJson(request, 200);
     const reference = referenceSchema.parse(body.reference);
-    const { data, error } = await serviceClient().rpc("check_safety_reply", {
+    const { data, error } = await safetyRpc("check_safety_reply", {
       p_hash: hashCode(reference),
     });
     if (error) throw new HttpError(503, "Replies are temporarily unavailable.");

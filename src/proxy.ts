@@ -37,8 +37,10 @@ export const config = {
     "/admin/:path*",
     "/portal/:path*",
     "/login",
+    "/register",
     "/auth/:path*",
     "/api/admin/:path*",
     "/api/portal/:path*",
+    "/api/registration",
   ],
 };

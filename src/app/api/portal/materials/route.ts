@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { schoolBucket } from "@/lib/supabase/school";
 import { access, sameOrigin, HttpError } from "@/lib/access";
 import {
   boundedForm,
@@ -25,14 +26,14 @@ export async function POST(request: Request) {
       throw new HttpError(400, "Choose a PDF document up to 3 MB.");
     const path = `${user.id}/${randomUUID()}.pdf`;
     const { error: uploadError } = await db.storage
-      .from("teaching-materials")
+      .from(schoolBucket("teaching-materials"))
       .upload(path, file, { contentType: "application/pdf", upsert: false });
     if (uploadError) throw uploadError;
     const { error } = await db
       .from("teaching_materials")
       .insert({ ...value, path, owner_id: user.id });
     if (error) {
-      await db.storage.from("teaching-materials").remove([path]);
+      await db.storage.from(schoolBucket("teaching-materials")).remove([path]);
       throw error;
     }
     return Response.json(

@@ -2,6 +2,7 @@ import { z } from "zod";
 import { randomUUID } from "node:crypto";
 import { access, apiError, HttpError, sameOrigin } from "@/lib/access";
 import { MAX_FILE_BYTES, allowedMimes, detectMime } from "@/lib/files";
+import { schoolBucket } from "@/lib/supabase/school";
 const schema = z
   .object({
     title: z.string().trim().min(1).max(200),
@@ -25,8 +26,9 @@ export async function POST(request: Request) {
         403,
         "Public uploads require administrator authorisation and recorded publication consent.",
       );
-    const bucket =
-      value.visibility === "public" ? "public-media" : "restricted-media";
+    const bucket = schoolBucket(
+      value.visibility === "public" ? "public-media" : "restricted-media",
+    );
     const ext = (
       {
         "image/jpeg": "jpg",

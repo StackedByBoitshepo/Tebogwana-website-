@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { access, sameOrigin, HttpError } from "@/lib/access";
 import { serviceClient } from "@/lib/supabase/server";
+import { sharedAuth } from "@/lib/supabase/school";
 import {
   boundedJson,
   privateError,
@@ -79,6 +80,11 @@ export async function POST(request: Request) {
         throw new HttpError(409, "This request has already been reviewed.");
       let userId = r.user_id;
       if (!userId) {
+        if (sharedAuth())
+          throw new HttpError(
+            409,
+            "The applicant must sign in and verify their Braintiq email before requesting access.",
+          );
         const { data, error } =
           await serviceClient().auth.admin.inviteUserByEmail(r.email, {
             redirectTo: new URL(

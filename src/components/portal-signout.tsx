@@ -10,7 +10,9 @@ export function PortalSignout() {
       <button
         className="text-link"
         onClick={async () => {
-          const { error } = await browserClient().auth.signOut();
+          const { error } = await browserClient().auth.signOut({
+            scope: "local",
+          });
           if (error) {
             setError("Sign-out failed. Please try again.");
             return;

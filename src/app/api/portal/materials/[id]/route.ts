@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { schoolBucket } from "@/lib/supabase/school";
 import { accountAccess, HttpError } from "@/lib/access";
 import { privateError, privateHeaders } from "@/lib/community-server";
 export async function GET(
@@ -17,7 +18,7 @@ export async function GET(
     if (error) throw error;
     if (!data) throw new HttpError(404, "Material unavailable.");
     const { data: file, error: downloadError } = await db.storage
-      .from("teaching-materials")
+      .from(schoolBucket("teaching-materials"))
       .download(data.path);
     if (downloadError) throw downloadError;
     return new Response(file, {

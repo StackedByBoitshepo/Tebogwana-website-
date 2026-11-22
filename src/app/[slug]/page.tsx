@@ -7,6 +7,7 @@ import { getPublic, settings, browsePublic } from "@/lib/content";
 import { publicBrowseParams } from "@/lib/browse";
 import { PublicCollection } from "@/components/public-collection";
 import { ContactForm } from "@/components/contact-form";
+import { SchoolMap } from "@/components/school-map";
 import { SchoolInformation } from "@/components/school-information";
 export const dynamic = "force-dynamic";
 export async function generateMetadata({
@@ -199,7 +200,16 @@ export default async function SchoolPage({
                 {["address", "telephone", "email", "office_hours"].map((key) =>
                   typeof contact[key] === "string" && contact[key] ? (
                     <div className="contact-detail" key={key}>
-                      <span>{key}</span>
+                      <span>
+                        {
+                          {
+                            address: "Visit us",
+                            telephone: "Call the school",
+                            email: "Email",
+                            office_hours: "Listed opening hours",
+                          }[key]
+                        }
+                      </span>
                       <p>
                         {key === "email" ? (
                           <a href={`mailto:${contact[key]}`}>
@@ -226,11 +236,20 @@ export default async function SchoolPage({
                 )}
                 {typeof contact.map_url === "string" &&
                   contact.map_url.startsWith("https://") && (
-                    <p>
-                      <a href={contact.map_url} rel="noopener noreferrer">
-                        View the school on a map ↗
-                      </a>
-                    </p>
+                    <>
+                      <SchoolMap
+                        address={
+                          typeof contact.address === "string"
+                            ? contact.address
+                            : "Tebogwana Engineering School of Specialisation, Ga-Rankuwa"
+                        }
+                        url={contact.map_url}
+                      />
+                      <p className="caption">
+                        Location, telephone and opening hours are listed on
+                        Google Maps. Call ahead during school holidays.
+                      </p>
+                    </>
                   )}
               </div>
               <ContactForm />

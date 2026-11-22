@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { access, apiError, HttpError, sameOrigin } from "@/lib/access";
 import { serviceClient } from "@/lib/supabase/server";
+import { sharedAuth } from "@/lib/supabase/school";
 export async function POST(request: Request) {
   try {
     sameOrigin(request);
@@ -15,6 +16,19 @@ export async function POST(request: Request) {
       })
       .strict()
       .parse(await request.json());
+    if (sharedAuth()) {
+      const { error } = await db.rpc("assign_shared_staff", {
+        p_email: value.email,
+        p_name: value.display_name,
+        p_role: value.role,
+      });
+      if (error)
+        throw new HttpError(
+          400,
+          "School access could not be assigned. The staff member must first create and verify their Braintiq account, and must not already have a school role.",
+        );
+      return Response.json({ ok: true });
+    }
     const service = serviceClient();
     const { data, error } = await service.auth.admin.inviteUserByEmail(
       value.email,

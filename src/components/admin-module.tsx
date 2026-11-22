@@ -6,6 +6,7 @@ import { browserClient } from "@/lib/supabase/browser";
 import { allowedMimes, MAX_FILE_BYTES, detectMime } from "@/lib/files";
 import { dateZA, pages } from "@/lib/catalog";
 import { adminBrowseConfig } from "@/lib/browse";
+import { sharedAuth } from "@/lib/supabase/school";
 type Row = Record<string, unknown> & { id: string };
 type Option = { id: string; title: string };
 const references: Record<string, string> = {
@@ -462,7 +463,11 @@ export function AdminModule({
       {module === "profiles" && (
         <Invite
           onSuccess={() => {
-            setNotice("Invitation sent.");
+            setNotice(
+              sharedAuth()
+                ? "School staff access assigned."
+                : "Invitation sent.",
+            );
             void load();
           }}
         />
@@ -739,7 +744,15 @@ function Invite({ onSuccess }: { onSuccess: () => void }) {
     [error, setError] = useState("");
   return (
     <details className="upload-panel">
-      <summary>Invite a staff account</summary>
+      <summary>
+        {sharedAuth() ? "Assign school staff access" : "Invite a staff account"}
+      </summary>
+      {sharedAuth() && (
+        <p>
+          The staff member must first create and verify their Braintiq account.
+          This assigns a school role without changing their other sites.
+        </p>
+      )}
       <form
         className="form mt-6"
         onSubmit={async (e) => {
@@ -787,7 +800,11 @@ function Invite({ onSuccess }: { onSuccess: () => void }) {
           </p>
         )}
         <button className="button button-navy" disabled={busy}>
-          {busy ? "Sending…" : "Send invitation"}
+          {busy
+            ? "Saving…"
+            : sharedAuth()
+              ? "Assign school access"
+              : "Send invitation"}
         </button>
       </form>
     </details>

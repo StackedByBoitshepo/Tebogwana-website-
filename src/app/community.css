@@ -234,3 +234,17 @@ button:focus-visible {
     overflow-wrap: anywhere;
   }
 }
+.school-map {
+  margin-top: 1.5rem;
+}
+.school-map iframe {
+  display: block;
+  width: 100%;
+  min-height: 320px;
+  border: 1px solid var(--line, #d9deea);
+}
+.map-placeholder {
+  padding: 1.5rem;
+  border: 1px solid #d9deea;
+  background: #f4f7ff;
+}

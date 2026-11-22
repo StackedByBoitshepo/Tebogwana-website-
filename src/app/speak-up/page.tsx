@@ -1,5 +1,5 @@
 import { SpeakUpForm } from "@/components/speak-up-form";
-import { configured } from "@/lib/supabase/server";
+import { safetyConnected } from "@/lib/safety-service";
 export const dynamic = "force-dynamic";
 export const metadata = {
   title: "Speak Up",
@@ -16,11 +16,7 @@ export default function SpeakUp() {
         check for a reply.
       </p>
       <SpeakUpForm
-        enabled={
-          configured() &&
-          Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY) &&
-          process.env.SPEAK_UP_ENABLED === "true"
-        }
+        enabled={safetyConnected() && process.env.SPEAK_UP_ENABLED === "true"}
       />
     </main>
   );
