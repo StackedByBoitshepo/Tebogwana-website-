@@ -34,8 +34,8 @@ export function AuthForm({
           await db.auth.signOut();
           throw new Error("This account does not have active platform access.");
         }
-        if (role === "educator") {
-          router.replace("/admin");
+        if (["educator", "learner", "parent"].includes(role)) {
+          router.replace(role === "educator" ? "/admin" : "/portal");
           router.refresh();
         } else setMode("mfa");
       } else if (mode === "recovery") {
@@ -53,7 +53,7 @@ export function AuthForm({
           throw new Error("The passwords do not match.");
         const { error } = await db.auth.updateUser({ password });
         if (error) throw error;
-        router.replace("/admin");
+        router.replace("/portal");
         router.refresh();
       } else {
         let id = factor;

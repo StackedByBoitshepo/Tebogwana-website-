@@ -286,6 +286,8 @@ const settingsSchema = z.discriminatedUnion("key", [
         .object({
           heading: z.string().trim().min(1).max(180).optional(),
           introduction: z.string().trim().max(1500).optional(),
+          principal_name: short.optional(),
+          principal_message: z.string().trim().max(2000).optional(),
         })
         .strict(),
     })
@@ -298,6 +300,12 @@ const settingsSchema = z.discriminatedUnion("key", [
           address: short.optional(),
           telephone: short.optional(),
           email: z.email().optional(),
+          office_hours: short.optional(),
+          map_url: safeURL.optional(),
+          facebook_url: safeURL.optional(),
+          instagram_url: safeURL.optional(),
+          whatsapp_url: safeURL.optional(),
+          newsletter_url: safeURL.optional(),
         })
         .strict(),
     })

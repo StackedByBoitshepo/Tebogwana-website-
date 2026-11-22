@@ -47,9 +47,10 @@ export function SiteHeader() {
         <div className="container utility-inner">
           <span>TEBOGWANA / TESS</span>
           <div>
+            <Link href="/speak-up">Speak Up</Link>
             <Link href="/resources">Resources & downloads</Link>
             <Link href="/login">
-              Staff portal <ArrowRight size={12} />
+              School portal <ArrowRight size={12} />
             </Link>
           </div>
         </div>

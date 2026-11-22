@@ -1,4 +1,11 @@
 import { createClient } from "@supabase/supabase-js";
+if (
+  process.env.NEXT_PUBLIC_SCHOOL_SCHEMA &&
+  process.env.NEXT_PUBLIC_SCHOOL_SCHEMA !== "public"
+)
+  throw new Error(
+    "This bootstrap is for a standalone school database. Shared Braintiq onboarding needs its reviewed identity and membership workflow; do not run this script there.",
+  );
 const email = process.argv[2],
   name = process.argv[3] || "School administrator";
 if (!email || !email.includes("@"))

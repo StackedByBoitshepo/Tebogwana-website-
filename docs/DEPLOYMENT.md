@@ -1,5 +1,7 @@
 # Local setup and deployment
 
+The 22 November community additions are local and are not included in the deployed preview below. The user intends to reuse the shared Braintiq database; **do not run the standalone instructions/migrations below on that project**. Review [shared integration requirements](COMMUNITY-FEATURES.md) first. No live Braintiq changes have been made.
+
 The current website is deployed as a Vercel **preview** at [Tebogwana preview](https://tebogwana-engineering-school-ezrr2847e.vercel.app), in `stackedbyboitshepos-projects/tebogwana-engineering-school`. Deployment `dpl_DR8AqDfkhZqwTE3ZjDNGp4BGXDHj` was verified READY with target `preview` on 19 October 2026, from source commit `9f3cd81`. Vercel built Next.js 16.4.2 using Node.js 24; the cached build completed in 11 seconds. The user subsequently requested public access, so Vercel Authentication was disabled for this project. Anonymous requests without credentials, cookies or bypass tokens returned HTTP 200 with no redirects for the homepage, educators directory and SVG logo. Response content verified four/six educator placeholders and the exact current crest bytes. Anyone can open the preview URL without Vercel sign-in; application-level staff authentication remains separate.
 
 Vercel automatically assigned the first deployment to production despite the CLI's explicit preview flag. That deployment was removed after the separate preview was verified. Always check the actual target reported by `vercel inspect` rather than assuming the requested CLI flag determines the environment.

@@ -1,0 +1,236 @@
+.community-page {
+  padding-block: 55px 80px;
+  max-width: 1250px;
+}
+.community-page h1 {
+  font-family: var(--font-display);
+  font-size: clamp(38px, 5vw, 65px);
+  font-weight: 400;
+  line-height: 1.1;
+  color: var(--navy);
+  margin: 16px 0;
+}
+.community-lead {
+  max-width: 660px;
+  line-height: 1.8;
+  margin-bottom: 32px;
+}
+.community-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  gap: 60px;
+  margin-top: 36px;
+}
+.community-form {
+  margin-top: 25px;
+  max-width: 650px;
+}
+.community-form label {
+  font-size: 14px;
+}
+.community-form input,
+.community-form select,
+.community-form textarea {
+  font-size: 16px;
+  max-width: 100%;
+  min-width: 0;
+}
+.community-form textarea {
+  resize: vertical;
+}
+.community-form button {
+  min-height: 44px;
+}
+.community-form .caption {
+  font-size: 12px;
+  margin: 0 0 15px;
+}
+.safety-warning {
+  background: #fff5ce;
+  border-left: 4px solid var(--accent);
+  padding: 22px;
+  line-height: 1.8;
+}
+.safety-contacts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 15px 30px;
+  margin-block: 20px;
+}
+.safety-contacts a {
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.quick-exit {
+  position: fixed;
+  bottom: 22px;
+  right: 22px;
+  z-index: 50;
+  background: var(--navy);
+  color: #fff;
+  border: 2px solid #fff;
+  box-shadow: 0 0 0 2px var(--navy);
+  min-height: 48px;
+}
+.reference-receipt {
+  padding: 24px;
+  border: 1px solid var(--line);
+  margin-block: 24px;
+  background: var(--surface);
+}
+.reference-receipt code {
+  display: block;
+  overflow-wrap: anywhere;
+  margin-block: 20px;
+  font-size: 16px;
+  user-select: all;
+}
+.reference-receipt h2 {
+  font-size: 25px;
+}
+.community-page .segmented {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.community-page .segmented button {
+  padding: 12px 16px;
+  border: 1px solid var(--line);
+  background: #fff;
+  color: var(--navy);
+  font-size: 14px;
+}
+.community-page .segmented button[aria-pressed="true"] {
+  background: var(--navy);
+  color: white;
+}
+.preserve-lines {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.portal-toolbar {
+  display: flex;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-block: 24px;
+}
+.portal-toolbar label {
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+}
+.portal-toolbar input,
+.portal-toolbar select {
+  padding: 11px;
+  border: 1px solid var(--line);
+  background: white;
+  font: inherit;
+}
+.learning-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 22px;
+  margin-top: 26px;
+}
+.learning-record {
+  border: 1px solid var(--line);
+  padding: 24px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.learning-record h2,
+.learning-record h3 {
+  font-family: var(--font-display);
+  color: var(--navy);
+  font-size: 28px;
+  font-weight: 400;
+  line-height: 1.2;
+}
+.learning-record p {
+  line-height: 1.8;
+}
+.learning-record a {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.safety-record {
+  border: 1px solid var(--line);
+  padding: 25px;
+  margin-block: 20px;
+}
+.safety-record summary {
+  font-size: 18px;
+  color: var(--navy);
+  line-height: 1.5;
+}
+.safety-record dl {
+  display: grid;
+  grid-template-columns: 130px minmax(0, 1fr);
+  gap: 10px;
+}
+.safety-record dd {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.welcome-principal {
+  padding-block: 50px;
+  border-bottom: 1px solid var(--line);
+}
+.welcome-principal blockquote {
+  font-family: var(--font-display);
+  font-size: clamp(25px, 3vw, 38px);
+  max-width: 850px;
+  line-height: 1.5;
+  margin: 20px 0;
+  color: var(--navy);
+}
+.school-social {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-top: 20px;
+}
+.school-social a {
+  font-size: 12px;
+}
+.community-note {
+  border-top: 1px solid var(--line);
+  padding-top: 20px;
+  margin-top: 30px;
+}
+a:focus-visible,
+button:focus-visible {
+  outline: 3px solid var(--navy);
+  outline-offset: 4px;
+}
+@media (max-width: 760px) {
+  .community-columns {
+    grid-template-columns: 1fr;
+    gap: 30px;
+  }
+  .learning-list {
+    grid-template-columns: 1fr;
+  }
+  .community-page {
+    padding-block: 35px 75px;
+  }
+  .quick-exit {
+    bottom: 14px;
+    right: 14px;
+  }
+  .safety-record {
+    padding: 18px;
+  }
+  .safety-record dl {
+    grid-template-columns: 1fr;
+    gap: 5px;
+  }
+  .safety-record dd {
+    margin-bottom: 13px;
+  }
+  .community-page h1 {
+    overflow-wrap: anywhere;
+  }
+}

@@ -545,6 +545,223 @@ test("PostgreSQL migration and access boundaries", async (t) => {
         );
       },
     );
+    await t.test(
+      "safety reports are service-submitted and only designated MFA responders can read them",
+      async () => {
+        await as("anon");
+        await assert.rejects(() =>
+          rows(
+            "select public.submit_safety_report(repeat('c',64),'verbal','TEST room','TEST time','','TEST incident description',null)",
+          ),
+        );
+        await assert.rejects(() =>
+          rows("select * from private.safety_reports"),
+        );
+        await as("service_role");
+        const report = (
+          await rows(
+            "select public.submit_safety_report(repeat('c',64),'verbal','TEST room','TEST time','','TEST incident description',null) id",
+          )
+        )[0];
+        await as("authenticated", adminId, "aal2");
+        await assert.rejects(() => rows("select public.safety_inbox()"));
+        await assert.rejects(() =>
+          rows("select * from private.safety_reports"),
+        );
+        await as("authenticated", superId, "aal2");
+        await db.exec(
+          `insert into public.safety_members(user_id) values('${educatorId}')`,
+        );
+        await as("authenticated", educatorId);
+        await assert.rejects(() => rows("select public.safety_inbox()"));
+        await as("authenticated", educatorId, "aal2");
+        const inbox = (await rows("select public.safety_inbox() inbox"))[0]
+          .inbox as { id: string; reference_hash?: string; version: number }[];
+        assert.equal(inbox.length, 1);
+        assert.equal(inbox[0].id, report.id);
+        assert.ok(!("reference_hash" in inbox[0]));
+        await db.query(
+          "select public.safety_update($1,1,'In progress','TEST safe reply')",
+          [report.id],
+        );
+        await assert.rejects(() =>
+          db.query("select public.safety_update($1,1,'Closed','Stale reply')", [
+            report.id,
+          ]),
+        );
+        await as("service_role");
+        const reply = (
+          await rows("select public.check_safety_reply(repeat('c',64)) reply")
+        )[0].reply as Record<string, unknown>;
+        assert.equal(reply.status, "In progress");
+        assert.equal(reply.reply, "TEST safe reply");
+        assert.ok(!("description" in reply));
+        assert.ok(!("involved" in reply));
+        assert.equal(
+          (
+            await rows("select public.check_safety_reply(repeat('d',64)) reply")
+          )[0].reply,
+          null,
+        );
+        await as("authenticated", superId, "aal2");
+        await db.exec(
+          `delete from public.safety_members where user_id='${educatorId}'`,
+        );
+        await as("authenticated", educatorId, "aal2");
+        await assert.rejects(() => rows("select public.safety_inbox()"));
+      },
+    );
+    await t.test(
+      "school codes are single-use and grant no role until administrator approval",
+      async () => {
+        await as("authenticated", superId, "aal2");
+        await db.exec(
+          "insert into public.school_access_codes(code_hash,role,grade) values(repeat('e',64),'learner',10)",
+        );
+        await as("service_role");
+        await db.exec(
+          "select public.request_school_access(repeat('e',64),'test-learner@example.invalid')",
+        );
+        await assert.rejects(() =>
+          db.exec(
+            "select public.request_school_access(repeat('e',64),'test-outsider@example.invalid')",
+          ),
+        );
+        await as("postgres");
+        await db.exec(
+          "insert into auth.users(id) values('55555555-5555-4555-8555-555555555555')",
+        );
+        const request = (
+          await rows(
+            "select id from public.registration_requests where email='test-learner@example.invalid'",
+          )
+        )[0];
+        await as("authenticated", "55555555-5555-4555-8555-555555555555");
+        assert.equal(
+          (await rows("select public.my_role() role"))[0].role,
+          null,
+        );
+        await assert.rejects(() =>
+          db.query(
+            "select public.approve_school_access($1,'55555555-5555-4555-8555-555555555555')",
+            [request.id],
+          ),
+        );
+        await as("authenticated", superId, "aal2");
+        await db.query(
+          "select public.approve_school_access($1,'55555555-5555-4555-8555-555555555555')",
+          [request.id],
+        );
+        await as("authenticated", "55555555-5555-4555-8555-555555555555");
+        assert.equal(
+          (await rows("select public.my_role() role"))[0].role,
+          "learner",
+        );
+        assert.equal(
+          (await rows("select * from public.school_access_codes")).length,
+          0,
+        );
+        await assert.rejects(() => rows("select public.safety_inbox()"));
+      },
+    );
+    await t.test(
+      "learner library and storage are read-only, private and restricted to the approved grade",
+      async () => {
+        await as("authenticated", educatorId);
+        for (const grade of [10, 11])
+          await db.exec(
+            `insert into public.teaching_materials(title,grade,subject,term,kind,path,owner_id) values('TEST grade ${grade}',${grade},'TEST subject',1,'Notes','${educatorId}/${grade === 10 ? "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa" : "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"}.pdf','${educatorId}')`,
+          );
+        await as("postgres");
+        await db.exec(
+          `insert into storage.objects(bucket_id,name) select 'teaching-materials',path from public.teaching_materials`,
+        );
+        await as("anon");
+        await assert.rejects(() =>
+          rows("select * from public.teaching_materials"),
+        );
+        await as("authenticated", "55555555-5555-4555-8555-555555555555");
+        assert.equal(
+          (await rows("select * from public.teaching_materials")).length,
+          1,
+        );
+        assert.equal(
+          (await rows("select * from public.teaching_materials where grade=11"))
+            .length,
+          0,
+        );
+        assert.equal(
+          (
+            await rows(
+              "select * from storage.objects where bucket_id='teaching-materials'",
+            )
+          ).length,
+          1,
+        );
+        await assert.rejects(() =>
+          db.exec(
+            "insert into public.teaching_materials(title,grade,subject,term,kind,path,owner_id) values('No',10,'TEST',1,'Notes','x','55555555-5555-4555-8555-555555555555')",
+          ),
+        );
+        assert.equal(
+          (
+            await rows(
+              "update public.profiles set grade=11 where id='55555555-5555-4555-8555-555555555555' returning id",
+            )
+          ).length,
+          0,
+        );
+        await as("authenticated", superId, "aal2");
+        await db.exec(
+          "update public.profiles set active=false where id='55555555-5555-4555-8555-555555555555'",
+        );
+        await as("authenticated", "55555555-5555-4555-8555-555555555555");
+        assert.equal(
+          (await rows("select * from public.teaching_materials")).length,
+          0,
+        );
+      },
+    );
+    await t.test(
+      "parents share only their assigned grade and cannot alter or delete materials",
+      async () => {
+        await as("postgres");
+        await db.exec(
+          "insert into auth.users(id) values('66666666-6666-4666-8666-666666666666');update public.profiles set grade=10 where id='66666666-6666-4666-8666-666666666666';insert into public.user_roles(user_id,role) values('66666666-6666-4666-8666-666666666666','parent')",
+        );
+        await as("authenticated", "66666666-6666-4666-8666-666666666666");
+        assert.equal(
+          (await rows("select public.my_role() role"))[0].role,
+          "parent",
+        );
+        assert.equal(
+          (await rows("select * from public.teaching_materials")).length,
+          1,
+        );
+        assert.equal(
+          (
+            await rows(
+              "select * from storage.objects where bucket_id='teaching-materials'",
+            )
+          ).length,
+          1,
+        );
+        assert.equal(
+          (await rows("delete from public.teaching_materials returning id"))
+            .length,
+          0,
+        );
+        assert.equal(
+          (
+            await rows(
+              "delete from storage.objects where bucket_id='teaching-materials' returning id",
+            )
+          ).length,
+          0,
+        );
+        await assert.rejects(() => rows("select public.safety_inbox()"));
+      },
+    );
   } finally {
     await db.close();
   }

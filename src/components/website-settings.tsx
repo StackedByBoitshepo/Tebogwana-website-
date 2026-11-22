@@ -10,6 +10,13 @@ const sections = [
       "Update the main heading and introduction that welcome visitors.",
     fields: [
       { name: "heading", label: "Main heading", max: 180 },
+      { name: "principal_name", label: "Principal's approved name", max: 300 },
+      {
+        name: "principal_message",
+        label: "Approved principal's welcome",
+        textarea: true,
+        max: 2000,
+      },
       {
         name: "introduction",
         label: "Introduction",
@@ -26,6 +33,37 @@ const sections = [
     fields: [
       { name: "address", label: "School address", textarea: true, max: 300 },
       { name: "telephone", label: "Official telephone number", max: 300 },
+      { name: "office_hours", label: "Office hours", max: 300 },
+      {
+        name: "map_url",
+        label: "Approved map link (HTTPS)",
+        type: "url",
+        max: 2000,
+      },
+      {
+        name: "facebook_url",
+        label: "Official Facebook page",
+        type: "url",
+        max: 2000,
+      },
+      {
+        name: "instagram_url",
+        label: "Official Instagram page",
+        type: "url",
+        max: 2000,
+      },
+      {
+        name: "whatsapp_url",
+        label: "Approved WhatsApp channel sign-up link",
+        type: "url",
+        max: 2000,
+      },
+      {
+        name: "newsletter_url",
+        label: "Newsletter subscription link",
+        type: "url",
+        max: 2000,
+      },
       {
         name: "email",
         label: "Official school email",

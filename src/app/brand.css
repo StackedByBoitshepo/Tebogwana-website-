@@ -398,7 +398,7 @@
   .utility-inner > div {
     gap: 15px;
   }
-  .utility a:first-child {
+  .utility a[href="/resources"] {
     display: none;
   }
   .header-inner {

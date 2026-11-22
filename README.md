@@ -1,5 +1,7 @@
 # Tebogwana school platform
 
+The community feature update adds Speak Up, school-approved learner/parent registration, a private grade-filtered learning library and safeguarding/access dashboards. See [Community features and Braintiq integration](docs/COMMUNITY-FEATURES.md) for implementation, privacy controls and activation requirements. **Do not apply the standalone database migrations to the shared Braintiq project.** That integration awaits inspection of its existing schemas/Auth/RLS; no live database was changed.
+
 Next.js App Router, React, TypeScript, Tailwind CSS, Supabase PostgreSQL/Auth/Storage. Built for Tebogwana Engineering School of Specialisation by OMNITECHWORKS (PTY) LTD.
 
 The visual identity uses royal blue, white and yellow, locally hosted Source Serif 4 and Inter, and a contemporary institutional prospectus layout. The homepage includes keyboard-accessible audience links, an interactive SVG gear-ratio illustration and a dedicated educators section. A review of ten official US school/university sites informed the design; sources, critique and decisions are in [Design research](docs/DESIGN-RESEARCH.md). Brand colours are centrally configured in `src/lib/theme.ts` and editable through authorised website settings. The supplied crest has been reconstructed using its original proportions, condensed outlined lettering, broad shield, perspective book, five gears, silver edging and curved yellow scroll. Both font licences are included in `public/font-licenses`.

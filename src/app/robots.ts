@@ -4,7 +4,15 @@ export default function robots(): MetadataRoute.Robots {
     rules: {
       userAgent: "*",
       allow: "/",
-      disallow: ["/admin", "/login", "/auth", "/api"],
+      disallow: [
+        "/admin",
+        "/portal",
+        "/register",
+        "/speak-up",
+        "/login",
+        "/auth",
+        "/api",
+      ],
     },
     ...(process.env.NEXT_PUBLIC_SITE_URL &&
     !process.env.NEXT_PUBLIC_SITE_URL.includes("localhost")

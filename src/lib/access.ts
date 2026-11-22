@@ -28,15 +28,38 @@ async function resolveAccess() {
   const { data: assurance, error: assuranceError } =
     await db.auth.mfa.getAuthenticatorAssuranceLevel();
   if (assuranceError) throw new HttpError(401, "Session verification failed.");
-  if (role !== "educator" && assurance?.currentLevel !== "aal2")
+  if (
+    ["super_admin", "school_admin"].includes(role) &&
+    assurance?.currentLevel !== "aal2"
+  )
     throw new HttpError(428, "Complete two-factor authentication.");
   return {
     db,
     user,
-    role: role as "super_admin" | "school_admin" | "educator",
+    role: role as
+      "super_admin" | "school_admin" | "educator" | "learner" | "parent",
   };
 }
-export const access = cache(resolveAccess);
+export const accountAccess = cache(resolveAccess);
+export const access = cache(async () => {
+  const session = await accountAccess();
+  if (!["super_admin", "school_admin", "educator"].includes(session.role))
+    throw new HttpError(403, "Staff access is required.");
+  return {
+    ...session,
+    role: session.role as "super_admin" | "school_admin" | "educator",
+  };
+});
+export async function portalAccess() {
+  try {
+    return await accountAccess();
+  } catch (e) {
+    if (e instanceof HttpError && e.status === 428) redirect("/auth/mfa");
+    if (e instanceof HttpError && e.status === 401) redirect("/login");
+    if (e instanceof HttpError && e.status === 403) redirect("/auth/denied");
+    throw e;
+  }
+}
 export async function pageAccess() {
   try {
     return await access();

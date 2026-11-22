@@ -5,6 +5,25 @@ export const school = {
 };
 export const pages = [
   {
+    slug: "careers-in-engineering",
+    title: "Careers in Engineering",
+    group: "Learning",
+    intro:
+      "Explore engineering pathways, university programmes and funding resources.",
+  },
+  {
+    slug: "fees-and-uniform",
+    title: "Fees & uniform",
+    group: "Information",
+    intro: "School-approved fee schedules, uniform guidance and suppliers.",
+  },
+  {
+    slug: "lost-property",
+    title: "Lost property",
+    group: "School life",
+    intro: "Published lost-property notices and collection arrangements.",
+  },
+  {
     slug: "about",
     title: "About our school",
     group: "Our school",
@@ -151,18 +170,23 @@ export const navigation = [
   {
     label: "Academics",
     href: "/departments",
-    items: ["departments", "curriculum", "engineering"],
+    items: [
+      "departments",
+      "curriculum",
+      "engineering",
+      "careers-in-engineering",
+    ],
   },
   { label: "Innovation", href: "/projects", items: ["projects", "innovation"] },
   {
     label: "School life",
     href: "/news",
-    items: ["news", "events", "gallery", "achievements"],
+    items: ["news", "events", "gallery", "achievements", "lost-property"],
   },
   {
     label: "Admissions",
     href: "/admissions",
-    items: ["admissions", "policies", "resources"],
+    items: ["admissions", "policies", "resources", "fees-and-uniform"],
   },
 ];
 export function dateZA(value: string, time = false) {

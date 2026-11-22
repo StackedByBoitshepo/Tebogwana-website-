@@ -13,7 +13,7 @@ export async function GET(request: Request) {
     });
     if (!error)
       return NextResponse.redirect(
-        new URL(type === "email" ? "/admin" : "/auth/recovery", url.origin),
+        new URL(type === "email" ? "/portal" : "/auth/recovery", url.origin),
       );
   }
   return NextResponse.redirect(

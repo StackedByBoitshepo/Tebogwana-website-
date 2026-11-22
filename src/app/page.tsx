@@ -71,6 +71,19 @@ export default async function Home() {
         </div>
       </section>
       <CommunityPaths />
+      {typeof home.principal_message === "string" && home.principal_message && (
+        <section
+          className="container welcome-principal"
+          aria-labelledby="principal-welcome"
+        >
+          <p className="section-kicker">FROM THE PRINCIPAL</p>
+          <h2 id="principal-welcome">Welcome to Tebogwana.</h2>
+          <blockquote>{home.principal_message}</blockquote>
+          {typeof home.principal_name === "string" && (
+            <p>{home.principal_name} · Principal</p>
+          )}
+        </section>
+      )}
       <section
         className="container engineering-editorial"
         id="engineering"

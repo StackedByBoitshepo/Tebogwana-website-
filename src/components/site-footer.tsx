@@ -1,8 +1,10 @@
 import Link from "next/link";
 import Image from "next/image";
 import { school } from "@/lib/catalog";
+import { settings } from "@/lib/content";
 
-export function SiteFooter() {
+export async function SiteFooter() {
+  const contact = await settings("contact");
   return (
     <footer className="site-footer">
       <div className="container footer-grid">
@@ -15,6 +17,25 @@ export function SiteFooter() {
             height={1465}
           />
           <p>{school.name}</p>
+          <div className="school-social">
+            {[
+              ["facebook_url", "Facebook"],
+              ["instagram_url", "Instagram"],
+              ["whatsapp_url", "Join the WhatsApp channel"],
+              ["newsletter_url", "Subscribe to school news"],
+            ].map(([key, label]) =>
+              typeof contact[key] === "string" &&
+              String(contact[key]).startsWith("https://") ? (
+                <a
+                  key={key}
+                  href={String(contact[key])}
+                  rel="noopener noreferrer"
+                >
+                  {label}
+                </a>
+              ) : null,
+            )}
+          </div>
         </div>
         <div>
           <h2>The school</h2>
@@ -27,18 +48,22 @@ export function SiteFooter() {
           <h2>Learning & life</h2>
           <Link href="/departments">Subjects & learning</Link>
           <Link href="/engineering">Engineering</Link>
+          <Link href="/careers-in-engineering">Careers in Engineering</Link>
           <Link href="/projects">Projects & innovation</Link>
           <Link href="/news">School news</Link>
           <Link href="/gallery">School gallery</Link>
         </div>
         <div>
           <h2>Useful information</h2>
+          <Link href="/speak-up">Speak Up · report bullying</Link>
           <Link href="/admissions">Admissions</Link>
+          <Link href="/fees-and-uniform">Fees & uniform</Link>
+          <Link href="/lost-property">Lost property</Link>
           <Link href="/events">School calendar</Link>
           <Link href="/resources">Resources & downloads</Link>
           <Link href="/policies">School policies</Link>
           <Link href="/contact">Contact the school</Link>
-          <Link href="/login">Staff portal ↗</Link>
+          <Link href="/portal">School portal ↗</Link>
         </div>
       </div>
       <div className="container footer-bottom">

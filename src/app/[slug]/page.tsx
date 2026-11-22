@@ -7,6 +7,7 @@ import { getPublic, settings, browsePublic } from "@/lib/content";
 import { publicBrowseParams } from "@/lib/browse";
 import { PublicCollection } from "@/components/public-collection";
 import { ContactForm } from "@/components/contact-form";
+import { SchoolInformation } from "@/components/school-information";
 export const dynamic = "force-dynamic";
 export async function generateMetadata({
   params,
@@ -34,7 +35,7 @@ export default async function SchoolPage({
     redirect(`/${slug}`);
   }
   if (slug === "policies") filters.category = "Policy";
-  const [content, collection, contact] = await Promise.all([
+  const [content, collection, contact, documents] = await Promise.all([
     getPublic("content_pages"),
     "collection" in page
       ? browsePublic(page.collection, filters)
@@ -42,6 +43,9 @@ export default async function SchoolPage({
     slug === "contact"
       ? settings("contact")
       : Promise.resolve({} as Record<string, unknown>),
+    ["admissions", "fees-and-uniform"].includes(slug)
+      ? getPublic("documents")
+      : Promise.resolve({ records: [] }),
   ]);
   const pageContent = content.records.find((r) => r.slug === slug);
   return (
@@ -88,7 +92,15 @@ export default async function SchoolPage({
                 <p key={i}>{p}</p>
               ))}
             </div>
-          ) : !collection && slug !== "contact" && slug !== "privacy" ? (
+          ) : !collection &&
+            ![
+              "contact",
+              "privacy",
+              "admissions",
+              "careers-in-engineering",
+              "fees-and-uniform",
+              "lost-property",
+            ].includes(slug) ? (
             <div className="prose">
               <h2>
                 {slug === "about"
@@ -116,6 +128,31 @@ export default async function SchoolPage({
           {slug === "privacy" && !pageContent && (
             <div className="prose">
               <h2>Your information, handled with care.</h2>
+              <h3>Speak Up and school accounts</h3>
+              <p>
+                Speak Up does not ask for a reporter name or email. Reports are
+                not associated with an account or application IP record. A
+                secret reference code retrieves only status and the
+                school&apos;s reply. Reports, descriptions and images can still
+                contain identifying information. Access is restricted to
+                designated safety responders with MFA; image metadata is
+                removed.
+              </p>
+              <p>
+                School account requests store an invitation email and assigned
+                role/grade, subject to school approval. The private learning
+                library is restricted by role and grade. The school must approve
+                its lawful basis for processing children&apos;s information,
+                retention and deletion arrangements, Information Officer details
+                and operator agreements. This implementation is not a legal
+                compliance certification.
+              </p>
+              <p>
+                Hosting and network providers can process connection logs. The
+                school must review provider logging and retention before
+                enabling reports. Do not assume that a quick exit clears browser
+                history.
+              </p>
               <p>
                 This platform is designed to collect only the details needed to
                 respond to contact enquiries: your name, email address, subject
@@ -159,13 +196,19 @@ export default async function SchoolPage({
                   Send an enquiry to the school administration. For your
                   privacy, please do not include sensitive learner information.
                 </p>
-                {["address", "telephone", "email"].map((key) =>
+                {["address", "telephone", "email", "office_hours"].map((key) =>
                   typeof contact[key] === "string" && contact[key] ? (
                     <div className="contact-detail" key={key}>
                       <span>{key}</span>
                       <p>
                         {key === "email" ? (
                           <a href={`mailto:${contact[key]}`}>
+                            {String(contact[key])}
+                          </a>
+                        ) : key === "telephone" ? (
+                          <a
+                            href={`tel:${String(contact[key]).replace(/[^+0-9]/g, "")}`}
+                          >
                             {String(contact[key])}
                           </a>
                         ) : (
@@ -181,6 +224,14 @@ export default async function SchoolPage({
                     school confirmation.
                   </p>
                 )}
+                {typeof contact.map_url === "string" &&
+                  contact.map_url.startsWith("https://") && (
+                    <p>
+                      <a href={contact.map_url} rel="noopener noreferrer">
+                        View the school on a map ↗
+                      </a>
+                    </p>
+                  )}
               </div>
               <ContactForm />
             </div>
@@ -192,6 +243,7 @@ export default async function SchoolPage({
               slug={slug}
             />
           )}
+          <SchoolInformation slug={slug} documents={documents.records} />
         </div>
       </div>
     </main>

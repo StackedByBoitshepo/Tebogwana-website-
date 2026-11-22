@@ -21,6 +21,11 @@ export function PortalShell({
         <Link className={path === "/admin" ? "selected" : ""} href="/admin">
           Overview
         </Link>
+        <Link href="/portal">Learning library</Link>
+        <Link href="/portal/safety">Safety inbox · designated members</Link>
+        {role === "super_admin" && (
+          <Link href="/portal/access">Accounts & safety membership</Link>
+        )}
         {Object.entries(modules)
           .filter(
             ([, m]) =>

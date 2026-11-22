@@ -5,7 +5,10 @@ import { cookies } from "next/headers";
 export const configured = () =>
   Boolean(
     process.env.NEXT_PUBLIC_SUPABASE_URL &&
-    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY &&
+    (process.env.NEXT_PUBLIC_SHARED_AUTH !== "true" ||
+      (process.env.NEXT_PUBLIC_SCHOOL_SCHEMA &&
+        process.env.NEXT_PUBLIC_SCHOOL_SCHEMA !== "public")),
   );
 export async function serverClient() {
   if (!configured()) throw new Error("Supabase is not configured");
@@ -14,6 +17,7 @@ export async function serverClient() {
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
     {
+      db: { schema: process.env.NEXT_PUBLIC_SCHOOL_SCHEMA || "public" },
       cookieOptions: {
         secure: process.env.NODE_ENV === "production",
         sameSite: "lax",
@@ -40,6 +44,7 @@ export function publicClient() {
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
     {
+      db: { schema: process.env.NEXT_PUBLIC_SCHOOL_SCHEMA || "public" },
       auth: { persistSession: false, autoRefreshToken: false },
       global: {
         fetch: (url, options) => fetch(url, { ...options, cache: "no-store" }),
@@ -53,6 +58,9 @@ export function serviceClient() {
   return createClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.SUPABASE_SERVICE_ROLE_KEY,
-    { auth: { persistSession: false, autoRefreshToken: false } },
+    {
+      db: { schema: process.env.NEXT_PUBLIC_SCHOOL_SCHEMA || "public" },
+      auth: { persistSession: false, autoRefreshToken: false },
+    },
   );
 }

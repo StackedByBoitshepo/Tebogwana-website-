@@ -5,6 +5,7 @@ export function browserClient() {
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
     {
+      db: { schema: process.env.NEXT_PUBLIC_SCHOOL_SCHEMA || "public" },
       cookieOptions: {
         secure: process.env.NODE_ENV === "production",
         sameSite: "lax",
