@@ -63,19 +63,28 @@ const result = await new Promise((resolve, reject) => {
   });
 });
 const parsed = JSON.parse(result);
-const url = parsed.url?.startsWith("https://")
-  ? parsed.url
-  : parsed.url
-    ? "https://" + parsed.url
-    : null;
+const values = [];
+function visit(value) {
+  if (typeof value === "string") values.push(value);
+  else if (value && typeof value === "object")
+    Object.values(value).forEach(visit);
+}
+visit(parsed);
+const host = values.find((value) =>
+  /^(https:\/\/)?tebogwana-engineering-school-[a-z0-9]+\.vercel\.app\/?$/.test(
+    value,
+  ),
+);
+const url = host
+  ? host.startsWith("https://")
+    ? host
+    : "https://" + host
+  : null;
+const id = values.find((value) => /^dpl_[A-Za-z0-9]+$/.test(value));
 if (!url) throw new Error("Inspect deployment output: no URL returned");
 await mkdir("artifacts", { recursive: true });
 await writeFile(
   "artifacts/community-preview.json",
-  JSON.stringify(
-    { url, id: parsed.id, inspectorUrl: parsed.inspectorUrl },
-    null,
-    2,
-  ),
+  JSON.stringify({ url, id }, null, 2),
 );
-console.log(JSON.stringify({ url, id: parsed.id }));
+console.log(JSON.stringify({ url, id }));

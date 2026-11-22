@@ -47,4 +47,3 @@ Added editable principal name/welcome, office hours, approved map link, official
 ## Before deployment/activation
 
 Name the authorised first administrator before granting any role. Designate trained responders, publish approved policies and privacy contacts, configure school-specific Auth redirects without replacing existing entries, connect contact/notification providers, and verify real email confirmation/reset, uploads/downloads, responder MFA and the incident workflow with non-personal fixtures. Implement approved retention/deletion, monitoring and escalation procedures before setting `SPEAK_UP_ENABLED=true` and opening the database gate. Perform keyboard, screen-reader and mobile visual checks. No WCAG or POPIA certification is claimed.
-

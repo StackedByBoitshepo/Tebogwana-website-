@@ -2,6 +2,8 @@
 
 ## Verified locally
 
+The community build from source `6d61ba4` was deployed to [a public Vercel Preview](https://tebogwana-engineering-school-op122kkj5.vercel.app), deployment `dpl_71TNQwWesAKgKRnjSibMpec2Vazc`, on 22 November 2026. Inspection confirmed READY and target Preview. All 13 anonymous checks in `scripts/check-school-preview.mjs` passed, including Contact details, initial absence of an embedded map, protected portal redirect, disabled report API, verified-sign-in requirement and exact SVG bytes. These are HTTP checks, not a new mobile/screen-reader visual certification.
+
 On 22 November 2026, all **60 tests** and the production build passed. Tests cover safety membership/MFA, reference replies, concurrent updates, code approval/reuse, evidence metadata removal, grade-restricted read-only library access and a shared-project fixture preserving Braintiq's existing Auth trigger, profiles/events tables and original Storage policy. The isolated school schemas and public invoker bridges were applied through the working Supabase MCP. Existing table/function/policy/Auth-trigger/bucket fingerprints matched before and after installation. All school tables enforce RLS. No school users were granted roles and no real reports were submitted.
 
 Nine live anonymous API checks passed using `node --use-system-ca --env-file=.env.local scripts/check-shared-api.mjs`: public projections and directory RPCs respond, private account/registration/library reads and direct safety submission RPCs are denied, the Edge gateway requires project credentials, and reporting is closed independently at the database/Edge boundary. This does not demonstrate signed-in HTTP uploads, emails, responder operations or every existing application's workflows. See [Community features](COMMUNITY-FEATURES.md).
@@ -69,4 +71,3 @@ Use an isolated Supabase development project with explicit test accounts and non
 | Launch                     | Approved privacy notice/content/consent records, real contacts, production HTTPS/domain, monitoring and named maintenance owners                                  |
 
 School-specific text and photography, Information Officer details, retention periods, operator arrangements and domain/provider licences remain school decisions. Publish a verified map only after the school supplies an approved location; this version does not embed an unverified map.
-

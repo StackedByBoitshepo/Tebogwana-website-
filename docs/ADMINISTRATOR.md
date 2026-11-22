@@ -1,8 +1,16 @@
 # Administrator guide
 
+## Shared Braintiq school access
+
+No first school administrator has been appointed yet. Once the authorised account is identified, grant a school-only role; never promote Braintiq's global profile or replace its Auth trigger. Existing verified users keep their current credentials. **User accounts → Assign school staff access** assigns staff membership without duplicate invitations or deleting shared accounts. Administrators require MFA.
+
+Use `/portal/access` to issue learner/parent codes by grade, approve verified-account requests and appoint designated safety responders. Learners and parents use `/portal` as a read-only grade-filtered library. Educators upload PDF notes, past papers, assignments, homework and timetables by grade, subject and term. Public forms and policies stay in Resources.
+
+Speak Up remains closed in both the website and database until responders, an approved policy, retention/privacy arrangements and monitoring procedures exist. Administrator status alone does not grant report-reading access. See [Community features](COMMUNITY-FEATURES.md). The account invitation instructions later in this guide apply to standalone projects; shared mode uses its separate membership operation.
+
 ## Enter the workspace
 
-Use **Staff portal** in the header. Sign in with your invited account. Administrators must enrol an authenticator the first time, scan the QR code and enter a current code. Subsequent sign-ins require the authenticator code. Educators see only their permitted modules. Use **Sign out** on shared devices.
+Use **School portal** in the header. Sign in with your approved account. Administrators must enrol an authenticator the first time, scan the QR code and enter a current code. Subsequent sign-ins require the authenticator code. Educators see only their permitted modules. Use **Sign out** on shared devices.
 
 The overview displays database counts, including active accounts with the educator role. A missing educator profile and an inactive educator public profile do not change the active account count. Drafts are not counted as published. The events count includes published future start times. An unavailable count is reported as unavailable, never replaced with a sample value.
 

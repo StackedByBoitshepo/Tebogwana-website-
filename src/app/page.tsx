@@ -5,6 +5,7 @@ import { getPublic, settings, upcomingEvents } from "@/lib/content";
 import { CommunityPaths } from "@/components/community-paths";
 import { EngineeringStudy } from "@/components/engineering-study";
 import { EducatorShowcase } from "@/components/educator-showcase";
+import { SchoolPhotoSource } from "@/components/school-photo-source";
 
 export const dynamic = "force-dynamic";
 
@@ -71,6 +72,9 @@ export default async function Home() {
         </div>
       </section>
       <CommunityPaths />
+      <div className="container">
+        <SchoolPhotoSource />
+      </div>
       {typeof home.principal_message === "string" && home.principal_message && (
         <section
           className="container welcome-principal"

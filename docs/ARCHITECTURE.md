@@ -1,5 +1,11 @@
 # Architecture
 
+## Shared Braintiq integration
+
+The deployed school configuration shares `auth.users` with Braintiq and preserves its existing account trigger and public profile structure. School data lives in `tebogwana`, sensitive reports in `tebogwana_private`, and the current Data API exposes only `public.tebogwana_*` invoker bridges. The SDK maps school table/RPC names to those bridges. Storage uses three `tebogwana-` buckets. Existing application objects and global Auth settings remain unchanged.
+
+Roles now include learner and parent, with school-code approval and grade-scoped read-only materials. School staff administration requires its own membership; sensitive safety access additionally requires appointment and MFA. Anonymous reporting uses a fixed-operation Edge bridge with platform-provided service credentials, independent readiness gates and no application identity/IP fields. See [Community features](COMMUNITY-FEATURES.md) for current boundaries. The architecture below describes the original standalone foundation; its invitation-only account lifecycle does not apply to shared Braintiq.
+
 The public visitor reads approved content through server-rendered Next.js pages → a stateless Supabase publishable client → explicit public database views. Staff actions flow through authenticated Next.js route handlers → a request-scoped Supabase SSR client → PostgreSQL RLS and database triggers. The service-role client is server-only and used for invitations, abuse-protected enquiries and notification delivery.
 
 ## Data

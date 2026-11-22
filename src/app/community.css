@@ -248,3 +248,30 @@ button:focus-visible {
   border: 1px solid #d9deea;
   background: #f4f7ff;
 }
+.school-photo-source {
+  display: flex;
+  align-items: flex-start;
+  gap: 1.5rem;
+  margin: 2.5rem 0;
+  padding: 2rem 0;
+  border-block: 1px solid #d9deea;
+}
+.school-photo-source > svg {
+  flex-shrink: 0;
+  color: var(--navy);
+  margin-top: 0.4rem;
+}
+.school-photo-source h2 {
+  font-family: var(--font-editorial);
+  font-size: clamp(1.8rem, 3vw, 2.7rem);
+  font-weight: 400;
+  line-height: 1.2;
+  margin: 0.4rem 0 1rem;
+}
+.school-photo-source p {
+  max-width: 650px;
+  line-height: 1.7;
+}
+.school-photo-source .editorial-link {
+  margin-block: 1rem;
+}

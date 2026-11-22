@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { PublicRecord } from "@/lib/content";
+import { SchoolPhotoSource } from "./school-photo-source";
 export function SchoolInformation({
   slug,
   documents,
@@ -7,6 +8,7 @@ export function SchoolInformation({
   slug: string;
   documents: PublicRecord[];
 }) {
+  if (slug === "gallery") return <SchoolPhotoSource />;
   if (slug === "admissions")
     return (
       <section className="community-note prose">
