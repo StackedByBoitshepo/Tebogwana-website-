@@ -1,6 +1,10 @@
 # Verification and remaining acceptance work
 
-Latest verified Preview: [school community update](https://tebogwana-engineering-school-hwngrjmgo.vercel.app), deployment `dpl_4fFNZfz23yH7UJagfqTER4JJ15Jd`, source `dcc1d94`. Vercel reported READY/Preview, and all 14 anonymous HTTP checks passed on 22 November 2026. The latest check adds the original photo-collection links on the homepage and gallery. Direct photo export was declined by the browser approval gate; no copied photos or new photographic assets are claimed. The production build passed after this component change; the 60-test suite had already passed for the shared integration.
+The previous verified Preview is [school community update](https://tebogwana-engineering-school-hwngrjmgo.vercel.app), deployment `dpl_4fFNZfz23yH7UJagfqTER4JJ15Jd`, source `dcc1d94`; its 14 anonymous HTTP checks passed. The new photograph/content Preview will be recorded after deployment checks.
+
+On 22 November 2026, the photograph/content update passed TypeScript checking, all **63 tests**, and the production build. Three additional tests verify Google/Apple destination URLs without a visitor origin, South African admissions-window date boundaries, and the actual local WebP files' dimensions, size, metadata removal and descriptive credits. Three downloaded photos were visually inspected. Offline renders of the official results table and final 2027 calendar were also visually checked. See [Content sources](CONTENT-SOURCES.md).
+
+This update does not alter the shared database, Auth or Storage policies. No new browser visual acceptance, physical mobile-app handoff, screen-reader review or independent accessibility certification is claimed. Existing browser restrictions were respected; hosted verification uses anonymous HTTP requests.
 
 ## Verified locally
 

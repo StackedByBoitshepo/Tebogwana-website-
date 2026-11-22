@@ -4,6 +4,8 @@ import type { Metadata } from "next";
 import { publicRecord, projectAttachments } from "@/lib/content";
 import { AssetPreview } from "@/components/asset-preview";
 import { pages, dateZA } from "@/lib/catalog";
+import { researchedStories } from "@/lib/school-research";
+import { ResearchArticle } from "@/components/school-research";
 export const dynamic = "force-dynamic";
 export async function generateMetadata({
   params,
@@ -12,6 +14,8 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { slug, id } = await params;
   const page = pages.find((p) => p.slug === slug);
+  const story = researchedStories(slug).find((s) => s.id === id);
+  if (story) return { title: story.title, description: story.summary };
   if (!page || !("collection" in page)) return { title: "Page not found" };
   const record = await publicRecord(page.collection, id);
   return record
@@ -25,6 +29,25 @@ export default async function Detail({
 }) {
   const { slug, id } = await params;
   const page = pages.find((p) => p.slug === slug);
+  const story = researchedStories(slug).find((s) => s.id === id);
+  if (story)
+    return (
+      <main
+        id="main-content"
+        className="container article prose researched-article"
+      >
+        <nav className="breadcrumbs" aria-label="Breadcrumb">
+          <Link href="/">Home</Link> /{" "}
+          <Link href={`/${slug}`}>
+            {slug === "projects" ? "Engineering projects" : "News & reports"}
+          </Link>
+        </nav>
+        <ResearchArticle story={story} />
+        <p>
+          <Link href={`/${slug}`}>← Back to {slug}</Link>
+        </p>
+      </main>
+    );
   if (!page || !("collection" in page)) notFound();
   const r = await publicRecord(page.collection, id);
   if (!r) notFound();

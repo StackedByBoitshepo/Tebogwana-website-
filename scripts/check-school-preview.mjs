@@ -18,15 +18,22 @@ const results = await Promise.allSettled([
     assert.equal(response.status, 200);
     assert.ok(body.includes("Tebogwana"));
     assert.ok((body.match(/href="\/speak-up"/g) || []).length >= 2);
-    assert.ok(body.includes("View school photos on Google Maps"));
+    assert.ok(body.includes("school-community.webp"));
+    assert.ok(body.includes("school-pride.webp"));
+    assert.ok(body.includes("99.1"));
     return "homepage public; Speak Up linked in header and footer";
   })(),
   (async () => {
     const { response, body } = await get("/gallery");
     assert.equal(response.status, 200);
-    assert.ok(body.includes("View school photos on Google Maps"));
-    assert.ok(body.includes("RBLEKMSv7TLkdngj6"));
-    return "gallery links to the original credited school photo collection";
+    for (const name of [
+      "school-community.webp",
+      "school-pride.webp",
+      "school-garden.webp",
+    ])
+      assert.ok(body.includes(name));
+    assert.ok(!body.includes("View school photos on Google Maps"));
+    return "gallery displays three local school photographs with source credits";
   })(),
   (async () => {
     const { response, body } = await get("/contact");
@@ -40,7 +47,46 @@ const results = await Promise.allSettled([
     ])
       assert.ok(body.includes(value), "Missing contact detail: " + value);
     assert.ok(!body.includes("<iframe"));
-    return "verified contact details and opt-in map rendered";
+    assert.ok(body.includes("https://www.google.com/maps/dir/"));
+    assert.ok(body.includes("https://maps.apple.com/directions"));
+    assert.ok(body.includes("plmodise@gmail.com"));
+    return "verified contacts, Google/Apple directions and opt-in map rendered";
+  })(),
+  ...[
+    ["/news/2025-nsc-results", ["235", "233", "99.1", "DBE"]],
+    ["/projects/solar-powered-smart-ambulance", ["Chromadek", "UkM6v6G9lMo"]],
+    ["/resources", ["Mind the Gap", "Engineering Graphics and Design CAPS"]],
+    ["/events", ["13 January", "8 December", "2027"]],
+    ["/admissions", ["23 November", "31 January 2027", "gdeadmissions.gov.za"]],
+  ].map(([path, values]) =>
+    (async () => {
+      const { response, body } = await get(path);
+      assert.equal(response.status, 200);
+      for (const value of values)
+        assert.ok(body.includes(value), "Missing sourced content: " + value);
+      return path + " sourced content rendered";
+    })(),
+  ),
+  ...["school-community", "school-pride", "school-garden"].map((name) =>
+    (async () => {
+      const response = await fetch(
+        base + `/images/school/${name}.webp`,
+        options,
+      );
+      assert.equal(response.status, 200);
+      assert.ok(response.headers.get("content-type").includes("image/webp"));
+      return name + " served locally as WebP";
+    })(),
+  ),
+  (async () => {
+    const response = await fetch(
+      base +
+        "/_next/image?url=%2Fimages%2Fschool%2Fschool-community.webp&w=640&q=85",
+      options,
+    );
+    assert.equal(response.status, 200);
+    assert.ok(response.headers.get("content-type").startsWith("image/"));
+    return "responsive image optimiser serves school photographs";
   })(),
   (async () => {
     const { response, body } = await get("/speak-up");

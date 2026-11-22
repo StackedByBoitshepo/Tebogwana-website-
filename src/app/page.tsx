@@ -5,7 +5,9 @@ import { getPublic, settings, upcomingEvents } from "@/lib/content";
 import { CommunityPaths } from "@/components/community-paths";
 import { EngineeringStudy } from "@/components/engineering-study";
 import { EducatorShowcase } from "@/components/educator-showcase";
-import { SchoolPhotoSource } from "@/components/school-photo-source";
+import { SchoolPhotoGallery } from "@/components/school-photo-gallery";
+import { MatricResults, ResearchStories } from "@/components/school-research";
+import { schoolTerms2027 } from "@/lib/school-research";
 
 export const dynamic = "force-dynamic";
 
@@ -73,7 +75,10 @@ export default async function Home() {
       </section>
       <CommunityPaths />
       <div className="container">
-        <SchoolPhotoSource />
+        <SchoolPhotoGallery home />
+      </div>
+      <div className="container">
+        <MatricResults compact />
       </div>
       {typeof home.principal_message === "string" && home.principal_message && (
         <section
@@ -153,6 +158,8 @@ export default async function Home() {
                   </article>
                 ))}
               </div>
+            ) : news.state !== "error" ? (
+              <ResearchStories compact />
             ) : (
               <p className="dispatch-empty">
                 {news.state === "error"
@@ -196,12 +203,43 @@ export default async function Home() {
                   </span>
                 </Link>
               ))
-            ) : (
+            ) : events.state === "error" ? (
               <p className="dispatch-empty">
-                {events.state === "error"
-                  ? "The calendar is temporarily unavailable."
-                  : "No upcoming events have been published yet."}
+                The calendar is temporarily unavailable.
               </p>
+            ) : (
+              schoolTerms2027
+                .filter(
+                  (term) =>
+                    Date.parse(term.start + "T00:00:00+02:00") > Date.now(),
+                )
+                .slice(0, 3)
+                .map((term) => (
+                  <Link
+                    key={term.term}
+                    className="dispatch-date"
+                    href="/events"
+                  >
+                    <time dateTime={term.start}>
+                      <strong>
+                        {new Intl.DateTimeFormat("en-ZA", {
+                          day: "numeric",
+                          timeZone: "Africa/Johannesburg",
+                        }).format(new Date(term.start + "T12:00:00+02:00"))}
+                      </strong>
+                      <span>
+                        {new Intl.DateTimeFormat("en-ZA", {
+                          month: "short",
+                          timeZone: "Africa/Johannesburg",
+                        }).format(new Date(term.start + "T12:00:00+02:00"))}
+                      </span>
+                    </time>
+                    <span>
+                      2027 · Term {term.term} begins
+                      <small>DBE public-school calendar</small>
+                    </span>
+                  </Link>
+                ))
             )}
             <Link className="editorial-link" href="/events">
               School calendar <ArrowRight size={19} />

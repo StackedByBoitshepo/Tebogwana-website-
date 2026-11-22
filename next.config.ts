@@ -2,6 +2,7 @@ import type { NextConfig } from "next";
 const config: NextConfig = {
   turbopack: { root: process.cwd() },
   poweredByHeader: false,
+  images: { qualities: [75, 85] },
   devIndicators: false,
   experimental: { serverActions: { bodySizeLimit: "1mb" } },
   async headers() {

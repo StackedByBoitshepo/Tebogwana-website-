@@ -1,6 +1,6 @@
 # Tebogwana school platform
 
-[Latest public preview](https://tebogwana-engineering-school-hwngrjmgo.vercel.app) — community features, verified Contact details and links to the original school photo collection. Actual photo file downloads were declined by the browser approval gate. Speak Up submissions and contact collection remain closed pending school staffing, policy and provider setup.
+[Latest public preview](https://tebogwana-engineering-school-hwngrjmgo.vercel.app) — the previous deployment. The current update embeds three downloaded school photographs with credits, Google/Apple Maps directions, officially sourced examination results, an engineering showcase, admissions guidance, term dates and study resources. Its new Preview URL will be recorded after deployment checks. Speak Up submissions and contact collection remain closed pending school staffing, policy and provider setup.
 
 The community feature update adds Speak Up, school-approved learner/parent registration, a private grade-filtered learning library and safeguarding/access dashboards. See [Community features and Braintiq integration](docs/COMMUNITY-FEATURES.md) for implementation, privacy controls and activation requirements. The isolated school schemas and API bridges are installed in shared Braintiq; existing application definitions were preserved. **Do not apply the standalone database migrations or bootstrap scripts to Braintiq.** No school administrator or responder has been appointed, and reporting remains closed.
 

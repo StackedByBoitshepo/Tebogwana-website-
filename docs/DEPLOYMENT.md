@@ -1,6 +1,6 @@
 # Local setup and deployment
 
-Latest verified Preview: [community and school photo links](https://tebogwana-engineering-school-hwngrjmgo.vercel.app), deployment `dpl_4fFNZfz23yH7UJagfqTER4JJ15Jd`, source `dcc1d94`. On 22 November 2026, Vercel inspection confirmed READY and target Preview; all 14 anonymous HTTP checks passed. The homepage and gallery link to the original Google Maps photos. The browser download gate declined photo export, so no photo files were copied or hotlinked.
+Previous verified Preview: [community and school photo links](https://tebogwana-engineering-school-hwngrjmgo.vercel.app), deployment `dpl_4fFNZfz23yH7UJagfqTER4JJ15Jd`, source `dcc1d94`. Its 14 anonymous HTTP checks passed. Following the user's renewed photo instruction, asset downloads succeeded and three optimised local photographs now replace the collection-link banners. This update also adds Google/Apple Maps directions and primary-sourced school information. Its new Preview URL will be recorded after deployment checks.
 
 The 22 November community additions use the existing shared Braintiq project, with isolated school schemas, uniquely prefixed API bridges and Storage buckets. **Do not run the standalone instructions/migrations below on Braintiq.** Read [the applied shared integration](COMMUNITY-FEATURES.md) first. Existing application definitions were checked before and after installation and remained unchanged. No first school administrator or responder has been appointed; Speak Up and contact collection remain closed.
 

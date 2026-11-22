@@ -1,19 +1,22 @@
 "use client";
 import { useState } from "react";
+import { schoolDirections } from "@/lib/directions";
 export function SchoolMap({ address, url }: { address: string; url: string }) {
   const [loaded, setLoaded] = useState(false);
+  const directions = schoolDirections();
   return (
     <section className="school-map" aria-label="School location">
-      <p>
-        <a
-          className="text-link"
-          href={url}
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          Get directions in Google Maps ↗
-        </a>
-      </p>
+      <details className="directions-picker">
+        <summary className="button button-navy">Get directions ↗</summary>
+        <div className="directions-options" aria-label="Choose a maps app">
+          <a href={directions.google} rel="noopener noreferrer">
+            Google Maps ↗
+          </a>
+          <a href={directions.apple} rel="noopener noreferrer">
+            Apple Maps ↗
+          </a>
+        </div>
+      </details>
       {loaded ? (
         <iframe
           title="Map showing Tebogwana Engineering School of Specialisation"
@@ -34,10 +37,15 @@ export function SchoolMap({ address, url }: { address: string; url: string }) {
           </button>
           <p className="caption">
             Loading the map connects to Google. You can also use the directions
-            link above.
+            options above.
           </p>
         </div>
       )}
+      <p className="caption">
+        <a href={url} target="_blank" rel="noopener noreferrer">
+          School location listing ↗
+        </a>
+      </p>
     </section>
   );
 }

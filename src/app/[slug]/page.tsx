@@ -9,6 +9,10 @@ import { PublicCollection } from "@/components/public-collection";
 import { ContactForm } from "@/components/contact-form";
 import { SchoolMap } from "@/components/school-map";
 import { SchoolInformation } from "@/components/school-information";
+import {
+  SchoolResearch,
+  researchedPageSlugs,
+} from "@/components/school-research";
 export const dynamic = "force-dynamic";
 export async function generateMetadata({
   params,
@@ -94,6 +98,7 @@ export default async function SchoolPage({
               ))}
             </div>
           ) : !collection &&
+            !researchedPageSlugs.includes(slug) &&
             ![
               "contact",
               "privacy",
@@ -255,13 +260,20 @@ export default async function SchoolPage({
               <ContactForm />
             </div>
           )}
-          {collection && (
-            <PublicCollection
-              result={collection}
-              filters={filters}
-              slug={slug}
-            />
-          )}
+          {collection &&
+            (collection.total > 0 ||
+              collection.state === "error" ||
+              (slug === "events" && filters.view === "calendar") ||
+              !["news", "projects", "gallery", "resources", "events"].includes(
+                slug,
+              )) && (
+              <PublicCollection
+                result={collection}
+                filters={filters}
+                slug={slug}
+              />
+            )}
+          <SchoolResearch slug={slug} query={filters.q} />
           <SchoolInformation slug={slug} documents={documents.records} />
         </div>
       </div>
