@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 const base = process.argv[2];
 if (
+  base !== "https://tebogwana-school-preview.vercel.app" &&
   !/^https:\/\/tebogwana-engineering-school-[a-z0-9]+\.vercel\.app$/.test(
     base || "",
   )
