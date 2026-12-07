@@ -1,5 +1,11 @@
 # School information verified on 22 November 2026
 
+## Motto, mission and vision supplied on 7 December 2026
+
+The user provided a photograph of the school's presentation headed “Our Motto, Mission & Vision” and explicitly requested publication. Its motto, supporting line, four mission commitments, vision statement and inclusive-education paragraph are transcribed in `src/lib/school-purpose.ts`. The source image is `codex-clipboard-d1ecec04-472c-4bd8-95fc-e34ae5f81d62.png`. The wording is preserved, including the automotive focus and Fourth Industrial Revolution (4IR) reference; no founding date, named principal or additional commitment was inferred.
+
+The dedicated `/vision-and-mission` page presents the text in accessible HTML with a royal blue motto panel, yellow accents and separate vision/mission sections. A concise homepage introduction links to it. The photographed slide itself is not used as a text image. This source-backed page supersedes the previous empty information state without changing shared database records.
+
 ## Location and photographs
 
 The user supplied [this Google Maps listing](https://maps.app.goo.gl/RBLEKMSv7TLkdngj6), then explicitly requested downloading and embedding its photographs. The rendered listing and expanded weekly hours confirm:

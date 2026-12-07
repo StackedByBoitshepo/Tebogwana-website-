@@ -22,7 +22,26 @@ const results = await Promise.allSettled([
     assert.ok(body.includes("school-community.webp"));
     assert.ok(body.includes("school-pride.webp"));
     assert.ok(body.includes("99.1"));
+    assert.ok(body.includes("Innovating Today, Empowering Tomorrow"));
     return "homepage public; Speak Up linked in header and footer";
+  })(),
+  (async () => {
+    const { response, body } = await get("/vision-and-mission");
+    assert.equal(response.status, 200);
+    for (const text of [
+      "Embracing Our Tomorrow",
+      "Innovating Today, Empowering Tomorrow",
+      "Build strong partnerships with parents, communities and institutions",
+      "Equip learners with practical, critical-thinking and problem-solving skills",
+      "principled professionals in the global economy",
+      "Fourth Industrial Revolution (4IR)",
+      "regardless of background",
+    ])
+      assert.ok(body.includes(text), "Missing school statement: " + text);
+    assert.ok(
+      !body.includes("More information for this page is not available yet"),
+    );
+    return "school-supplied motto, four mission commitments and full vision rendered";
   })(),
   (async () => {
     const { response, body } = await get("/gallery");

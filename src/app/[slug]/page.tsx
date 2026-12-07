@@ -9,6 +9,7 @@ import { PublicCollection } from "@/components/public-collection";
 import { ContactForm } from "@/components/contact-form";
 import { SchoolMap } from "@/components/school-map";
 import { SchoolInformation } from "@/components/school-information";
+import { SchoolPurpose } from "@/components/school-purpose";
 import {
   SchoolResearch,
   researchedPageSlugs,
@@ -90,7 +91,9 @@ export default async function SchoolPage({
             ))}
         </aside>
         <div className="page-content">
-          {pageContent ? (
+          {slug === "vision-and-mission" ? (
+            <SchoolPurpose />
+          ) : pageContent ? (
             <div className="prose">
               <h2>{pageContent.title}</h2>
               {pageContent.body?.split(/\n\s*\n/).map((p, i) => (

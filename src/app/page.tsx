@@ -8,6 +8,7 @@ import { EducatorShowcase } from "@/components/educator-showcase";
 import { SchoolPhotoGallery } from "@/components/school-photo-gallery";
 import { MatricResults, ResearchStories } from "@/components/school-research";
 import { schoolTerms2027 } from "@/lib/school-research";
+import { SchoolPurpose } from "@/components/school-purpose";
 
 export const dynamic = "force-dynamic";
 
@@ -80,6 +81,7 @@ export default async function Home() {
       <div className="container">
         <MatricResults compact />
       </div>
+      <SchoolPurpose compact />
       {typeof home.principal_message === "string" && home.principal_message && (
         <section
           className="container welcome-principal"

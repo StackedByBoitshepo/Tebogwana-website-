@@ -11,6 +11,7 @@ import "./brand.css";
 import "./home.css";
 import "./educators.css";
 import "./community.css";
+import "./purpose.css";
 const inter = localFont({
   src: "../../node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2",
   variable: "--font-inter",

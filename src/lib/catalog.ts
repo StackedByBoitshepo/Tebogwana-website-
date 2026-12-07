@@ -39,7 +39,8 @@ export const pages = [
     slug: "vision-and-mission",
     title: "Vision & mission",
     group: "Our school",
-    intro: "Embracing our tomorrow.",
+    intro:
+      "Innovating Today, Empowering Tomorrow. Our motto, mission and vision.",
   },
   {
     slug: "leadership",
