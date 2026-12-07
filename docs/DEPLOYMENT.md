@@ -1,5 +1,7 @@
 # Local setup and deployment
 
+Latest deployment, 7 December 2026: [reusable public preview](https://tebogwana-school-preview.vercel.app), backed by [the purpose update](https://tebogwana-engineering-school-qebxpceas.vercel.app), deployment `dpl_4DLJ2CieDXsXxaMAbJ5bmf5RUiNE`, application source `c5cf9c2`. Vercel inspection confirmed READY and target Preview. The alias was explicitly moved to this checked deployment. The update adds the school's supplied motto, mission and vision in responsive HTML, with a homepage introduction. No database or provider configuration changed.
+
 ## Reusable public preview address
 
 Share **https://tebogwana-school-preview.vercel.app**. On 30 November 2026, the old October URL `tebogwana-engineering-school-ezrr2847e.vercel.app` returned HTTP 410 `GONE`; Vercel could no longer find its original deployment. The current November deployment was still READY and public. Reassigning the old hostname was accepted by the alias API, but anonymous requests continued returning 410, so it is not a working share address.
@@ -15,7 +17,7 @@ node --use-system-ca scripts/check-school-preview.mjs https://tebogwana-school-p
 
 Keep the deployment currently backing this alias. An alias must be moved to the next verified deployment before its previous target is removed. The deployment helper returns a build-specific URL and does not move this alias automatically.
 
-Latest verified Preview: [school photographs and sourced content](https://tebogwana-engineering-school-m3uquo8c6.vercel.app), deployment `dpl_9y4Hn8t4VvLZYJhmwviNysgn58rx`, application source `ba76cca`. Vercel inspection confirmed READY and target Preview on 22 November 2026; all 23 anonymous hosted checks passed. Following the user's renewed photo instruction, asset downloads succeeded and three optimised local photographs now replace the collection-link banners. Google/Apple Maps directions and primary-sourced school information are included. Public access remains enabled; no Production deployment was created.
+Previous verified Preview: [school photographs and sourced content](https://tebogwana-engineering-school-m3uquo8c6.vercel.app), deployment `dpl_9y4Hn8t4VvLZYJhmwviNysgn58rx`, application source `ba76cca`. Vercel inspection confirmed READY and target Preview on 22 November 2026; all 23 anonymous hosted checks passed. Following the user's renewed photo instruction, asset downloads succeeded and three optimised local photographs replaced the collection-link banners. Google/Apple Maps directions and primary-sourced school information were included. Public access remains enabled; no Production deployment was created.
 
 The 22 November community additions use the existing shared Braintiq project, with isolated school schemas, uniquely prefixed API bridges and Storage buckets. **Do not run the standalone instructions/migrations below on Braintiq.** Read [the applied shared integration](COMMUNITY-FEATURES.md) first. Existing application definitions were checked before and after installation and remained unchanged. No first school administrator or responder has been appointed; Speak Up and contact collection remain closed.
 
