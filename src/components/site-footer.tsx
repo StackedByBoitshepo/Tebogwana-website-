@@ -1,6 +1,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { school } from "@/lib/catalog";
+import { schoolContact } from "@/lib/school-contact";
 import { settings } from "@/lib/content";
 
 export async function SiteFooter() {
@@ -17,6 +18,17 @@ export async function SiteFooter() {
             height={1465}
           />
           <p>{school.name}</p>
+          <address className="footer-contact">
+            {schoolContact.streetAddress}
+            <br />
+            {schoolContact.postalAddress}
+            <br />
+            <a href={`tel:${schoolContact.telephoneLink}`}>
+              {schoolContact.telephone}
+            </a>
+            <br />
+            <a href={`mailto:${schoolContact.email}`}>{schoolContact.email}</a>
+          </address>
           <div className="school-social">
             {[
               ["facebook_url", "Facebook"],

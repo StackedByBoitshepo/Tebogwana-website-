@@ -1,0 +1,424 @@
+/* Interactive subject-stream chooser, built from the school's subject stream poster. */
+.subject-streams {
+  container-type: inline-size;
+  margin-block: 2.5rem;
+  border-top: 4px solid var(--accent);
+  padding-top: 2rem;
+}
+.stream-kicker {
+  margin: 0 0 0.75rem;
+  color: var(--navy);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.stream-intro h2 {
+  margin: 0 0 0.75rem;
+  color: var(--navy);
+  font-family: var(--font-editorial), Georgia, serif;
+  font-size: clamp(1.9rem, 3vw, 2.75rem);
+  font-weight: 400;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+.stream-intro p {
+  max-width: 62ch;
+  margin: 0;
+  color: var(--muted);
+  font-size: 1.0625rem;
+  line-height: 1.75;
+}
+.stream-builder {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: clamp(1.5rem, 3vw, 2.5rem);
+  margin-top: 2.25rem;
+}
+.stream-steps {
+  display: grid;
+  gap: 1.75rem;
+  min-width: 0;
+}
+
+/* The four subjects every learner takes. */
+.stream-core {
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--navy);
+  border-radius: 6px;
+  background: var(--surface);
+  padding: 1.25rem 1.5rem 1.5rem;
+}
+.stream-step-label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin: 0 0 1rem;
+  color: var(--navy);
+  font-size: 0.8125rem;
+  font-weight: 650;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.stream-step-label span {
+  color: var(--muted);
+  font-weight: 500;
+  letter-spacing: 0.06em;
+}
+.stream-core-list {
+  list-style: decimal;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 0.625rem 1.5rem;
+  margin: 0;
+  padding-left: 1.25rem;
+}
+.stream-core-list li {
+  color: var(--ink);
+  font-size: 0.9375rem;
+  line-height: 1.6;
+}
+.stream-core-list li::marker {
+  color: var(--navy);
+  font-weight: 650;
+}
+
+/* The two choices. */
+.stream-choice {
+  margin: 0;
+  border: 0;
+  padding: 0;
+  min-width: 0;
+}
+.stream-choice legend {
+  display: block;
+  width: 100%;
+  margin-bottom: 1rem;
+  padding: 0;
+  color: var(--ink);
+  font-size: 1.0625rem;
+  font-weight: 650;
+  line-height: 1.5;
+}
+.stream-step-number {
+  display: inline-block;
+  margin-right: 0.625rem;
+  border-radius: 999px;
+  background: var(--accent);
+  padding: 0.2rem 0.7rem;
+  color: var(--navy);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  vertical-align: 0.1em;
+}
+.stream-step-hint {
+  display: block;
+  margin-top: 0.3rem;
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-weight: 400;
+}
+.stream-cards {
+  display: grid;
+  gap: 0.875rem;
+}
+.stream-cards-two {
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: stretch;
+}
+.stream-or {
+  align-self: center;
+  border-radius: 999px;
+  background: var(--accent);
+  padding: 0.3rem 0.7rem;
+  color: var(--navy);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.stream-cards-three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.stream-choice-detail {
+  margin: 0.875rem 0 0;
+  border-left: 2px solid var(--accent);
+  padding-left: 0.875rem;
+  color: var(--muted);
+  font-size: 0.9375rem;
+  line-height: 1.65;
+}
+.stream-card {
+  position: relative;
+  display: block;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--white);
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease,
+    background 0.15s ease;
+}
+.stream-card:hover {
+  border-color: var(--navy);
+}
+.stream-card input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.stream-card:has(input:focus-visible) {
+  outline: 3px solid var(--navy);
+  outline-offset: 2px;
+}
+.stream-card[data-selected="true"] {
+  border-color: var(--navy);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--navy);
+}
+.stream-card[data-selected="true"]::after {
+  content: "✓";
+  position: absolute;
+  top: 0.75rem;
+  right: 0.75rem;
+  display: grid;
+  place-items: center;
+  width: 1.4rem;
+  height: 1.4rem;
+  border-radius: 999px;
+  background: var(--navy);
+  color: var(--accent);
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1;
+}
+.stream-card-body {
+  display: block;
+  padding: 1.125rem 2.75rem 1.25rem 1.25rem;
+}
+.stream-card-name {
+  display: block;
+  margin-bottom: 0.3rem;
+  color: var(--navy);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.stream-card-title {
+  display: block;
+  color: var(--ink);
+  font-size: 1.0625rem;
+  font-weight: 650;
+  line-height: 1.35;
+}
+.stream-card-subjects {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  margin-top: 0.75rem;
+}
+.stream-card-subjects span {
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  padding: 0.2rem 0.65rem;
+  color: var(--navy);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+.stream-card[data-selected="true"] .stream-card-subjects span {
+  border-color: var(--navy);
+  background: var(--white);
+}
+.stream-card-summary {
+  display: block;
+  margin-top: 0.75rem;
+  color: var(--muted);
+  font-size: 0.875rem;
+  line-height: 1.65;
+}
+.stream-card-icon {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  margin-bottom: 0.875rem;
+  border-radius: 6px;
+  background: var(--accent);
+  color: var(--navy);
+}
+.stream-card-icon svg {
+  width: 1.4rem;
+  height: 1.4rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.stream-card-technology .stream-card-body {
+  display: grid;
+  gap: 0.625rem;
+  padding: 1rem 0.875rem 1.0625rem;
+  text-align: center;
+  justify-items: center;
+}
+.stream-card-technology .stream-card-title {
+  font-size: 0.9375rem;
+}
+.stream-card-technology[data-selected="true"]::after {
+  top: 0.5rem;
+  right: 0.5rem;
+  width: 1.2rem;
+  height: 1.2rem;
+  font-size: 0.65rem;
+}
+.stream-card-icon {
+  margin-bottom: 0;
+}
+
+/* The running summary. */
+.stream-summary {
+  border: 1px solid var(--navy);
+  border-radius: 8px;
+  background: var(--surface);
+  padding: 1.375rem 1.5rem 1.5rem;
+}
+.stream-count {
+  margin: 0 0 0.625rem;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+.stream-count strong {
+  color: var(--navy);
+  font-size: 1.375rem;
+}
+.stream-progress {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--line);
+  overflow: hidden;
+}
+.stream-progress span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--navy);
+  transition: width 0.25s ease;
+}
+.stream-summary-list {
+  list-style: decimal;
+  margin: 1.125rem 0 1.25rem;
+  padding-left: 1.25rem;
+  display: grid;
+  gap: 0.4rem;
+}
+.stream-summary-list li {
+  color: var(--ink);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+.stream-summary-list li::marker {
+  color: var(--navy);
+  font-weight: 650;
+}
+.stream-summary-pending {
+  color: var(--muted);
+  font-style: italic;
+  list-style: none;
+  margin-left: -1.25rem;
+  padding-left: 1.25rem;
+  border-left: 2px dashed var(--line);
+}
+.stream-summary .button {
+  width: 100%;
+  justify-content: center;
+}
+.stream-summary .caption {
+  margin: 1rem 0 0;
+}
+
+/* Official school details, transcribed from the school letterhead. */
+.school-details {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  gap: 1rem 1.5rem;
+  margin: 1.5rem 0;
+  border-top: 3px solid var(--accent);
+  padding-top: 1.25rem;
+}
+.school-details div {
+  min-width: 0;
+}
+.school-details dt {
+  margin-bottom: 0.25rem;
+  color: var(--navy);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.school-details dd {
+  margin: 0;
+  color: var(--ink);
+  font-size: 0.9375rem;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.school-details a:hover {
+  text-decoration: underline;
+}
+
+@container (min-width: 52rem) {
+  .stream-builder {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 17rem);
+  }
+  .stream-summary {
+    position: sticky;
+    top: 118px;
+  }
+}
+@container (max-width: 34rem) {
+  .stream-cards-two {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .stream-or {
+    justify-self: center;
+  }
+}
+@container (max-width: 30rem) {
+  .stream-cards-three {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .stream-card-technology .stream-card-body {
+    grid-template-columns: auto minmax(0, 1fr);
+    justify-items: start;
+    text-align: left;
+    align-items: center;
+  }
+}
+
+.footer-contact {
+  margin: 0.75rem 0 1rem;
+  color: inherit;
+  font-size: 0.8125rem;
+  font-style: normal;
+  line-height: 1.85;
+  opacity: 0.85;
+}
+.footer-contact a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

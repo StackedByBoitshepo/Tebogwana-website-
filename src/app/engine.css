@@ -1,0 +1,229 @@
+/* Cut-away engine study: navy line work on white, gold for what is moving or burning. */
+.engine-study {
+  width: 100%;
+  display: block;
+  overflow: visible;
+  margin-block: 18px 6px;
+}
+.engine-study path,
+.engine-study circle,
+.engine-study ellipse {
+  vector-effect: non-scaling-stroke;
+}
+.engine-block path,
+.engine-head path,
+.engine-plugs path {
+  fill: var(--white);
+  stroke: var(--navy);
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+}
+.engine-block .engine-bore {
+  fill: none;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+}
+.engine-block .engine-cavity {
+  fill: var(--surface);
+  stroke: none;
+}
+.engine-block .engine-centre {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 1.2;
+  stroke-dasharray: 10 5 2 5;
+}
+.engine-hatch {
+  fill: none !important;
+  stroke: var(--line) !important;
+  stroke-width: 1.2 !important;
+}
+.engine-plugs .engine-electrode {
+  fill: var(--muted);
+  stroke: var(--muted);
+}
+.engine-charge {
+  stroke: none;
+}
+.engine-charge-intake,
+.engine-charge-compression {
+  fill: var(--navy);
+}
+.engine-charge-power {
+  fill: var(--accent);
+}
+.engine-charge-exhaust {
+  fill: var(--muted);
+}
+.engine-crank circle,
+.engine-crank path {
+  fill: var(--white);
+  stroke: var(--navy);
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+}
+.engine-crank .engine-weight {
+  fill: var(--navy);
+}
+.engine-crank .engine-web {
+  fill: var(--surface);
+}
+.engine-crank .engine-pin {
+  fill: var(--accent);
+}
+.engine-rods circle,
+.engine-rods path {
+  fill: var(--white);
+  stroke: var(--navy);
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+}
+.engine-rods .engine-beam {
+  fill: var(--surface);
+}
+.engine-pistons path,
+.engine-pistons circle {
+  fill: var(--accent);
+  stroke: var(--navy);
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+}
+.engine-pistons .engine-ring {
+  fill: none;
+  stroke-width: 1.2;
+}
+.engine-pistons .engine-pin {
+  fill: var(--white);
+}
+.engine-burn circle {
+  fill: var(--accent);
+  stroke: none;
+}
+.engine-burn path {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.engine-valves path {
+  fill: var(--navy);
+  stroke: var(--navy);
+  stroke-width: 1.4;
+  stroke-linejoin: round;
+}
+.engine-valve-intake path {
+  fill: var(--navy);
+}
+.engine-valve-exhaust path {
+  fill: var(--muted);
+  stroke: var(--muted);
+}
+.engine-spring ellipse {
+  fill: none;
+  stroke: var(--navy);
+  stroke-width: 1.5;
+  opacity: 0.55;
+}
+.engine-cams path,
+.engine-cams circle {
+  fill: var(--navy);
+  stroke: var(--navy);
+  stroke-width: 1.4;
+  stroke-linejoin: round;
+}
+.engine-cams .engine-camshaft {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.engine-cams .engine-pin {
+  fill: var(--accent);
+}
+.engine-key {
+  transition: opacity 0.2s ease;
+}
+.engine-key path {
+  fill: none;
+  stroke: var(--navy);
+  stroke-width: 1;
+}
+.engine-key circle {
+  fill: var(--navy);
+}
+.engine-key text {
+  fill: var(--navy);
+  font-family: var(--font-inter), Arial, sans-serif;
+  font-size: 13px;
+  letter-spacing: 1.1px;
+}
+.engine-controls {
+  align-items: end;
+}
+.engine-controls .study-angle label {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+  margin-bottom: 9px;
+}
+.engine-controls .study-angle output {
+  color: var(--navy);
+  font-weight: 550;
+  font-variant-numeric: tabular-nums;
+}
+.engine-buttons {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+}
+.engine-play {
+  border: 1px solid var(--line);
+  background: var(--white);
+  color: var(--navy);
+  padding: 7px 13px;
+  font-size: 12px;
+  min-height: 33px;
+  white-space: nowrap;
+}
+.engine-play:hover {
+  border-color: var(--navy);
+}
+.engine-play[aria-pressed="true"] {
+  border-color: var(--navy);
+  background: var(--navy);
+  color: var(--white);
+}
+@media (max-width: 1050px) {
+  .engine-buttons {
+    flex-wrap: wrap;
+  }
+}
+@media (max-width: 760px) {
+  .engine-study {
+    margin-block: 14px 4px;
+  }
+  /* home.css restores two columns under 640px for the older study widget. */
+  .engine-controls {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  .engine-buttons {
+    justify-content: flex-start;
+  }
+  .engine-key text {
+    font-size: 17px;
+    letter-spacing: 1.5px;
+  }
+  .engine-buttons {
+    gap: 5px;
+  }
+  .engine-play {
+    padding: 7px 10px;
+    font-size: 11px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .engine-key {
+    transition: none;
+  }
+}

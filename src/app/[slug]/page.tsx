@@ -10,6 +10,8 @@ import { ContactForm } from "@/components/contact-form";
 import { SchoolMap } from "@/components/school-map";
 import { SchoolInformation } from "@/components/school-information";
 import { SchoolPurpose } from "@/components/school-purpose";
+import { SubjectStreams } from "@/components/subject-streams";
+import { schoolContact, schoolContactDetails } from "@/lib/school-contact";
 import {
   SchoolResearch,
   researchedPageSlugs,
@@ -236,12 +238,28 @@ export default async function SchoolPage({
                     </div>
                   ) : null,
                 )}
-                {!contact.email && !contact.telephone && !contact.address && (
-                  <p className="information-note">
-                    Official address, telephone and email details are awaiting
-                    school confirmation.
-                  </p>
-                )}
+                <h3>Official school details</h3>
+                <dl className="school-details">
+                  {schoolContactDetails.map((detail) => (
+                    <div key={detail.label}>
+                      <dt>{detail.label}</dt>
+                      <dd>
+                        {"tel" in detail && detail.tel ? (
+                          <a href={`tel:${schoolContact.telephoneLink}`}>
+                            {detail.value}
+                          </a>
+                        ) : "mail" in detail && detail.mail ? (
+                          <a href={`mailto:${detail.value}`}>{detail.value}</a>
+                        ) : (
+                          detail.value
+                        )}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+                <p className="caption">
+                  Details as printed on the school&apos;s official letterhead.
+                </p>
                 {typeof contact.map_url === "string" &&
                   contact.map_url.startsWith("https://") && (
                     <>
@@ -276,6 +294,9 @@ export default async function SchoolPage({
                 slug={slug}
               />
             )}
+          {["curriculum", "departments", "engineering"].includes(slug) && (
+            <SubjectStreams />
+          )}
           <SchoolResearch slug={slug} query={filters.q} />
           <SchoolInformation slug={slug} documents={documents.records} />
         </div>
