@@ -1,0 +1,304 @@
+/* Sign-in: a full-bleed split between the school's blueprint and the form. */
+.auth-screen {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  min-height: calc(100vh - 128px);
+  border-top: 1px solid var(--line);
+}
+
+/* Left: navy drawing board. */
+.auth-canvas {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  background: var(--navy);
+  color: var(--white);
+  padding: clamp(2.5rem, 5vw, 5rem);
+}
+.auth-canvas::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 5px;
+  background: var(--accent);
+}
+.auth-blueprint {
+  position: absolute;
+  top: 50%;
+  right: -11%;
+  width: min(85%, 33rem);
+  transform: translateY(-50%);
+  opacity: 0.17;
+  pointer-events: none;
+}
+.auth-blueprint rect {
+  stroke: none;
+}
+.auth-blueprint pattern path {
+  fill: none;
+  stroke: var(--white);
+  stroke-width: 0.6;
+}
+.auth-gear polygon,
+.auth-gear circle,
+.auth-gear path,
+.auth-marks path,
+.auth-marks circle {
+  fill: none;
+  stroke: var(--white);
+  stroke-width: 1.4;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.auth-gear {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.auth-gear-large {
+  translate: 330px 236px;
+  animation: auth-turn 68s linear infinite;
+}
+.auth-gear-small {
+  translate: 147px 341px;
+  animation: auth-turn 41s linear infinite reverse;
+}
+.auth-gear-small polygon {
+  stroke: var(--accent);
+}
+.auth-marks path,
+.auth-marks circle {
+  stroke-width: 1;
+  opacity: 0.8;
+}
+.auth-marks circle {
+  fill: var(--accent);
+  stroke: none;
+}
+@keyframes auth-turn {
+  to {
+    rotate: 360deg;
+  }
+}
+
+.auth-canvas-inner {
+  position: relative;
+  max-width: 30rem;
+}
+.auth-crest {
+  /* The crest is navy and gold, so it sits on its own plate rather than being
+     flattened to a silhouette against the navy. */
+  width: 74px;
+  height: auto;
+  box-sizing: border-box;
+  margin-bottom: 1.75rem;
+  border-radius: 10px;
+  background: var(--white);
+  padding: 9px;
+}
+.auth-eyebrow {
+  margin: 0 0 1.25rem;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.auth-canvas h1 {
+  margin: 0 0 1.125rem;
+  font-family: var(--font-editorial), Georgia, serif;
+  font-size: clamp(2.6rem, 5vw, 4.1rem);
+  font-weight: 400;
+  line-height: 1.02;
+  letter-spacing: -0.035em;
+}
+.auth-canvas h1 i {
+  font-style: italic;
+}
+.auth-lead {
+  margin: 0 0 2.5rem;
+  max-width: 26ch;
+  font-size: 1.0625rem;
+  line-height: 1.6;
+  color: #dbe3ff;
+}
+.auth-assurances {
+  list-style: none;
+  display: grid;
+  gap: 1.125rem;
+  margin: 0;
+  padding: 1.75rem 0 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.22);
+}
+.auth-assurances li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 0.875rem;
+}
+.auth-assurances svg {
+  margin-top: 2px;
+  color: var(--accent);
+}
+.auth-assurances strong {
+  display: block;
+  font-size: 0.8125rem;
+  font-weight: 650;
+  letter-spacing: 0.01em;
+}
+.auth-assurances span {
+  display: block;
+  margin-top: 0.2rem;
+  font-size: 0.8125rem;
+  line-height: 1.6;
+  color: #c6d2ff;
+}
+
+/* Right: the form. */
+.auth-panel {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--white);
+  padding: clamp(2.5rem, 5vw, 4.5rem) clamp(1.5rem, 4vw, 4rem);
+}
+.auth-panel-inner {
+  width: 100%;
+  max-width: 25rem;
+}
+.auth-panel .form h2 {
+  position: relative;
+  margin: 0 0 0.5rem;
+  padding-top: 1.25rem;
+  color: var(--navy);
+  font-family: var(--font-editorial), Georgia, serif;
+  font-size: clamp(1.75rem, 3vw, 2.25rem);
+  font-weight: 400;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+.auth-panel .form h2::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 3rem;
+  height: 4px;
+  background: var(--accent);
+}
+.auth-panel .form {
+  gap: 1.125rem;
+}
+.auth-panel .form label {
+  font-size: 0.75rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.auth-panel .form input:not([type="checkbox"]) {
+  margin-top: 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 0.875rem 0.9375rem;
+  font-size: 0.9375rem;
+  color: var(--ink);
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+.auth-panel .form input:not([type="checkbox"]):hover {
+  border-color: #b9c5e6;
+}
+.auth-panel .form input:not([type="checkbox"]):focus-visible {
+  outline: none;
+  border-color: var(--navy);
+  box-shadow: 0 0 0 3px rgba(21, 61, 196, 0.16);
+}
+.auth-panel .form .button {
+  margin-top: 0.25rem;
+  min-height: 48px;
+  border-radius: 6px;
+  font-size: 0.9375rem;
+}
+.auth-panel .form button.text-link {
+  border: 0;
+  background: transparent;
+  text-align: left;
+  padding: 0;
+  color: var(--navy);
+  font-size: 0.8125rem;
+}
+.auth-panel .form button.text-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.auth-aside {
+  margin-top: 1.75rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--line);
+}
+.auth-aside p {
+  margin: 0 0 0.75rem;
+  font-size: 0.875rem;
+  line-height: 1.65;
+  color: var(--muted);
+}
+.auth-aside a {
+  color: var(--navy);
+  font-weight: 600;
+}
+.auth-aside a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.auth-panel .form .invite-code {
+  font-size: 1.5rem;
+  font-weight: 650;
+  letter-spacing: 0.45em;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.auth-aside-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  white-space: nowrap;
+}
+.auth-fineprint {
+  font-size: 0.75rem !important;
+  line-height: 1.7 !important;
+}
+.auth-fineprint a {
+  font-weight: 500;
+}
+
+@media (max-width: 900px) {
+  .auth-screen {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 0;
+  }
+  .auth-canvas {
+    padding: 2.75rem 1.5rem 3rem;
+  }
+  .auth-blueprint {
+    right: -28%;
+    width: 22rem;
+    opacity: 0.13;
+  }
+  .auth-assurances {
+    display: none;
+  }
+  .auth-lead {
+    margin-bottom: 0;
+  }
+  .auth-panel {
+    padding: 2.5rem 1.5rem 3.5rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-gear-large,
+  .auth-gear-small {
+    animation: none;
+  }
+}
