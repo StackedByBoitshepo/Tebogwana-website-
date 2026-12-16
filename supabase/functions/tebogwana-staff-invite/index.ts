@@ -18,6 +18,12 @@ const replyTo = Deno.env.get("INVITE_REPLY_TO") ?? "tebogwanafet@gmail.com";
 const portalUrl = Deno.env.get("INVITE_PORTAL_URL") ?? "";
 const VALID_MINUTES = 15;
 const MIN_PASSWORD = 12;
+// Without these nothing can be sent, and the reply below is deliberately silent,
+// so say so once at boot rather than leaving an invisible failure.
+if (!resendKey || !pepper)
+  console.error(
+    "tebogwana-staff-invite: RESEND_API_KEY and INVITE_CODE_PEPPER must be set before any invitation can be sent.",
+  );
 const headers = {
   "Content-Type": "application/json",
   "Cache-Control": "private, no-store",
@@ -217,8 +223,14 @@ Deno.serve(async (request) => {
         p_minutes: VALID_MINUTES,
       });
       await sendCode(email, invitation.display_name, code);
-    } catch {
-      // A delivery or lookup failure must not become an enumeration signal.
+    } catch (error) {
+      // The reply stays identical so this cannot become an enumeration signal.
+      // The reason is logged without the address, so a configuration fault is
+      // visible in the function logs instead of silently doing nothing.
+      console.error(
+        "invitation request failed:",
+        error instanceof Error ? error.message : "unknown error",
+      );
     }
     return accepted;
   }
