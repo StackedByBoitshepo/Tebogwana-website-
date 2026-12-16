@@ -14,7 +14,9 @@ const pepper = Deno.env.get("INVITE_CODE_PEPPER")!;
 const from =
   Deno.env.get("INVITE_FROM") ??
   "Tebogwana School Portal <no-reply@omnitechworks.com>";
-const replyTo = Deno.env.get("INVITE_REPLY_TO") ?? "tebogwanafet@gmail.com";
+// No default: while this is private, replies must not land in the school's
+// public mailbox. Unset means the message carries no reply-to at all.
+const replyTo = Deno.env.get("INVITE_REPLY_TO") ?? "";
 const portalUrl = Deno.env.get("INVITE_PORTAL_URL") ?? "";
 const VALID_MINUTES = 15;
 const MIN_PASSWORD = 12;
@@ -97,7 +99,7 @@ async function sendCode(email: string, name: string, code: string) {
     body: JSON.stringify({
       from,
       to: [email],
-      reply_to: replyTo,
+      ...(replyTo ? { reply_to: replyTo } : {}),
       subject: `${spaced} is your Tebogwana staff portal code`,
       text: [
         `Hello ${name},`,
@@ -109,7 +111,7 @@ async function sendCode(email: string, name: string, code: string) {
         `The code lasts ${VALID_MINUTES} minutes and works once. Enter it on the portal, then choose your password.`,
         portalUrl ? `Portal: ${portalUrl}` : "",
         "",
-        "If you were not expecting this, ignore this email and tell the school office. Your address cannot be used without this code.",
+        "If you were not expecting this, ignore this email and reply to let us know. Your address cannot be used without this code.",
         "",
         "OmnitechWorks (Pty) Ltd, on behalf of Tebogwana Engineering School of Specialisation.",
       ]
@@ -140,7 +142,7 @@ ${
     : ""
 }
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td style="border-top:1px solid #e3e8de;padding-top:22px">
-<p style="margin:0 0 14px;font:400 13px/1.7 'Manrope',-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#6b7f72">If you were not expecting this, ignore this email and tell the school office. Your address cannot be used without this code.</p>
+<p style="margin:0 0 14px;font:400 13px/1.7 'Manrope',-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#6b7f72">If you were not expecting this, ignore this email and reply to let us know. Your address cannot be used without this code.</p>
 <p style="margin:0 0 34px;font:400 12px/1.7 'Manrope',-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#90a398">OmnitechWorks (Pty) Ltd, on behalf of Tebogwana Engineering School of Specialisation.</p>
 </td></tr></table>
 </td></tr></table>
