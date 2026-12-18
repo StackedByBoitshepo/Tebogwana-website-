@@ -1,5 +1,6 @@
 import {
   BookOpen,
+  MessagesSquare,
   CalendarDays,
   House,
   Megaphone,
@@ -34,6 +35,11 @@ function mod(key: string, label?: string): NavItem {
 }
 
 export const navGroups: NavGroup[] = [
+  {
+    title: "Staff",
+    icon: MessagesSquare,
+    items: [{ href: "/portal/staffroom", label: "Staffroom", educator: true }],
+  },
   {
     title: "Publish",
     icon: Megaphone,
@@ -111,6 +117,6 @@ export function visibleGroups(role: string) {
 // The four that earn a place on a phone's bottom bar.
 export const mobilePrimary = [
   { href: "/admin", label: "Home", icon: House },
+  { href: "/portal/staffroom", label: "Staffroom", icon: MessagesSquare },
   { href: "/admin/announcements", label: "Publish", icon: Megaphone },
-  { href: "/portal", label: "Library", icon: BookOpen },
 ];

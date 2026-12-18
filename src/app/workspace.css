@@ -360,3 +360,176 @@ body:has(.workspace) {
     padding: 1.125rem 0.875rem 1.5rem;
   }
 }
+
+/* Staffroom */
+.room {
+  max-width: 44rem;
+  margin-top: 1.5rem;
+}
+.room-compose,
+.room-post {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--white);
+  padding: 1rem 1.125rem 1.125rem;
+}
+.room-compose {
+  margin-bottom: 1.25rem;
+}
+.room-compose textarea,
+.room-reply-form textarea {
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 0.75rem 0.875rem;
+  font-size: 0.9375rem;
+  line-height: 1.6;
+  resize: vertical;
+  color: var(--ink);
+}
+.room-compose textarea:focus-visible,
+.room-reply-form textarea:focus-visible {
+  outline: none;
+  border-color: var(--navy);
+  box-shadow: 0 0 0 3px rgba(21, 61, 196, 0.15);
+}
+.room-compose-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+}
+.room-compose-actions span {
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+.room-post + .room-post {
+  margin-top: 0.875rem;
+}
+.room-post.pinned {
+  border-color: var(--navy);
+}
+.room-pinned-flag {
+  display: flex;
+  align-items: center;
+  gap: 0.3125rem;
+  margin: 0 0 0.625rem;
+  color: var(--navy);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.room-post header {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+}
+.room-meta {
+  flex: 1;
+  min-width: 0;
+}
+.room-meta strong {
+  display: block;
+  color: var(--ink);
+  font-size: 0.875rem;
+  font-weight: 650;
+}
+.room-meta small {
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+.room-tools {
+  display: flex;
+  gap: 0.25rem;
+}
+.room-tools button {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+.room-tools button:hover {
+  border-color: var(--line);
+  color: var(--navy);
+}
+.room-body {
+  margin: 0.75rem 0 0;
+  color: var(--ink);
+  font-size: 0.9375rem;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.room-reply {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.625rem;
+  margin-top: 1rem;
+  border-left: 2px solid var(--line);
+  padding-left: 0.875rem;
+}
+.ws-avatar.small {
+  width: 24px;
+  height: 24px;
+  font-size: 0.6875rem;
+}
+.room-meta-inline {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0;
+  font-size: 0.8125rem;
+}
+.room-meta-inline strong {
+  font-weight: 650;
+}
+.room-meta-inline small {
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+.room-remove-reply {
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 0.75rem;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+.room-reply-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3125rem;
+  margin-top: 0.875rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--white);
+  padding: 0.3125rem 0.75rem;
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.room-reply-open:hover {
+  border-color: var(--navy);
+  color: var(--navy);
+}
+.room-reply-form {
+  margin-top: 0.875rem;
+}
+.room-empty {
+  border: 1px dashed var(--line);
+  border-radius: 12px;
+  padding: 2rem 1.25rem;
+  text-align: center;
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
