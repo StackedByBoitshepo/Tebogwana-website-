@@ -9,14 +9,39 @@ type RequestRow = {
   requested_role?: string;
   grade?: number;
 };
+type InvitationRow = {
+  id: string;
+  email: string;
+  display_name: string;
+  role: string;
+  sent_at: string | null;
+  accepted_at: string | null;
+  code_expires_at: string | null;
+  attempts: number;
+};
+const roleLabels: Record<string, string> = {
+  super_admin: "Super administrator",
+  school_admin: "School administrator",
+  educator: "Educator",
+};
+function invitationState(row: InvitationRow) {
+  if (row.accepted_at) return "Accepted";
+  if (row.attempts >= 5) return "Locked after five wrong codes";
+  if (row.code_expires_at && new Date(row.code_expires_at) > new Date())
+    return "Code sent, awaiting use";
+  if (row.sent_at) return "Code expired, send another";
+  return "Invited, no code sent yet";
+}
 export function AccessManagement({
   requests,
   members,
   profiles,
+  invitations,
 }: {
   requests: RequestRow[];
   members: { user_id: string }[];
   profiles: { id: string; display_name: string }[];
+  invitations: InvitationRow[];
 }) {
   const [message, setMessage] = useState(""),
     [code, setCode] = useState(""),
@@ -37,8 +62,10 @@ export function AccessManagement({
       if (data.code) setCode(data.code);
       setMessage(data.message || "Saved.");
       router.refresh();
+      return true;
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Could not save.");
+      return false;
     } finally {
       setBusy(false);
     }
@@ -87,6 +114,96 @@ export function AccessManagement({
             <code>{code}</code>
           </div>
         )}
+      </section>
+      <section className="community-note">
+        <h2>Invite a staff member</h2>
+        <p>
+          Only an address on this list can be sent a code or use one. The
+          invitation emails a six-digit code that lasts fifteen minutes and
+          works once. Someone who already signs in to Braintiq with this address
+          keeps their existing password.
+        </p>
+        <form
+          className="form community-form"
+          onSubmit={(e) => {
+            e.preventDefault();
+            const f = new FormData(e.currentTarget);
+            const target = e.currentTarget;
+            void action({
+              action: "invite-staff",
+              email: f.get("email"),
+              name: f.get("name"),
+              role: f.get("staff_role"),
+            }).then((saved) => {
+              if (saved) target.reset();
+            });
+          }}
+        >
+          <label>
+            Email address
+            <input type="email" name="email" maxLength={254} required />
+          </label>
+          <label>
+            Full name
+            <input name="name" minLength={2} maxLength={120} required />
+          </label>
+          <label>
+            Role
+            <select name="staff_role" defaultValue="educator">
+              <option value="educator">Educator</option>
+              <option value="school_admin">School administrator</option>
+              <option value="super_admin">Super administrator</option>
+            </select>
+          </label>
+          <button className="button button-navy" disabled={busy}>
+            Add to the list and send a code
+          </button>
+        </form>
+        {invitations.map((row) => (
+          <article className="learning-record" key={row.id}>
+            <p>
+              {row.email} · {row.display_name} ·{" "}
+              {roleLabels[row.role] || row.role}
+            </p>
+            <p className="admin-hint">{invitationState(row)}</p>
+            {!row.accepted_at && (
+              <div className="portal-toolbar">
+                <button
+                  className="button button-outline"
+                  disabled={busy}
+                  onClick={() =>
+                    action({
+                      action: "invite-staff",
+                      email: row.email,
+                      name: row.display_name,
+                      role: row.role,
+                    })
+                  }
+                >
+                  Resend a code
+                </button>
+                <button
+                  className="text-link"
+                  disabled={busy}
+                  onClick={() => {
+                    if (
+                      window.confirm(
+                        `Withdraw the invitation for ${row.email}? Any unused code stops working.`,
+                      )
+                    )
+                      void action({
+                        action: "withdraw-invitation",
+                        id: row.id,
+                      });
+                  }}
+                >
+                  Withdraw
+                </button>
+              </div>
+            )}
+          </article>
+        ))}
+        {!invitations.length && <p>No staff have been invited yet.</p>}
       </section>
       <section className="community-note">
         <h2>Account requests</h2>

@@ -14,7 +14,7 @@ export default async function AccessManagementPage({
   const { db, role } = await portalAccess();
   if (role !== "super_admin")
     return <p role="alert">Super administrator access is required.</p>;
-  const [requests, members, profiles] = await Promise.all([
+  const [requests, members, profiles, invitations] = await Promise.all([
     db
       .from("registration_requests")
       .select("id,email,status,created_at,user_id,code_id")
@@ -27,6 +27,13 @@ export default async function AccessManagementPage({
       .select("id,display_name,active")
       .eq("active", true)
       .limit(300),
+    db
+      .from("staff_invitations")
+      .select(
+        "id,email,display_name,role,sent_at,accepted_at,code_expires_at,attempts,created_at",
+      )
+      .order("created_at", { ascending: false })
+      .limit(100),
   ]);
   const codeIds = (requests.data || []).map((r) => r.code_id);
   const codes = codeIds.length
@@ -43,7 +50,11 @@ export default async function AccessManagementPage({
         authorisation before approving an account. Codes are single use and
         expire after 14 days.
       </p>
-      {requests.error || members.error || profiles.error || codes.error ? (
+      {requests.error ||
+      members.error ||
+      profiles.error ||
+      codes.error ||
+      invitations.error ? (
         <p role="alert">
           Account management is unavailable. Check migrations and provider
           configuration.
@@ -57,6 +68,7 @@ export default async function AccessManagementPage({
             })}
             members={members.data || []}
             profiles={profiles.data || []}
+            invitations={invitations.data || []}
           />
           <nav className="portal-toolbar" aria-label="Account request pages">
             {page > 0 && (

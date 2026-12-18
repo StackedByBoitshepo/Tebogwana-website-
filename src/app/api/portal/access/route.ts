@@ -9,6 +9,7 @@ import {
   secretCode,
   hashCode,
 } from "@/lib/community-server";
+import { inviteConnected, inviteCall } from "@/lib/invite-service";
 const schema = z.discriminatedUnion("action", [
   z
     .object({
@@ -21,6 +22,15 @@ const schema = z.discriminatedUnion("action", [
   z
     .object({ action: z.enum(["appoint", "remove-member"]), user_id: z.uuid() })
     .strict(),
+  z
+    .object({
+      action: z.literal("invite-staff"),
+      email: z.string().trim().toLowerCase().email().max(254),
+      name: z.string().trim().min(2).max(120),
+      role: z.enum(["super_admin", "school_admin", "educator"]),
+    })
+    .strict(),
+  z.object({ action: z.literal("withdraw-invitation"), id: z.uuid() }).strict(),
 ]);
 export async function POST(request: Request) {
   try {
@@ -36,6 +46,35 @@ export async function POST(request: Request) {
         .insert({ code_hash: hashCode(code), role: v.role, grade: v.grade });
       if (error) throw error;
       return Response.json({ code }, { headers: privateHeaders });
+    }
+    if (v.action === "invite-staff") {
+      if (!inviteConnected())
+        throw new HttpError(503, "Staff invitations are not available yet.");
+      // Records the address on the allowlist; the function refuses any address
+      // that is not there, so the order matters.
+      const { error } = await db.rpc("invite_staff", {
+        p_email: v.email,
+        p_name: v.name,
+        p_role: v.role,
+      });
+      if (error) throw error;
+      const sent = await inviteCall("request", { email: v.email });
+      return Response.json(
+        {
+          message: sent.ok
+            ? `${v.email} is on the invitation list and a code is on its way.`
+            : `${v.email} is on the invitation list, but the code could not be sent. Check the function settings and use Resend a code.`,
+        },
+        { headers: privateHeaders },
+      );
+    }
+    if (v.action === "withdraw-invitation") {
+      const { error } = await db.rpc("revoke_staff_invitation", { p_id: v.id });
+      if (error) throw error;
+      return Response.json(
+        { message: "Invitation withdrawn." },
+        { headers: privateHeaders },
+      );
     }
     if (v.action === "appoint" || v.action === "remove-member") {
       if (v.action === "appoint") {
