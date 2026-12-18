@@ -11,6 +11,7 @@ export function InviteForm() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [existing, setExisting] = useState(false);
+  const [passwordSet, setPasswordSet] = useState(false);
 
   async function send(body: Record<string, unknown>) {
     const response = await fetch("/api/invite", {
@@ -62,6 +63,7 @@ export function InviteForm() {
         password,
       });
       setExisting(Boolean(result.existingAccount));
+      setPasswordSet(Boolean(result.passwordSet));
       setStage("done");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Please try again.");
@@ -75,7 +77,7 @@ export function InviteForm() {
       <div className="form">
         <h2>You are set up.</h2>
         <p className="form-status" role="status">
-          {existing
+          {existing && !passwordSet
             ? "School access has been added to your existing account. Sign in with the password you already use."
             : "Your account is ready. Sign in with the password you just chose."}
         </p>
@@ -122,8 +124,9 @@ export function InviteForm() {
             maxLength={128}
           />
           <small>
-            At least 12 characters. Already sign in to Braintiq with this
-            address? Leave both boxes empty and keep the password you have.
+            At least 12 characters. If you already sign in to Braintiq with a
+            password, leave both boxes empty and keep the one you have. If you
+            sign in with Google, choose a password here for the portal.
           </small>
         </label>
         <label>

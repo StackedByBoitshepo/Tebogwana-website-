@@ -153,7 +153,11 @@ ${
   if (!response.ok) throw new Error("Delivery failed");
 }
 
-async function findUser(email: string) {
+type Found = { id: string; hasPassword: boolean };
+
+// An account that only ever signed in with Google has no password, so telling
+// its owner to "keep your existing password" would lock them out for good.
+async function findUser(email: string): Promise<Found | null> {
   const response = await fetch(
     `${endpoint}/auth/v1/admin/users?per_page=1&email=${encodeURIComponent(email)}`,
     {
@@ -166,7 +170,27 @@ async function findUser(email: string) {
   const match = (body.users ?? []).find(
     (u: { email?: string }) => (u.email ?? "").toLowerCase() === email,
   );
-  return match?.id as string | undefined;
+  if (!match) return null;
+  const providers: string[] =
+    match.app_metadata?.providers ??
+    (match.app_metadata?.provider ? [match.app_metadata.provider] : []);
+  return { id: match.id, hasPassword: providers.includes("email") };
+}
+
+// Only ever called for an account that has no password yet. One that already
+// has one is never touched, so Braintiq sign-ins stay exactly as they were.
+async function setPassword(id: string, password: string) {
+  const response = await fetch(`${endpoint}/auth/v1/admin/users/${id}`, {
+    method: "PUT",
+    headers: {
+      apikey: service,
+      Authorization: `Bearer ${service}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ password }),
+    signal: AbortSignal.timeout(12000),
+  });
+  if (!response.ok) throw new Error("Password could not be set");
 }
 
 async function createUser(email: string, password: string, name: string) {
@@ -247,16 +271,23 @@ Deno.serve(async (request) => {
       );
     try {
       const hash = await digest(email, code);
-      let userId = await findUser(email);
-      const existing = Boolean(userId);
-      if (!existing) {
-        if (password.length < MIN_PASSWORD)
-          return new Response(
-            JSON.stringify({
-              error: `Choose a password of at least ${MIN_PASSWORD} characters.`,
-            }),
-            { status: 400, headers },
-          );
+      const found = await findUser(email);
+      const existing = Boolean(found);
+      // A password is needed when there is no account, and when the account
+      // exists but has only ever signed in through a provider such as Google.
+      const needsPassword = !found || !found.hasPassword;
+      let userId = found?.id;
+      let created = false;
+      if (needsPassword && password.length < MIN_PASSWORD)
+        return new Response(
+          JSON.stringify({
+            error: found
+              ? `This address signs in with Google. Choose a password of at least ${MIN_PASSWORD} characters to use for the school portal.`
+              : `Choose a password of at least ${MIN_PASSWORD} characters.`,
+          }),
+          { status: 400, headers },
+        );
+      if (!found) {
         const open = await rpc("staff_invitation_open", { p_email: email });
         const invitation = Array.isArray(open) ? open[0] : open;
         if (!invitation)
@@ -265,6 +296,7 @@ Deno.serve(async (request) => {
             { status: 400, headers },
           );
         userId = await createUser(email, password, invitation.display_name);
+        created = true;
       }
       try {
         const role = await rpc("redeem_staff_code", {
@@ -272,14 +304,22 @@ Deno.serve(async (request) => {
           p_hash: hash,
           p_user: userId,
         });
+        // The code is proven before any existing account is altered.
+        if (found && !found.hasPassword) await setPassword(found.id, password);
         return new Response(
-          JSON.stringify({ data: { role, existingAccount: existing } }),
+          JSON.stringify({
+            data: {
+              role,
+              existingAccount: existing,
+              passwordSet: needsPassword,
+            },
+          }),
           { status: 200, headers },
         );
       } catch (error) {
         // A new account was made for a code that then failed: take it back out
         // so a wrong guess cannot leave a half-made account behind.
-        if (!existing && userId)
+        if (created && userId)
           await fetch(`${endpoint}/auth/v1/admin/users/${userId}`, {
             method: "DELETE",
             headers: { apikey: service, Authorization: `Bearer ${service}` },
@@ -288,13 +328,15 @@ Deno.serve(async (request) => {
       }
     } catch (error) {
       const raw = error instanceof Error ? error.message : "";
-      const message = raw.includes("expired")
-        ? "That code has expired. Ask the school for a new one."
-        : raw.includes("Too many")
-          ? "Too many incorrect codes. Ask the school for a new invitation."
-          : raw.includes("already has a school role")
-            ? "That account already has school access. Sign in instead."
-            : "That code is not correct.";
+      const message = raw.includes("Password could not be set")
+        ? "School access was granted, but the password could not be set. Use Forgot your password on the sign-in page."
+        : raw.includes("expired")
+          ? "That code has expired. Ask the school for a new one."
+          : raw.includes("Too many")
+            ? "Too many incorrect codes. Ask the school for a new invitation."
+            : raw.includes("already has a school role")
+              ? "That account already has school access. Sign in instead."
+              : "That code is not correct.";
       return new Response(JSON.stringify({ error: message }), {
         status: 400,
         headers,
