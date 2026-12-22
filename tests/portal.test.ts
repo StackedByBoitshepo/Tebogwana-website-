@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { visibleGroups } from "../src/lib/portal-nav";
 import { homeFor } from "../src/lib/portal-home";
 import { greeting, placeName, valueName } from "../src/lib/portal-words";
+import { currentContact } from "../src/lib/school-contact";
 
 const links = (role: string, safety = false) =>
   visibleGroups(role, safety).flatMap((g) => g.items.map((i) => i.href));
@@ -30,4 +31,14 @@ test("database names are shown in plain words", () => {
   assert.equal(placeName("staff_invitations"), "Staff invitations");
   assert.equal(greeting(new Date("2026-12-22T21:30:00Z")), "Good evening");
   assert.equal(greeting(new Date("2026-12-22T22:30:00Z")), "Good morning");
+});
+test("contact details come from the letterhead unless the school saves others", () => {
+  const printed = currentContact({ telephone: " " });
+  assert.equal(printed.telephone, "(012) 882 0851");
+  assert.equal(printed.telephoneLink, "+27128820851");
+  assert.equal(printed.address, "1644 Zone 7, Ga-Rankuwa, 0208");
+  assert.equal(
+    currentContact({ telephone: "012 555 0100" }).telephoneLink,
+    "+27125550100",
+  );
 });

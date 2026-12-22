@@ -1,11 +1,12 @@
 import Link from "next/link";
 import Image from "next/image";
 import { school } from "@/lib/catalog";
-import { schoolContact } from "@/lib/school-contact";
+import { currentContact, schoolContact } from "@/lib/school-contact";
 import { settings } from "@/lib/content";
 
 export async function SiteFooter() {
   const contact = await settings("contact");
+  const details = currentContact(contact);
   return (
     <footer className="site-footer">
       <div className="container footer-grid">
@@ -19,15 +20,13 @@ export async function SiteFooter() {
           />
           <p>{school.name}</p>
           <address className="footer-contact">
-            {schoolContact.streetAddress}
+            {details.address}
             <br />
             {schoolContact.postalAddress}
             <br />
-            <a href={`tel:${schoolContact.telephoneLink}`}>
-              {schoolContact.telephone}
-            </a>
+            <a href={`tel:${details.telephoneLink}`}>{details.telephone}</a>
             <br />
-            <a href={`mailto:${schoolContact.email}`}>{schoolContact.email}</a>
+            <a href={`mailto:${details.email}`}>{details.email}</a>
           </address>
           <div className="school-social">
             {[

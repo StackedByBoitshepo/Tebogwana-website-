@@ -2,7 +2,7 @@
 import Script from "next/script";
 import { useRef, useState } from "react";
 import { ArrowUpRight } from "lucide-react";
-import { schoolContact } from "@/lib/school-contact";
+import type { CurrentContact } from "@/lib/school-contact";
 declare global {
   interface Window {
     turnstile?: {
@@ -14,7 +14,7 @@ declare global {
     };
   }
 }
-export function ContactForm() {
+export function ContactForm({ contact }: { contact: CurrentContact }) {
   const [token, setToken] = useState(""),
     [message, setMessage] = useState(""),
     [busy, setBusy] = useState(false),
@@ -82,16 +82,10 @@ export function ContactForm() {
           Phone or email the school office. Sending a message from this page is
           not available yet.
         </p>
-        <a
-          className="button button-navy"
-          href={`tel:${schoolContact.telephoneLink}`}
-        >
-          Call {schoolContact.telephone}
+        <a className="button button-navy" href={`tel:${contact.telephoneLink}`}>
+          Call {contact.telephone}
         </a>
-        <a
-          className="button button-outline"
-          href={`mailto:${schoolContact.email}`}
-        >
+        <a className="button button-outline" href={`mailto:${contact.email}`}>
           Email the school
         </a>
       </div>

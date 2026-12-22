@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
-import { schoolDirections } from "@/lib/directions";
-export function SchoolMap({ address, url }: { address: string; url: string }) {
+import { schoolDirections, schoolLocation } from "@/lib/directions";
+export function SchoolMap({ url }: { url: string }) {
   const [loaded, setLoaded] = useState(false);
   const directions = schoolDirections();
   return (
@@ -20,14 +20,14 @@ export function SchoolMap({ address, url }: { address: string; url: string }) {
       {loaded ? (
         <iframe
           title="Map showing Tebogwana Engineering School of Specialisation"
-          src={`https://maps.google.com/maps?q=${encodeURIComponent(address + ", South Africa")}&z=16&output=embed`}
+          src={`https://maps.google.com/maps?q=${schoolLocation.latitude},${schoolLocation.longitude}&z=16&output=embed`}
           loading="lazy"
           referrerPolicy="no-referrer"
           allowFullScreen
         />
       ) : (
         <div className="map-placeholder">
-          <p>Find us in Ga-Rankuwa, Unit 7.</p>
+          <p>Find us in Zone 7, Ga-Rankuwa.</p>
           <button
             className="button button-outline"
             type="button"

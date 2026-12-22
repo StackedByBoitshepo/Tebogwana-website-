@@ -10,8 +10,7 @@ The dedicated `/vision-and-mission` page presents the text in accessible HTML wi
 
 The user supplied [this Google Maps listing](https://maps.app.goo.gl/RBLEKMSv7TLkdngj6), then explicitly requested downloading and embedding its photographs. The rendered listing and expanded weekly hours confirm:
 
-- Address: 1644 Thema Street, Ga-Rankuwa Unit 7, Ga-Rankuwa, 0208.
-- Listed telephone: 012 700 3273.
+- Address and telephone: not used. On 22 December 2026 the owner confirmed the school letterhead as the only source: 1644 Zone 7, Ga-Rankuwa, 0208 and (012) 882 0851. The listing shows a different street name and number.
 - Listed hours: Monday–Friday 08:00–15:00; weekends closed. These are listing hours, rather than a separately confirmed office timetable.
 - Coordinates: -25.5760033, 28.0172319; Google Place ID `ChIJWdrpTXXOvx4RiFf86bOrcnc`.
 

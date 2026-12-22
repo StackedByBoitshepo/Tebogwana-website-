@@ -200,7 +200,7 @@ export function PublishedAdmissions() {
       </p>
       <p>
         GDE lists <a href="mailto:plmodise@gmail.com">plmodise@gmail.com</a> and{" "}
-        <a href="tel:+27128820851">012 882 0851</a> for Tebogwana’s
+        <a href="tel:+27128820851">(012) 882 0851</a> for Tebogwana’s
         specialisation admissions enquiries. Check the next assessment dates
         directly; the published 2026 assessment dates are past.
       </p>
@@ -311,7 +311,7 @@ export function SchoolResearch({
         <h2>Engineering with an automotive focus.</h2>
         <p>
           Tebogwana Engineering School of Specialisation is based in Ga-Rankuwa
-          Unit 7 and is listed in Gauteng’s Schools of Specialisation programme.
+          Zone 7 and is listed in Gauteng’s Schools of Specialisation programme.
           Its automotive focus gives the school a distinctive engineering
           identity.
         </p>
@@ -393,8 +393,7 @@ export function SchoolResearch({
         <p>
           The GDE admissions directory lists{" "}
           <a href="mailto:plmodise@gmail.com">plmodise@gmail.com</a> and{" "}
-          <a href="tel:+27128820851">012 882 0851</a> for Tebogwana. The map
-          listing above provides the general listed number and location.
+          <a href="tel:+27128820851">(012) 882 0851</a> for Tebogwana.
         </p>
         <SourceLinks sources={[researchSources.sos]} />
       </section>

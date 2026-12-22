@@ -11,7 +11,7 @@ import { SchoolMap } from "@/components/school-map";
 import { SchoolInformation } from "@/components/school-information";
 import { SchoolPurpose } from "@/components/school-purpose";
 import { SubjectStreams } from "@/components/subject-streams";
-import { schoolContact, schoolContactDetails } from "@/lib/school-contact";
+import { currentContact, schoolContactDetails } from "@/lib/school-contact";
 import {
   SchoolResearch,
   researchedPageSlugs,
@@ -55,6 +55,7 @@ export default async function SchoolPage({
       ? getPublic("documents")
       : Promise.resolve({ records: [] }),
   ]);
+  const details = currentContact(contact);
   const pageContent = content.records.find((r) => r.slug === slug);
   return (
     <main id="main-content">
@@ -210,53 +211,37 @@ export default async function SchoolPage({
                   The school office can help with admissions, records and
                   general questions.
                 </p>
-                {["address", "telephone", "email", "office_hours"].map((key) =>
-                  typeof contact[key] === "string" && contact[key] ? (
-                    <div className="contact-detail" key={key}>
-                      <span>
-                        {
-                          {
-                            address: "Visit us",
-                            telephone: "Call the school",
-                            email: "Email",
-                            office_hours: "Listed opening hours",
-                          }[key]
-                        }
-                      </span>
-                      <p>
-                        {key === "email" ? (
-                          <a href={`mailto:${contact[key]}`}>
-                            {String(contact[key])}
-                          </a>
-                        ) : key === "telephone" ? (
-                          <a
-                            href={`tel:${String(contact[key]).replace(/[^+0-9]/g, "")}`}
-                          >
-                            {String(contact[key])}
-                          </a>
-                        ) : (
-                          String(contact[key])
-                        )}
-                      </p>
+                <div className="contact-detail">
+                  <span>Visit us</span>
+                  <p>{details.address}</p>
+                </div>
+                <div className="contact-detail">
+                  <span>Call the school</span>
+                  <p>
+                    <a href={`tel:${details.telephoneLink}`}>
+                      {details.telephone}
+                    </a>
+                  </p>
+                </div>
+                <div className="contact-detail">
+                  <span>Email</span>
+                  <p>
+                    <a href={`mailto:${details.email}`}>{details.email}</a>
+                  </p>
+                </div>
+                {typeof contact.office_hours === "string" &&
+                  contact.office_hours && (
+                    <div className="contact-detail">
+                      <span>Opening hours</span>
+                      <p>{contact.office_hours}</p>
                     </div>
-                  ) : null,
-                )}
-                <h3>Official school details</h3>
+                  )}
+                <h3>For forms and letters</h3>
                 <dl className="school-details">
                   {schoolContactDetails.map((detail) => (
                     <div key={detail.label}>
                       <dt>{detail.label}</dt>
-                      <dd>
-                        {"tel" in detail && detail.tel ? (
-                          <a href={`tel:${schoolContact.telephoneLink}`}>
-                            {detail.value}
-                          </a>
-                        ) : "mail" in detail && detail.mail ? (
-                          <a href={`mailto:${detail.value}`}>{detail.value}</a>
-                        ) : (
-                          detail.value
-                        )}
-                      </dd>
+                      <dd>{detail.value}</dd>
                     </div>
                   ))}
                 </dl>
@@ -266,22 +251,15 @@ export default async function SchoolPage({
                 {typeof contact.map_url === "string" &&
                   contact.map_url.startsWith("https://") && (
                     <>
-                      <SchoolMap
-                        address={
-                          typeof contact.address === "string"
-                            ? contact.address
-                            : "Tebogwana Engineering School of Specialisation, Ga-Rankuwa"
-                        }
-                        url={contact.map_url}
-                      />
+                      <SchoolMap url={contact.map_url} />
                       <p className="caption">
-                        Location, telephone and opening hours are listed on
-                        Google Maps. Call ahead during school holidays.
+                        Opening hours are as listed on Google Maps. Call ahead
+                        during school holidays.
                       </p>
                     </>
                   )}
               </div>
-              <ContactForm />
+              <ContactForm contact={details} />
             </div>
           )}
           {collection &&

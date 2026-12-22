@@ -59,8 +59,8 @@ const results = await Promise.allSettled([
     const { response, body } = await get("/contact");
     assert.equal(response.status, 200);
     for (const value of [
-      "1644 Thema Street",
-      "012 700 3273",
+      "1644 Zone 7",
+      "(012) 882 0851",
       "08:00",
       "RBLEKMSv7TLkdngj6",
       "Load Google map",
