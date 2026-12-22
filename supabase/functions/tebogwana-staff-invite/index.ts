@@ -113,39 +113,64 @@ async function sendCode(email: string, name: string, code: string) {
         "",
         "If you were not expecting this, ignore this email and reply to let us know. Your address cannot be used without this code.",
         "",
-        "OmnitechWorks (Pty) Ltd, on behalf of Tebogwana Engineering School of Specialisation.",
+        "---",
+        "OmnitechWorks (Pty) Ltd, Pretoria, South Africa",
+        "Sent on behalf of Tebogwana Engineering School of Specialisation.",
+        "hello@omnitechworks.com",
+        "Terms of Service: https://omnitechworks.com/terms-of-service.html",
+        "Privacy Policy: https://omnitechworks.com/privacy-policy.html",
+        "All policies: https://omnitechworks.com/legal",
       ]
         .filter(Boolean)
         .join("\n"),
-      html: `<!doctype html><html><body style="margin:0;padding:0;background:#f4f6f0">
+      html: `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="color-scheme" content="light"></head>
+<body style="margin:0;padding:0;background:#f4f6f0;-webkit-font-smoothing:antialiased">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0">Your one-time sign-in code for the Tebogwana staff portal. It lasts ${VALID_MINUTES} minutes.</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f4f6f0;padding:32px 16px">
 <tr><td align="center">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;background:#ffffff;border:1px solid #e3e8de;border-radius:18px">
-<tr><td style="padding:34px 38px 0">
-<p style="margin:0 0 30px;font:700 19px/1 'Manrope',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#183e3f;letter-spacing:-0.4px">Omnitech<span style="font-weight:500;color:#5a7a6b">Works.</span></p>
+
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px">
+<tr><td style="padding:0 4px 18px">
+<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
+<td><img src="https://omnitechworks.com/favicon.png" width="34" height="34" alt="OmnitechWorks" style="display:block;border:0;border-radius:8px"></td>
+<td style="padding-left:10px;font:700 18px/1 'Manrope',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#183e3f;letter-spacing:-0.3px">Omnitech<span style="font-weight:500;color:#5a7a6b">Works.</span></td>
+</tr></table>
+</td></tr>
+
+<tr><td style="background:#ffffff;border:1px solid #e3e8de;border-radius:18px;padding:32px 38px 30px">
 <p style="margin:0 0 14px;font:600 11px/1.5 'Manrope',-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#6b7f72;letter-spacing:1.6px;text-transform:uppercase">Tebogwana Engineering School &middot; Staff portal</p>
 <h1 style="margin:0 0 16px;font:700 29px/1.2 'Manrope',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#182c2d;letter-spacing:-0.7px">Your sign-in code</h1>
 <p style="margin:0 0 26px;font:400 15px/1.65 'Manrope',-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#4a5f56">Hello ${name}, you have been invited to the staff portal of Tebogwana Engineering School of Specialisation. Use the code below to set up your account.</p>
-</td></tr>
-<tr><td style="padding:0 38px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#e7eee2;border-radius:14px">
 <tr><td align="center" style="padding:26px 20px">
 <p style="margin:0 0 10px;font:600 11px/1 'Manrope',-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#5a7a6b;letter-spacing:1.6px;text-transform:uppercase">Sign-in code</p>
 <p style="margin:0;font:700 36px/1 'Manrope',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#183e3f;letter-spacing:9px">${spaced}</p>
 </td></tr></table>
-</td></tr>
-<tr><td style="padding:24px 38px 0">
-<p style="margin:0 0 ${portalUrl ? "26px" : "30px"};font:400 15px/1.65 'Manrope',-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#4a5f56">It lasts ${VALID_MINUTES} minutes and works once. Enter it on the portal, then choose your password.</p>
+<p style="margin:24px 0 ${portalUrl ? "26px" : "24px"};font:400 15px/1.65 'Manrope',-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#4a5f56">It lasts ${VALID_MINUTES} minutes and works once. Enter it on the portal, then choose your password.</p>
 ${
   portalUrl
-    ? `<p style="margin:0 0 30px"><a href="${portalUrl}" style="display:inline-block;background:#183e3f;color:#ffffff;text-decoration:none;border-radius:999px;padding:13px 26px;font:600 15px/1 'Manrope',-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif">Open the staff portal</a></p>`
+    ? `<p style="margin:0 0 26px"><a href="${portalUrl}" style="display:inline-block;background:#183e3f;color:#ffffff;text-decoration:none;border-radius:999px;padding:13px 26px;font:600 15px/1 'Manrope',-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif">Open the staff portal</a></p>`
     : ""
 }
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td style="border-top:1px solid #e3e8de;padding-top:22px">
-<p style="margin:0 0 14px;font:400 13px/1.7 'Manrope',-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#6b7f72">If you were not expecting this, ignore this email and reply to let us know. Your address cannot be used without this code.</p>
-<p style="margin:0 0 34px;font:400 12px/1.7 'Manrope',-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#90a398">OmnitechWorks (Pty) Ltd, on behalf of Tebogwana Engineering School of Specialisation.</p>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td style="border-top:1px solid #e3e8de;padding-top:20px">
+<p style="margin:0;font:400 13px/1.7 'Manrope',-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#6b7f72">If you were not expecting this, ignore this email and reply to let us know. Your address cannot be used without this code, and we will never ask you for it.</p>
 </td></tr></table>
-</td></tr></table>
+</td></tr>
+
+<tr><td style="padding:22px 24px 8px" align="center">
+<p style="margin:0 0 8px;font:400 12px/1.7 'Manrope',-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#7d8f84">Sent by <strong style="color:#5a7a6b;font-weight:600">OmnitechWorks (Pty) Ltd</strong>, Pretoria, South Africa,<br>on behalf of Tebogwana Engineering School of Specialisation.</p>
+<p style="margin:0 0 10px;font:400 12px/1.7 'Manrope',-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#7d8f84"><a href="mailto:hello@omnitechworks.com" style="color:#5a7a6b;text-decoration:none">hello@omnitechworks.com</a></p>
+<p style="margin:0;font:400 12px/1.7 'Manrope',-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#7d8f84">
+<a href="https://omnitechworks.com/terms-of-service.html" style="color:#5a7a6b;text-decoration:underline">Terms of Service</a>
+&nbsp;&middot;&nbsp;
+<a href="https://omnitechworks.com/privacy-policy.html" style="color:#5a7a6b;text-decoration:underline">Privacy Policy</a>
+&nbsp;&middot;&nbsp;
+<a href="https://omnitechworks.com/legal" style="color:#5a7a6b;text-decoration:underline">All policies</a>
+</p>
+<p style="margin:12px 0 0;font:400 11px/1.6 'Manrope',-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#9aa89f">&copy; 2026 OmnitechWorks (Pty) Ltd. This is a one-time account message, not marketing.</p>
+</td></tr>
+
+</table>
 </td></tr></table></body></html>`,
     }),
     signal: AbortSignal.timeout(12000),
