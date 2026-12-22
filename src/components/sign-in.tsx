@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { GoogleButton, googleEnabled } from "@/components/google-button";
+import { GoogleButton } from "@/components/google-button";
+import { googleEnabled } from "@/lib/google";
 
 const RESEND_SECONDS = 60;
 

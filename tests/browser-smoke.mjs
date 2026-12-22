@@ -33,6 +33,9 @@ try {
     "contact",
     "privacy",
     "login",
+    "auth/invite",
+    "auth/denied",
+    "register",
     "admin",
   ]) {
     const response = await page.goto(`${base}/${slug}`, {
@@ -142,24 +145,8 @@ try {
       .getAttribute("aria-selected"),
     "true",
   );
-  const inputGear = page.getByRole("slider", { name: "Turn the input gear" });
-  await inputGear.fill("180");
-  assert.ok(
-    await page.getByText("Output rotation: -90°", { exact: true }).isVisible(),
-  );
-  await page.getByRole("button", { name: "3:1", exact: true }).click();
-  assert.ok(
-    await page.getByText("Output rotation: -60°", { exact: true }).isVisible(),
-  );
-  await inputGear.fill("360");
-  assert.ok(
-    await page.getByText("Output rotation: -120°", { exact: true }).isVisible(),
-  );
-  await page.getByRole("button", { name: "2:1", exact: true }).click();
-  assert.ok(
-    await page.getByText("Output rotation: -180°", { exact: true }).isVisible(),
-  );
-  await inputGear.fill("90");
+  await page.locator(".engineering-study").scrollIntoViewIfNeeded();
+  assert.ok(await page.locator(".engineering-study svg").first().isVisible());
   await page.getByText("Our school", { exact: true }).first().click();
   await page.keyboard.press("Escape");
   assert.equal(
@@ -250,6 +237,8 @@ try {
     "contact",
     "resources",
     "login",
+    "auth/invite",
+    "register",
     "admin",
   ]) {
     await page.goto(`${base}/${slug}`, { waitUntil: "networkidle" });

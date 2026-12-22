@@ -1,4 +1,5 @@
-import { GoogleButton, googleEnabled } from "@/components/google-button";
+import { GoogleButton } from "@/components/google-button";
+import { googleEnabled } from "@/lib/google";
 
 export function SharedAccountForm({ enabled }: { enabled: boolean }) {
   return (

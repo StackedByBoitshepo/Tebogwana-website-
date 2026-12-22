@@ -37,8 +37,7 @@ export function AuthFrame({
           />
           <p className="auth-eyebrow">{eyebrow}</p>
           <h1>
-            {heading[0]}{" "}
-            <br />
+            {heading[0]} <br />
             <i>{heading[1]}</i>
           </h1>
           <p className="auth-lead">{lead}</p>
