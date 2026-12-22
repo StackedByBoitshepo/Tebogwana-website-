@@ -72,9 +72,16 @@ export async function pageAccess() {
 }
 export function sameOrigin(request: Request) {
   const origin = request.headers.get("origin");
-  const expected = new URL(process.env.NEXT_PUBLIC_SITE_URL || request.url)
-    .origin;
-  if (origin !== expected)
+  // A page on another site cannot set this header, so what guards against a
+  // forged request is that the origin matches the host the request arrived
+  // at. Pinning to one configured address instead would turn every address
+  // the site is reachable on, each preview deployment included, into a
+  // refusal. The configured address is accepted as well, for a proxy that
+  // rewrites the host on the way through.
+  const allowed = new Set([new URL(request.url).origin]);
+  const configured = process.env.NEXT_PUBLIC_SITE_URL;
+  if (configured) allowed.add(new URL(configured).origin);
+  if (!origin || !allowed.has(origin))
     throw new HttpError(403, "Request origin is not permitted.");
 }
 export function apiError(error: unknown) {
