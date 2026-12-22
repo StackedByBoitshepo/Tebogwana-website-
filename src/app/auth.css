@@ -302,3 +302,45 @@
     animation: none;
   }
 }
+
+/* Google sign-in, for staff whose account was made with Google and so has no
+   password to type. */
+.auth-divider {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 0.25rem 0;
+  color: #7b8e82;
+  font-size: 0.8rem;
+}
+.auth-divider::before,
+.auth-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: #e3e8de;
+}
+.button-google {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  width: 100%;
+  background: #fff;
+  color: #1f2a37;
+  border: 1px solid #d7dee2;
+  font-weight: 600;
+}
+.button-google svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+.button-google:hover:not(:disabled) {
+  background: #f7f9fa;
+  border-color: #c3ced4;
+}
+.button-google:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
