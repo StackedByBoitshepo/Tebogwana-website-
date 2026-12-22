@@ -12,6 +12,7 @@ export function InviteForm() {
   const [error, setError] = useState("");
   const [existing, setExisting] = useState(false);
   const [passwordSet, setPasswordSet] = useState(false);
+  const [code, setCode] = useState("");
 
   async function send(body: Record<string, unknown>) {
     const response = await fetch("/api/invite", {
@@ -35,6 +36,7 @@ export function InviteForm() {
     try {
       await send({ action: "request", email: mail });
       setAddress(mail);
+      setCode("");
       setStage("code");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Please try again.");
@@ -59,7 +61,7 @@ export function InviteForm() {
       const result = await send({
         action: "redeem",
         email: address,
-        code: String(data.get("code") || "").replace(/\D/g, ""),
+        code,
         password,
       });
       setExisting(Boolean(result.existingAccount));
@@ -95,6 +97,29 @@ export function InviteForm() {
     return (
       <form className="form" onSubmit={redeem}>
         <h2>Enter your code</h2>
+        {/* The browser looks for somewhere to put the account name, and
+            without this it picks the first text box it sees, which is the
+            code. Giving it a real username field keeps the code box clear. */}
+        <input
+          type="email"
+          name="username"
+          autoComplete="username"
+          value={address}
+          readOnly
+          tabIndex={-1}
+          aria-hidden="true"
+          style={{
+            position: "absolute",
+            width: 1,
+            height: 1,
+            padding: 0,
+            margin: -1,
+            border: 0,
+            overflow: "hidden",
+            clipPath: "inset(50%)",
+            whiteSpace: "nowrap",
+          }}
+        />
         <p className="admin-hint">
           If <strong>{address}</strong> is on the school&apos;s invitation list,
           a six-digit code is on its way from OmnitechWorks. It lasts fifteen
@@ -105,15 +130,16 @@ export function InviteForm() {
           <input
             className="invite-code"
             name="code"
+            type="text"
             inputMode="numeric"
             autoComplete="one-time-code"
             // The code is shown spaced in the email, so a paste arrives as
-            // "899 255". Keep only the digits rather than truncating it.
-            onInput={(event) => {
-              const field = event.currentTarget;
-              const digits = field.value.replace(/\D/g, "").slice(0, 6);
-              if (field.value !== digits) field.value = digits;
-            }}
+            // "899 255". Holding the value here keeps the digits and drops
+            // anything else, including whatever the browser tries to fill in.
+            value={code}
+            onChange={(event) =>
+              setCode(event.target.value.replace(/\D/g, "").slice(0, 6))
+            }
             autoFocus
             required
           />
