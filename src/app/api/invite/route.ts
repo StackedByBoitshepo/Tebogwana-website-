@@ -11,10 +11,13 @@ const schema = z.discriminatedUnion("action", [
   z.object({
     action: z.literal("redeem"),
     email,
+    // The email groups the digits as "123 456" so they can be read aloud, so a
+    // pasted code arrives with a space. Strip to digits before checking the
+    // shape, or a correct code is turned away as a wrong one.
     code: z
       .string()
-      .trim()
-      .regex(/^\d{6}$/),
+      .transform((value) => value.replace(/\D/g, ""))
+      .pipe(z.string().regex(/^\d{6}$/)),
     // Only used when the address has no account yet; the function ignores it
     // for anyone who already signs in to Braintiq.
     password: z.string().max(128).optional().default(""),

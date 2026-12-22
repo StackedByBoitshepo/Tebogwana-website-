@@ -110,20 +110,20 @@ async function sendCode(email: string, name: string, code: string) {
         "",
         "You have been invited to the staff portal of Tebogwana Engineering School of Specialisation.",
         "",
-        `Your sign-in code is ${spaced}`,
+        `Your sign-in code is ${code}`,
         "",
-        `The code lasts ${VALID_MINUTES} minutes and works once. Enter it on the portal, then choose your password.`,
+        `It expires in ${VALID_MINUTES} minutes and works once. Enter it on the portal, then choose your password.`,
         portalUrl ? `Portal: ${portalUrl}` : "",
         "",
-        "If you were not expecting this, ignore this email and reply to let us know. Your address cannot be used without this code.",
+        "Not expecting this? Ignore the email and reply to let us know. We will never ask you for this code.",
         "",
         "---",
         "OmnitechWorks (Pty) Ltd, Pretoria, South Africa",
         "Sent on behalf of Tebogwana Engineering School of Specialisation.",
         "hello@omnitechworks.com",
-        "Terms of Service: https://omnitechworks.com/terms-of-service.html",
-        "Privacy Policy: https://omnitechworks.com/privacy-policy.html",
-        "All policies: https://omnitechworks.com/legal",
+        "Terms: https://omnitechworks.com/terms-of-service.html",
+        "Privacy: https://omnitechworks.com/privacy-policy.html",
+        "Policies: https://omnitechworks.com/legal",
       ]
         .filter(Boolean)
         .join("\n"),
@@ -150,8 +150,9 @@ async function sendCode(email: string, name: string, code: string) {
 
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:28px 0 0"><tr>
 <td align="center" style="background:#eef3e9;border:1px solid #dde6d4;border-radius:12px;padding:26px 16px 20px">
-<div style="font:700 34px/1.1 ${font};color:#183e3f;letter-spacing:7px;text-indent:7px;white-space:nowrap">${spaced}</div>
+<div style="font:700 34px/1.1 ${font};color:#183e3f;letter-spacing:7px;text-indent:7px;white-space:nowrap">${code.slice(0, 3)}<span style="padding-left:14px">${code.slice(3)}</span></div>
 <div style="margin-top:14px;font:500 12px/1.5 ${font};color:#7b8e82">Expires in ${VALID_MINUTES} minutes &middot; works once</div>
+<div style="margin-top:6px;font:400 11px/1.5 ${font};color:#9aa89f">Select the code to copy it</div>
 </td></tr></table>
 
 ${
@@ -297,7 +298,10 @@ Deno.serve(async (request) => {
   }
 
   if (body.action === "redeem") {
-    const code = typeof body.code === "string" ? body.code.trim() : "";
+    // The email groups the digits for legibility, so a pasted code may carry
+    // spaces. Keep the digits rather than rejecting it as wrong.
+    const code =
+      typeof body.code === "string" ? body.code.replace(/\D/g, "") : "";
     const password = typeof body.password === "string" ? body.password : "";
     if (!email || !/^\d{6}$/.test(code))
       return new Response(

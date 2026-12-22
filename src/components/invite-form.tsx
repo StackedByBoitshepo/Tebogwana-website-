@@ -59,7 +59,7 @@ export function InviteForm() {
       const result = await send({
         action: "redeem",
         email: address,
-        code: String(data.get("code") || "").trim(),
+        code: String(data.get("code") || "").replace(/\D/g, ""),
         password,
       });
       setExisting(Boolean(result.existingAccount));
@@ -107,9 +107,13 @@ export function InviteForm() {
             name="code"
             inputMode="numeric"
             autoComplete="one-time-code"
-            pattern="[0-9]{6}"
-            minLength={6}
-            maxLength={6}
+            // The code is shown spaced in the email, so a paste arrives as
+            // "899 255". Keep only the digits rather than truncating it.
+            onInput={(event) => {
+              const field = event.currentTarget;
+              const digits = field.value.replace(/\D/g, "").slice(0, 6);
+              if (field.value !== digits) field.value = digits;
+            }}
             autoFocus
             required
           />
