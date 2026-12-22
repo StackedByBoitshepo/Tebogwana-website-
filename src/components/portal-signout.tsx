@@ -2,13 +2,17 @@
 import { useState } from "react";
 import { browserClient } from "@/lib/supabase/browser";
 import { useRouter } from "next/navigation";
-export function PortalSignout() {
+export function PortalSignout({
+  className = "text-link",
+}: {
+  className?: string;
+}) {
   const [error, setError] = useState("");
   const router = useRouter();
   return (
     <>
       <button
-        className="text-link"
+        className={className}
         onClick={async () => {
           const { error } = await browserClient().auth.signOut({
             scope: "local",

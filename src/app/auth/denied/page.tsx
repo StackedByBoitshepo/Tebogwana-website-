@@ -1,26 +1,43 @@
 import Link from "next/link";
+import { AuthFrame } from "@/components/auth-frame";
+import { PortalSignout } from "@/components/portal-signout";
+import { configured, serverClient } from "@/lib/supabase/server";
+
 export const metadata = {
   title: "School access required",
   robots: { index: false, follow: false },
 };
-export default function Denied() {
+
+export default async function Denied() {
+  const email = configured()
+    ? (await (await serverClient()).auth.getUser()).data.user?.email
+    : null;
   return (
-    <main id="main-content" className="container">
-      <div className="setup-panel">
-        <h1>Access is not enabled.</h1>
-        <p>
-          Your account does not have the required active school role. Contact
-          your school administrator to verify your access.
+    <AuthFrame
+      eyebrow="Tebogwana · School portal"
+      heading={["This account", "has no access."]}
+      lead="Signing in worked, but the school has not opened this area to you."
+    >
+      <div className="form">
+        <h2>Not on the list yet</h2>
+        <p className="admin-hint">
+          {email ? (
+            <>
+              You are signed in as <strong>{email}</strong>. If the school
+              invited a different address, sign out and use that one.
+            </>
+          ) : (
+            "If the school invited you, sign in with the exact address they used."
+          )}
         </p>
-        <p>
-          <Link href="/register">
-            Request learner or parent access with a school-issued code
+        <PortalSignout className="button button-navy" />
+        <p className="admin-hint">
+          Learner or parent?{" "}
+          <Link className="auth-aside-link" href="/register">
+            Use your school code
           </Link>
         </p>
-        <Link className="text-link" href="/login">
-          Return to sign-in
-        </Link>
       </div>
-    </main>
+    </AuthFrame>
   );
 }

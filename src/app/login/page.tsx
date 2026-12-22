@@ -1,15 +1,13 @@
-import Image from "next/image";
 import Link from "next/link";
-import {
-  ArrowRight,
-  KeyRound,
-  ShieldCheck,
-  UserRoundCheck,
-} from "lucide-react";
-import { configured } from "@/lib/supabase/server";
+import { redirect } from "next/navigation";
+import { ArrowRight, Mail, ShieldCheck, UserRoundCheck } from "lucide-react";
+import { configured, serverClient } from "@/lib/supabase/server";
 import { SetupPanel } from "@/components/setup-panel";
 import { AuthForm } from "@/components/auth-form";
-import { AuthBlueprint } from "@/components/auth-blueprint";
+import { AuthFrame } from "@/components/auth-frame";
+import { SignIn } from "@/components/sign-in";
+import { homeFor } from "@/lib/portal-home";
+import { sharedAuth } from "@/lib/supabase/school";
 import { schoolPurpose } from "@/lib/school-purpose";
 
 export const metadata = {
@@ -17,16 +15,16 @@ export const metadata = {
   robots: { index: false, follow: false },
 };
 
-const assurances = [
+const points = [
+  {
+    icon: Mail,
+    title: "No password to remember",
+    body: "We email you a six-digit code each time you sign in.",
+  },
   {
     icon: UserRoundCheck,
     title: "Invitation only",
     body: "Accounts are issued by the school office. There is no public sign-up.",
-  },
-  {
-    icon: KeyRound,
-    title: "Two-factor for administrators",
-    body: "Anyone who can publish or read reports verifies with an authenticator.",
   },
   {
     icon: ShieldCheck,
@@ -35,60 +33,55 @@ const assurances = [
   },
 ];
 
-export default function Login() {
+const problems: Record<string, string> = {
+  "sign-in-failed": "Google sign-in did not finish. Please try again.",
+  "invalid-link": "That link has expired or was already used. Sign in below.",
+};
+
+export default async function Login({
+  searchParams,
+}: {
+  searchParams: Promise<{ error?: string }>;
+}) {
   if (!configured()) return <SetupPanel />;
+  // Someone already signed in, with a school role, has no business here.
+  const db = await serverClient();
+  const { data } = await db.auth.getUser();
+  if (data.user) {
+    const { data: role } = await db.rpc("my_role");
+    if (role) redirect(homeFor(role));
+  }
+  const { error } = await searchParams;
+  const notice = error && Object.hasOwn(problems, error) ? problems[error] : "";
   return (
-    <main id="main-content" className="auth-screen">
-      <section className="auth-canvas">
-        <AuthBlueprint />
-        <div className="auth-canvas-inner">
-          <Image
-            className="auth-crest"
-            src="/school-crest.svg?v=4"
-            alt=""
-            width={1380}
-            height={1465}
-            priority
-          />
-          <p className="auth-eyebrow">Tebogwana · School portal</p>
-          <h1>
-            Embracing
-            <br />
-            <i>our tomorrow.</i>
-          </h1>
-          <p className="auth-lead">{schoolPurpose.tagline}</p>
-          <ul className="auth-assurances" role="list">
-            {assurances.map(({ icon: Icon, title, body }) => (
-              <li key={title}>
-                <Icon size={17} aria-hidden="true" />
-                <div>
-                  <strong>{title}</strong>
-                  <span>{body}</span>
-                </div>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </section>
-      <section className="auth-panel">
-        <div className="auth-panel-inner">
-          <AuthForm />
-          <div className="auth-aside">
-            <p>
-              Invited by the school?{" "}
-              <Link className="auth-aside-link" href="/auth/invite">
-                Accept your invitation
-                <ArrowRight size={13} aria-hidden="true" />
-              </Link>
-            </p>
-            <p className="auth-fineprint">
-              Account details are used for school access only and sit behind
-              role-based permissions.{" "}
-              <Link href="/privacy">How your data is protected</Link>
-            </p>
-          </div>
-        </div>
-      </section>
-    </main>
+    <AuthFrame
+      eyebrow="Tebogwana · School portal"
+      heading={["Embracing", "our tomorrow."]}
+      lead={schoolPurpose.tagline}
+      points={points}
+    >
+      {sharedAuth() ? (
+        <SignIn
+          title="Sign in"
+          intro="Enter your email and we will send you a code to sign in with."
+          notice={notice}
+        />
+      ) : (
+        <AuthForm notice={notice} />
+      )}
+      <div className="auth-aside">
+        <p>
+          Learner or parent with a school code?{" "}
+          <Link className="auth-aside-link" href="/register">
+            Request access
+            <ArrowRight size={13} aria-hidden="true" />
+          </Link>
+        </p>
+        <p className="auth-fineprint">
+          Your details are used for school access only.{" "}
+          <Link href="/privacy">How your data is protected</Link>
+        </p>
+      </div>
+    </AuthFrame>
   );
 }

@@ -1,3 +1,4 @@
+import { homeFor } from "@/lib/portal-home";
 import { serverClient } from "@/lib/supabase/server";
 import { NextResponse } from "next/server";
 
@@ -8,11 +9,6 @@ import { NextResponse } from "next/server";
 export async function GET(request: Request) {
   const url = new URL(request.url);
   const code = url.searchParams.get("code");
-  const next = url.searchParams.get("next") || "/portal";
-  // Only a path on this site. Without this check a crafted link could carry a
-  // freshly signed-in member of staff straight to someone else's host.
-  const target =
-    next.startsWith("/") && !next.startsWith("//") ? next : "/portal";
   const failed = NextResponse.redirect(
     new URL("/login?error=sign-in-failed", url.origin),
   );
@@ -21,10 +17,13 @@ export async function GET(request: Request) {
     const db = await serverClient();
     const { error } = await db.auth.exchangeCodeForSession(code);
     if (error) return failed;
+    // Signing in with Google proves who someone is, never what they may see.
+    // Someone the school does not know goes to the page that asks for a school
+    // code; everyone else is still checked by the guard on every page.
+    const { data: role, error: unknown } = await db.rpc("my_role");
+    if (unknown) return failed;
+    return NextResponse.redirect(new URL(homeFor(role), url.origin));
   } catch {
     return failed;
   }
-  // Whether this account has school access is decided by the portal guard, not
-  // here: signing in with Google proves who you are, never what you may see.
-  return NextResponse.redirect(new URL(target, url.origin));
 }

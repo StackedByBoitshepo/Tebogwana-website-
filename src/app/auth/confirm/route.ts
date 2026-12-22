@@ -5,14 +5,7 @@ export async function GET(request: Request) {
   const url = new URL(request.url);
   const hash = url.searchParams.get("token_hash"),
     type = url.searchParams.get("type");
-  // magiclink is how accepting an invitation ends: the token is exchanged
-  // here, on the server, so signing in needs neither a captcha token nor a
-  // return address on the auth project's allow-list.
-  if (
-    hash &&
-    type &&
-    ["invite", "recovery", "email", "magiclink"].includes(type)
-  ) {
+  if (hash && type && ["invite", "recovery", "email"].includes(type)) {
     const db = await serverClient();
     const { error } = await db.auth.verifyOtp({
       token_hash: hash,
@@ -20,12 +13,7 @@ export async function GET(request: Request) {
     });
     if (!error)
       return NextResponse.redirect(
-        new URL(
-          type === "email" || type === "magiclink"
-            ? "/portal"
-            : "/auth/recovery",
-          url.origin,
-        ),
+        new URL(type === "email" ? "/portal" : "/auth/recovery", url.origin),
       );
   }
   return NextResponse.redirect(
