@@ -9,6 +9,7 @@ export function MaterialUpload() {
     e.preventDefault();
     const form = e.currentTarget;
     setBusy(true);
+    setMessage("");
     try {
       const response = await fetch("/api/portal/materials", {
         method: "POST",
@@ -16,7 +17,7 @@ export function MaterialUpload() {
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error);
-      setMessage("Material saved to the private library.");
+      setMessage("Shared. Learners and parents in that grade can see it now.");
       form.reset();
       router.refresh();
     } catch (error) {
@@ -28,8 +29,8 @@ export function MaterialUpload() {
     }
   }
   return (
-    <section className="community-note">
-      <h2>Upload teaching material</h2>
+    <section className="community-note" id="upload">
+      <h2>Share learning material</h2>
       <p>
         PDF only, up to 3 MB. Materials are available to approved accounts for
         the selected grade. Upload only school-authorised documents without
@@ -79,7 +80,7 @@ export function MaterialUpload() {
           <input name="file" type="file" accept="application/pdf" required />
         </label>
         <button className="button button-navy" disabled={busy}>
-          {busy ? "Uploading…" : "Publish to learning library"}
+          {busy ? "Uploading…" : "Share with the grade"}
         </button>
         {message && <p role="status">{message}</p>}
       </form>

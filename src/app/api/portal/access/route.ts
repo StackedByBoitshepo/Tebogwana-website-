@@ -52,18 +52,34 @@ export async function POST(request: Request) {
         throw new HttpError(503, "Staff invitations are not available yet.");
       // Records the address on the allowlist; the function refuses any address
       // that is not there, so the order matters.
+      const lastSent = async () =>
+        (
+          await db
+            .from("staff_invitations")
+            .select("sent_at")
+            .eq("email", v.email)
+            .maybeSingle()
+        ).data?.sent_at ?? null;
+      const before = await lastSent();
       const { error } = await db.rpc("invite_staff", {
         p_email: v.email,
         p_name: v.name,
         p_role: v.role,
       });
-      if (error) throw error;
-      const sent = await inviteCall("request", { email: v.email });
+      if (error)
+        throw error.message?.includes("already accepted")
+          ? new HttpError(409, `${v.email} has already joined.`)
+          : error;
+      const reply = await inviteCall("request", { email: v.email, wait: true });
+      // The time is recorded only when the email provider accepts the message,
+      // so a changed time is the proof that it went.
+      const sent = reply.ok && (await lastSent()) !== before;
       return Response.json(
         {
-          message: sent.ok
-            ? `${v.email} is on the invitation list and a code is on its way.`
-            : `${v.email} is on the invitation list, but the code could not be sent. Check the function settings and use Resend a code.`,
+          message: sent
+            ? `Invitation sent to ${v.email}.`
+            : `${v.email} is on the list, but no new code was sent. If you sent one in the last minute, wait and try again. Each person can get ten codes a day.`,
+          warning: !sent,
         },
         { headers: privateHeaders },
       );
@@ -72,7 +88,7 @@ export async function POST(request: Request) {
       const { error } = await db.rpc("revoke_staff_invitation", { p_id: v.id });
       if (error) throw error;
       return Response.json(
-        { message: "Invitation withdrawn." },
+        { message: "Invitation cancelled." },
         { headers: privateHeaders },
       );
     }

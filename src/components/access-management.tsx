@@ -2,6 +2,8 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { sharedAuth } from "@/lib/supabase/school";
+import { roleNames } from "@/lib/portal-home";
+
 type RequestRow = {
   id: string;
   email: string;
@@ -17,21 +19,15 @@ type InvitationRow = {
   sent_at: string | null;
   accepted_at: string | null;
   code_expires_at: string | null;
-  attempts: number;
-};
-const roleLabels: Record<string, string> = {
-  super_admin: "Super administrator",
-  school_admin: "School administrator",
-  educator: "Educator",
 };
 function invitationState(row: InvitationRow) {
-  if (row.accepted_at) return "Accepted";
-  if (row.attempts >= 5) return "Locked after five wrong codes";
+  if (row.accepted_at) return { text: "Joined", good: true };
   if (row.code_expires_at && new Date(row.code_expires_at) > new Date())
-    return "Code sent, awaiting use";
-  if (row.sent_at) return "Code expired, send another";
-  return "Invited, no code sent yet";
+    return { text: "Code sent, not used yet", good: false };
+  if (row.sent_at) return { text: "Invited, code ran out", good: false };
+  return { text: "Invited, no code sent yet", good: false };
 }
+
 export function AccessManagement({
   requests,
   members,
@@ -43,58 +39,276 @@ export function AccessManagement({
   profiles: { id: string; display_name: string }[];
   invitations: InvitationRow[];
 }) {
-  const [message, setMessage] = useState(""),
+  const [toast, setToast] = useState<{ text: string; bad: boolean } | null>(
+      null,
+    ),
     [code, setCode] = useState(""),
+    [copied, setCopied] = useState(false),
     [busy, setBusy] = useState(false);
   const router = useRouter();
-  async function action(payload: Record<string, unknown>) {
+
+  async function action(payload: Record<string, unknown>, done = "Saved.") {
     setBusy(true);
-    setMessage("");
-    setCode("");
+    setToast(null);
     try {
       const response = await fetch("/api/portal/access", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error);
-      if (data.code) setCode(data.code);
-      setMessage(data.message || "Saved.");
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok)
+        throw new Error(data.error || "That did not save. Please try again.");
+      if (data.code) {
+        setCode(data.code);
+        setCopied(false);
+      }
+      setToast({ text: data.message || done, bad: data.warning === true });
       router.refresh();
       return true;
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Could not save.");
+      setToast({
+        text: error instanceof Error ? error.message : "That did not save.",
+        bad: true,
+      });
       return false;
     } finally {
       setBusy(false);
     }
   }
+  const pending = requests.filter((r) => r.status === "Pending");
+  const reviewed = requests.filter((r) => r.status !== "Pending");
+
   return (
-    <>
-      <section className="community-note">
-        <h2>Issue an access code</h2>
+    <div className="access">
+      {/* Fixed on screen: the buttons are spread down a long page, and the
+          answer used to appear at the bottom where nobody saw it. */}
+      <div className="ws-toast-area" aria-live="polite">
+        {toast && (
+          <div className={`ws-toast${toast.bad ? " bad" : ""}`}>
+            <span>{toast.text}</span>
+            <button type="button" onClick={() => setToast(null)}>
+              Close
+            </button>
+          </div>
+        )}
+      </div>
+
+      <section className="home-card">
+        <h2>Invite a teacher or staff member</h2>
+        <p className="admin-hint">
+          We email them a six-digit code. They enter it on the sign-in page and
+          they are in. Only people on this list can join.
+        </p>
         <form
-          className="form community-form"
-          onSubmit={(e) => {
-            e.preventDefault();
-            const f = new FormData(e.currentTarget);
+          className="form access-form"
+          onSubmit={(event) => {
+            event.preventDefault();
+            const form = event.currentTarget;
+            const values = new FormData(form);
             void action({
-              action: "code",
-              role: f.get("role"),
-              grade: Number(f.get("grade")),
+              action: "invite-staff",
+              email: values.get("email"),
+              name: values.get("name"),
+              role: values.get("staff_role"),
+            }).then((saved) => {
+              if (saved) form.reset();
             });
           }}
         >
           <label>
-            Account role
+            Full name
+            <input name="name" minLength={2} maxLength={120} required />
+          </label>
+          <label>
+            Email address
+            <input type="email" name="email" maxLength={254} required />
+          </label>
+          <label>
+            What can they do?
+            <select name="staff_role" defaultValue="educator">
+              <option value="educator">
+                Educator: post, share material, write drafts
+              </option>
+              <option value="school_admin">
+                School administrator: publish to the website
+              </option>
+              <option value="super_admin">
+                Super administrator: everything, including access
+              </option>
+            </select>
+          </label>
+          <button className="button button-navy" disabled={busy}>
+            {busy ? "Sending…" : "Send invitation"}
+          </button>
+        </form>
+        {invitations.length > 0 ? (
+          <ul className="access-list">
+            {invitations.map((row) => {
+              const state = invitationState(row);
+              return (
+                <li key={row.id}>
+                  <div>
+                    <strong>{row.display_name}</strong>
+                    <span>{row.email}</span>
+                    <span>{roleNames[row.role] || row.role}</span>
+                  </div>
+                  <span
+                    className={`badge${state.good ? " published" : ""}`}
+                    suppressHydrationWarning
+                  >
+                    {state.text}
+                  </span>
+                  {!row.accepted_at && (
+                    <div className="access-buttons">
+                      <button
+                        type="button"
+                        className="button button-outline"
+                        disabled={busy}
+                        onClick={() =>
+                          action({
+                            action: "invite-staff",
+                            email: row.email,
+                            name: row.display_name,
+                            role: row.role,
+                          })
+                        }
+                      >
+                        Send a new code
+                      </button>
+                      <button
+                        type="button"
+                        className="button button-outline"
+                        disabled={busy}
+                        onClick={() => {
+                          if (
+                            window.confirm(
+                              `Cancel the invitation for ${row.email}? Any code they have stops working.`,
+                            )
+                          )
+                            void action({
+                              action: "withdraw-invitation",
+                              id: row.id,
+                            });
+                        }}
+                      >
+                        Cancel invitation
+                      </button>
+                    </div>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        ) : (
+          <p className="admin-hint">Nobody has been invited yet.</p>
+        )}
+      </section>
+
+      <section className="home-card">
+        <h2>Learners and parents waiting for approval</h2>
+        {pending.length > 0 ? (
+          <ul className="access-list">
+            {pending.map((r) => (
+              <li key={r.id}>
+                <div>
+                  <strong>{r.email}</strong>
+                  {r.requested_role && (
+                    <span>
+                      {roleNames[r.requested_role] || r.requested_role}, Grade{" "}
+                      {r.grade}
+                    </span>
+                  )}
+                </div>
+                <div className="access-buttons">
+                  <button
+                    type="button"
+                    className="button button-navy"
+                    disabled={busy}
+                    onClick={() => {
+                      if (
+                        window.confirm(
+                          `Have you checked that ${r.email} belongs to this school and grade, with guardian permission where it is needed?`,
+                        )
+                      )
+                        void action(
+                          { action: "approve", id: r.id },
+                          `${r.email} now has access.`,
+                        );
+                    }}
+                  >
+                    {sharedAuth() ? "Approve" : "Approve and invite"}
+                  </button>
+                  <button
+                    type="button"
+                    className="button button-outline"
+                    disabled={busy}
+                    onClick={() => {
+                      if (
+                        window.confirm(`Decline the request from ${r.email}?`)
+                      )
+                        void action(
+                          { action: "decline", id: r.id },
+                          "Request declined.",
+                        );
+                    }}
+                  >
+                    Decline
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="admin-hint">Nobody is waiting.</p>
+        )}
+        {reviewed.length > 0 && (
+          <details className="access-more">
+            <summary>Already answered ({reviewed.length} on this page)</summary>
+            <ul className="access-list">
+              {reviewed.map((r) => (
+                <li key={r.id}>
+                  <div>
+                    <strong>{r.email}</strong>
+                  </div>
+                  <span className="badge">{r.status}</span>
+                </li>
+              ))}
+            </ul>
+          </details>
+        )}
+      </section>
+
+      <section className="home-card">
+        <h2>Give a learner or parent a code</h2>
+        <p className="admin-hint">
+          Each code works once, for one grade, and lasts 14 days. You still
+          approve the person after they use it.
+        </p>
+        <form
+          className="form access-form"
+          onSubmit={(event) => {
+            event.preventDefault();
+            const values = new FormData(event.currentTarget);
+            void action(
+              {
+                action: "code",
+                role: values.get("role"),
+                grade: Number(values.get("grade")),
+              },
+              "Code ready. Copy it now, it is shown only once.",
+            );
+          }}
+        >
+          <label>
+            Who is it for?
             <select name="role">
               <option value="learner">Learner</option>
               <option value="parent">Parent</option>
             </select>
           </label>
           <label>
-            Approved grade
+            Grade
             <select name="grade">
               {[8, 9, 10, 11, 12].map((g) => (
                 <option key={g}>{g}</option>
@@ -102,200 +316,111 @@ export function AccessManagement({
             </select>
           </label>
           <button className="button button-navy" disabled={busy}>
-            Generate single-use code
+            Make a code
           </button>
         </form>
         {code && (
-          <div className="reference-receipt">
-            <p>
-              Share this privately with the intended family. This code is shown
-              only once.
-            </p>
+          <div className="access-code">
             <code>{code}</code>
+            <button
+              type="button"
+              className="button button-outline"
+              onClick={async () => {
+                try {
+                  await navigator.clipboard.writeText(code);
+                  setCopied(true);
+                } catch {
+                  setToast({
+                    text: "Copying is blocked here. Select the code instead.",
+                    bad: true,
+                  });
+                }
+              }}
+            >
+              {copied ? "Copied" : "Copy"}
+            </button>
+            <p className="admin-hint">
+              Shown only once. Share it privately with the family.
+            </p>
           </div>
         )}
       </section>
-      <section className="community-note">
-        <h2>Invite a staff member</h2>
-        <p>
-          Only an address on this list can be sent a code or use one. The
-          invitation emails a six-digit code that lasts fifteen minutes and
-          works once. Someone who already signs in to Braintiq with this address
-          keeps their existing password.
+
+      <section className="home-card">
+        <h2>Safety team</h2>
+        <p className="admin-hint">
+          These people can read Speak Up reports. Choose only the principal, the
+          counsellor or agreed committee members, and remove them when their
+          duties change.
         </p>
+        {members.length > 0 && (
+          <ul className="access-list">
+            {members.map((member) => {
+              const name =
+                profiles.find((p) => p.id === member.user_id)?.display_name ||
+                "Account no longer active";
+              return (
+                <li key={member.user_id}>
+                  <div>
+                    <strong>{name}</strong>
+                  </div>
+                  <div className="access-buttons">
+                    <button
+                      type="button"
+                      className="button button-outline"
+                      disabled={busy}
+                      onClick={() => {
+                        if (
+                          window.confirm(
+                            `Stop ${name} from reading safety reports?`,
+                          )
+                        )
+                          void action(
+                            {
+                              action: "remove-member",
+                              user_id: member.user_id,
+                            },
+                            `${name} was removed from the safety team.`,
+                          );
+                      }}
+                    >
+                      Remove
+                    </button>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
         <form
-          className="form community-form"
-          onSubmit={(e) => {
-            e.preventDefault();
-            const f = new FormData(e.currentTarget);
-            const target = e.currentTarget;
-            void action({
-              action: "invite-staff",
-              email: f.get("email"),
-              name: f.get("name"),
-              role: f.get("staff_role"),
-            }).then((saved) => {
-              if (saved) target.reset();
-            });
+          className="form access-form"
+          onSubmit={(event) => {
+            event.preventDefault();
+            const values = new FormData(event.currentTarget);
+            void action(
+              { action: "appoint", user_id: values.get("user_id") },
+              "Added to the safety team.",
+            );
           }}
         >
           <label>
-            Email address
-            <input type="email" name="email" maxLength={254} required />
-          </label>
-          <label>
-            Full name
-            <input name="name" minLength={2} maxLength={120} required />
-          </label>
-          <label>
-            Role
-            <select name="staff_role" defaultValue="educator">
-              <option value="educator">Educator</option>
-              <option value="school_admin">School administrator</option>
-              <option value="super_admin">Super administrator</option>
+            Staff member
+            <select name="user_id" required defaultValue="">
+              <option value="">Choose someone</option>
+              {profiles
+                .filter((p) => !members.some((m) => m.user_id === p.id))
+                .map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.display_name || "Unnamed account"}
+                  </option>
+                ))}
             </select>
           </label>
           <button className="button button-navy" disabled={busy}>
-            Add to the list and send a code
+            Add to safety team
           </button>
         </form>
-        {invitations.map((row) => (
-          <article className="learning-record" key={row.id}>
-            <p>
-              {row.email} · {row.display_name} ·{" "}
-              {roleLabels[row.role] || row.role}
-            </p>
-            <p className="admin-hint">{invitationState(row)}</p>
-            {!row.accepted_at && (
-              <div className="portal-toolbar">
-                <button
-                  className="button button-outline"
-                  disabled={busy}
-                  onClick={() =>
-                    action({
-                      action: "invite-staff",
-                      email: row.email,
-                      name: row.display_name,
-                      role: row.role,
-                    })
-                  }
-                >
-                  Resend a code
-                </button>
-                <button
-                  className="text-link"
-                  disabled={busy}
-                  onClick={() => {
-                    if (
-                      window.confirm(
-                        `Withdraw the invitation for ${row.email}? Any unused code stops working.`,
-                      )
-                    )
-                      void action({
-                        action: "withdraw-invitation",
-                        id: row.id,
-                      });
-                  }}
-                >
-                  Withdraw
-                </button>
-              </div>
-            )}
-          </article>
-        ))}
-        {!invitations.length && <p>No staff have been invited yet.</p>}
       </section>
-      <section className="community-note">
-        <h2>Account requests</h2>
-        {requests.map((r) => (
-          <article className="learning-record" key={r.id}>
-            <p>
-              {r.email} · {r.status}
-              {r.requested_role && (
-                <>
-                  {" "}
-                  · {r.requested_role} · Grade {r.grade}
-                </>
-              )}
-            </p>
-            {r.status === "Pending" && (
-              <div className="portal-toolbar">
-                <button
-                  className="button button-navy"
-                  disabled={busy}
-                  onClick={() => {
-                    if (
-                      window.confirm(
-                        sharedAuth()
-                          ? "Eligibility, grade and required guardian authorisation verified? Grant school access to this verified account?"
-                          : "Eligibility, grade and any required guardian authorisation verified? Approve and send invitation?",
-                      )
-                    )
-                      void action({ action: "approve", id: r.id });
-                  }}
-                >
-                  {sharedAuth() ? "Approve school access" : "Approve & invite"}
-                </button>
-                <button
-                  className="button button-outline"
-                  disabled={busy}
-                  onClick={() => action({ action: "decline", id: r.id })}
-                >
-                  Decline
-                </button>
-              </div>
-            )}
-          </article>
-        ))}
-        {!requests.length && <p>No account requests received.</p>}
-      </section>
-      <section className="community-note">
-        <h2>Designated safety team</h2>
-        <p>
-          Appoint only the principal, counsellor or agreed safety committee
-          members. Membership grants access to sensitive reports after MFA.
-          Remove membership when responsibilities change.
-        </p>
-        <form
-          className="form community-form"
-          onSubmit={(e) => {
-            e.preventDefault();
-            const f = new FormData(e.currentTarget);
-            void action({ action: "appoint", user_id: f.get("user_id") });
-          }}
-        >
-          <label>
-            Active staff account
-            <select name="user_id" required>
-              <option value="">Choose an account</option>
-              {profiles.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.display_name || p.id}
-                </option>
-              ))}
-            </select>
-          </label>
-          <button className="button button-navy" disabled={busy}>
-            Appoint safety member
-          </button>
-        </form>
-        {members.map((member) => (
-          <p key={member.user_id}>
-            {profiles.find((p) => p.id === member.user_id)?.display_name ||
-              member.user_id}{" "}
-            <button
-              className="text-link"
-              disabled={busy}
-              onClick={() =>
-                action({ action: "remove-member", user_id: member.user_id })
-              }
-            >
-              Remove access
-            </button>
-          </p>
-        ))}
-      </section>
-      {message && <p role="status">{message}</p>}
-    </>
+    </div>
   );
 }

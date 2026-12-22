@@ -15,7 +15,7 @@ export default async function Safety({
   const { data, error } = await db.rpc("safety_inbox", { p_page: page });
   return (
     <>
-      <h1>Speak Up safety inbox.</h1>
+      <h1>Safety inbox</h1>
       <p>
         Restricted to designated safety members with multi-factor
         authentication. Handle reports privately and follow the school&apos;s

@@ -37,8 +37,8 @@ export default async function Library({
   const { data, error } = await query;
   return (
     <>
-      <h1>Learning library.</h1>
-      <p>
+      <h1>Learning library</h1>
+      <p className="admin-hint">
         Notes, past papers, assignments, homework and timetables. Approved
         learners and parents can read materials for their assigned grade.
       </p>
@@ -69,12 +69,11 @@ export default async function Library({
             ))}
           </select>
         </label>
-        <button className="button button-navy">Filter materials</button>
+        <button className="button button-navy">Show</button>
       </form>
       {error ? (
         <p role="alert">
-          The library could not be loaded. Ask the school to check its database
-          setup.
+          The library did not load. Refresh the page to try again.
         </p>
       ) : data?.length ? (
         <div className="learning-list">
@@ -91,7 +90,7 @@ export default async function Library({
           ))}
         </div>
       ) : (
-        <p role="status">No published materials match these filters yet.</p>
+        <p role="status">Nothing here yet for that grade, subject and term.</p>
       )}
       {!error && (
         <nav className="portal-toolbar" aria-label="Library pages">

@@ -28,7 +28,7 @@ body:has(.workspace) {
   position: sticky;
   top: 0;
   align-self: start;
-  max-height: 100vh;
+  height: 100vh;
   overflow-y: auto;
 }
 .ws-brand {
@@ -220,7 +220,7 @@ body:has(.workspace) {
   border: 1px solid var(--line);
   border-radius: 12px;
   background: var(--white);
-  overflow: hidden auto;
+  overflow-x: auto;
 }
 .workspace .data-table {
   font-size: 0.8125rem;
@@ -310,7 +310,7 @@ body:has(.workspace) {
     font-size: 0.9375rem;
   }
   .ws-sheet .ws-group-title {
-    font-size: 0.6875rem;
+    font-size: 0.8125rem;
     margin-bottom: 0.375rem;
   }
   .ws-sheet-signout {
@@ -550,4 +550,491 @@ body:has(.workspace) {
   margin-top: 2.75rem;
   padding-top: 1.75rem;
   border-top: 1px solid var(--line);
+}
+
+/* Readable at a glance. The public site's small print is too small for a tool
+   people use all day, so sizes inside the workspace start higher. */
+.workspace h1 {
+  margin: 0;
+  color: var(--navy);
+  font-family: inherit;
+  font-size: clamp(1.5rem, 3vw, 1.875rem);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+}
+.workspace .admin-hint {
+  margin: 0.5rem 0 0;
+  font-size: 0.9375rem;
+}
+.workspace .admin-hint a,
+.home-card-top a,
+.workspace .community-note a {
+  color: var(--navy);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.ws-main > * {
+  max-width: 68rem;
+}
+.ws-main > .home-card,
+.ws-main > .home-actions,
+.access {
+  max-width: 56rem;
+}
+.ws-link {
+  min-height: 38px;
+  font-size: 0.875rem;
+}
+.ws-account-text small,
+.ws-brand small {
+  font-size: 0.75rem;
+  text-transform: none;
+}
+.ws-signout {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.4375rem 0.5625rem;
+  font-size: 0.75rem;
+  line-height: 1;
+}
+summary.ws-group-title {
+  min-height: 32px;
+  border-radius: 7px;
+  font-size: 0.75rem;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  list-style: none;
+  cursor: pointer;
+}
+summary.ws-group-title::-webkit-details-marker {
+  display: none;
+}
+summary.ws-group-title:hover {
+  color: var(--navy);
+}
+summary.ws-group-title svg:last-child {
+  margin-left: auto;
+  transition: transform 0.15s ease;
+}
+.ws-group:not([open]) > summary svg:last-child {
+  transform: rotate(-90deg);
+}
+
+/* Home */
+.home-actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr));
+  gap: 0.75rem;
+  margin: 1.25rem 0 1.5rem;
+}
+.home-action {
+  display: grid;
+  align-content: start;
+  gap: 0.25rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--white);
+  padding: 1.125rem;
+  transition: border-color 0.14s ease;
+}
+.home-action:hover {
+  border-color: var(--navy);
+}
+.home-action svg {
+  margin-bottom: 0.5rem;
+  color: var(--navy);
+}
+.home-action strong {
+  color: var(--ink);
+  font-size: 0.9375rem;
+  line-height: 1.35;
+}
+.home-action span {
+  color: var(--muted);
+  font-size: 0.8125rem;
+  line-height: 1.45;
+}
+.home-card {
+  margin-top: 1rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--white);
+  padding: 1.25rem clamp(1rem, 2.5vw, 1.5rem);
+}
+.home-card h2 {
+  margin: 0;
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 1.0625rem;
+  font-weight: 650;
+}
+.home-card-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+}
+.home-card-top a {
+  font-size: 0.875rem;
+}
+.home-list,
+.home-posts,
+.home-changes,
+.access-list {
+  margin: 0.75rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.home-list a,
+.home-changes li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 44px;
+  border-top: 1px solid var(--line);
+  padding: 0.625rem 0;
+  font-size: 0.9375rem;
+}
+.home-list strong {
+  color: var(--navy);
+}
+.home-list a:hover {
+  color: var(--navy);
+}
+.home-changes {
+  color: var(--ink);
+}
+.home-changes small,
+.home-posts small,
+.home-foot {
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+.home-foot {
+  margin: 0.875rem 0 0;
+}
+.home-posts li {
+  border-top: 1px solid var(--line);
+  padding: 0.75rem 0;
+  font-size: 0.9375rem;
+}
+.home-posts p {
+  margin: 0;
+}
+.home-posts .home-post-body {
+  display: -webkit-box;
+  overflow: hidden;
+  margin-top: 0.25rem;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+/* Invite and approve */
+.access-form {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  align-items: end;
+  gap: 1rem;
+  margin-top: 1.125rem;
+}
+.access-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.625rem 1rem;
+  border-top: 1px solid var(--line);
+  padding: 0.875rem 0;
+}
+.access-list li > div:first-child {
+  flex: 1 1 14rem;
+  min-width: 0;
+}
+.access-list strong,
+.access-list li > div:first-child span {
+  display: block;
+  font-size: 0.9375rem;
+  overflow-wrap: anywhere;
+}
+.access-list li > div:first-child span {
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+.access-form + .access-list {
+  margin-top: 1.5rem;
+}
+.access-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.access-buttons .button {
+  min-height: 40px;
+  padding: 0.5rem 0.875rem;
+  font-size: 0.8125rem;
+}
+.access-more {
+  margin-top: 0.875rem;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+.access-more summary {
+  cursor: pointer;
+}
+.access-code {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.625rem;
+  margin-top: 1.125rem;
+}
+.access-code code {
+  border-radius: 8px;
+  background: var(--surface);
+  padding: 0.75rem 0.875rem;
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+.access-code p.admin-hint {
+  flex-basis: 100%;
+}
+
+/* Messages that must be seen wherever the page is scrolled to */
+.ws-toast-area {
+  position: fixed;
+  right: 1.25rem;
+  bottom: 1.25rem;
+  left: 1.25rem;
+  z-index: 60;
+  display: grid;
+  justify-items: center;
+  pointer-events: none;
+}
+.ws-toast {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  max-width: 34rem;
+  border-radius: 10px;
+  background: #17452f;
+  padding: 0.875rem 1.125rem;
+  color: #fff;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  box-shadow: 0 8px 28px rgba(18, 35, 72, 0.25);
+  pointer-events: auto;
+}
+.ws-toast.bad {
+  background: #8c2a1b;
+}
+.ws-toast button {
+  border: 0;
+  background: none;
+  color: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+/* Forms, lists and records */
+.workspace .form label,
+.workspace .portal-toolbar label {
+  font-size: 0.875rem;
+}
+.workspace .form input:not([type="checkbox"]),
+.workspace .form textarea,
+.workspace .form select,
+.workspace .portal-toolbar input,
+.workspace .portal-toolbar select,
+.workspace .collection-toolbar select,
+.workspace .search-input input,
+.room-compose textarea,
+.room-reply-form textarea {
+  border-radius: 8px;
+  /* Below 16px, an iPhone zooms the page in when a box is tapped. */
+  font-size: 1rem;
+}
+.workspace .search-input {
+  border-radius: 8px;
+}
+.workspace .form small,
+.workspace .form .check-label {
+  font-size: 0.8125rem;
+}
+.workspace .form-error,
+.workspace .form-status,
+.workspace .role-note {
+  border-radius: 8px;
+  font-size: 0.875rem;
+}
+.workspace .admin-module-top {
+  flex-wrap: wrap;
+  gap: 0.75rem 1.25rem;
+  margin-bottom: 1.25rem;
+}
+.workspace .collection-toolbar {
+  margin: 1.25rem 0;
+}
+.workspace .admin-editor {
+  /* Clears the phone's top bar when the form is brought into view. */
+  scroll-margin-top: 72px;
+}
+.workspace .data-table {
+  font-size: 0.875rem;
+}
+.workspace .data-table th {
+  font-size: 0.75rem;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.workspace .data-table .data-empty {
+  max-width: none;
+  padding: 2rem 1rem;
+  color: var(--muted);
+  text-align: center;
+}
+.workspace .badge {
+  border-radius: 999px;
+  padding: 0.25rem 0.625rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+.workspace .badge.draft {
+  background: #fdf1d3;
+  color: #6f4f0d;
+}
+.workspace .table-actions button,
+.workspace .table-actions a {
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--white);
+  padding: 0.4375rem 0.6875rem;
+  color: var(--ink);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1.2;
+  text-decoration: none;
+  cursor: pointer;
+}
+.workspace .table-actions button:hover,
+.workspace .table-actions a:hover {
+  border-color: var(--navy);
+  color: var(--navy);
+}
+.workspace .learning-record,
+.workspace .safety-record,
+.workspace .upload-panel {
+  border-radius: 12px;
+  background: var(--white);
+  border: 1px solid var(--line);
+}
+.workspace .learning-record h2 {
+  font-family: inherit;
+  font-size: 1.125rem;
+  font-weight: 650;
+}
+.workspace .learning-record p {
+  margin: 0.25rem 0;
+  font-size: 0.875rem;
+  line-height: 1.6;
+}
+.room-post header .ws-avatar + .room-meta small,
+.room-compose-actions span {
+  font-size: 0.8125rem;
+}
+.room-tools button {
+  width: 38px;
+  height: 38px;
+}
+.room-reply-open {
+  min-height: 38px;
+  font-size: 0.8125rem;
+}
+
+@media (max-width: 900px) {
+  .ws-tabbar a,
+  .ws-tabbar button {
+    min-height: 54px;
+    justify-content: center;
+    font-size: 0.6875rem;
+  }
+  .ws-menu-button {
+    width: 44px;
+    height: 44px;
+  }
+  .ws-sheet .ws-link {
+    min-height: 46px;
+  }
+  .ws-sheet summary.ws-group-title {
+    min-height: 44px;
+  }
+  .ws-toast-area {
+    bottom: 76px;
+  }
+  .admin-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* A table does not fit a phone, and its buttons were cut off at the edge.
+   Each row becomes a card instead. */
+@media (max-width: 700px) {
+  .home-actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .home-action {
+    padding: 0.9375rem;
+  }
+  .workspace .data-table-wrap {
+    border: 0;
+    background: none;
+    overflow: visible;
+  }
+  .workspace .data-table,
+  .workspace .data-table tbody,
+  .workspace .data-table tr,
+  .workspace .data-table td {
+    display: block;
+    max-width: none;
+  }
+  .workspace .data-table thead {
+    display: none;
+  }
+  .workspace .data-table tr {
+    margin-bottom: 0.75rem;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--white);
+    padding: 0.875rem 1rem;
+  }
+  .workspace .data-table td {
+    border: 0;
+    padding: 0.25rem 0;
+  }
+  .workspace .data-table td:first-child {
+    font-size: 1rem;
+    font-weight: 600;
+  }
+  .workspace .data-table td[data-label]:not(:first-child)::before {
+    content: attr(data-label) ": ";
+    color: var(--muted);
+  }
+  .workspace .table-actions {
+    flex-wrap: wrap;
+    margin-top: 0.5rem;
+  }
+  .workspace .table-actions button,
+  .workspace .table-actions a {
+    padding: 0.6875rem 0.875rem;
+  }
+}
+.workspace .admin-module-top .button {
+  white-space: nowrap;
 }

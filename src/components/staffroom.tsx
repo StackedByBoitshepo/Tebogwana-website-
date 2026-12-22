@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Pin, PinOff, Reply, Trash2 } from "lucide-react";
 
@@ -30,7 +30,8 @@ function when(value: string) {
   if (minutes < 1) return "just now";
   if (minutes < 60) return `${minutes}m ago`;
   if (minutes < 60 * 24) return `${Math.round(minutes / 60)}h ago`;
-  return at.toLocaleDateString("en-ZA", {
+  return at.toLocaleString("en-ZA", {
+    timeZone: "Africa/Johannesburg",
     day: "numeric",
     month: "short",
     hour: "2-digit",
@@ -52,6 +53,21 @@ export function Staffroom({
   const [error, setError] = useState("");
   const [replyTo, setReplyTo] = useState("");
 
+  // A room is only useful if new messages turn up. Look again when someone
+  // comes back to the tab, and once a minute while they are here. Whatever is
+  // being typed is left alone.
+  useEffect(() => {
+    const look = () => {
+      if (document.visibilityState === "visible") router.refresh();
+    };
+    document.addEventListener("visibilitychange", look);
+    const timer = setInterval(look, 60000);
+    return () => {
+      document.removeEventListener("visibilitychange", look);
+      clearInterval(timer);
+    };
+  }, [router]);
+
   async function send(payload: Record<string, unknown>) {
     setBusy(true);
     setError("");
@@ -61,7 +77,7 @@ export function Staffroom({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
-      const data = await response.json();
+      const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data.error || "That did not save.");
       router.refresh();
       return true;
@@ -91,7 +107,8 @@ export function Staffroom({
           name="body"
           rows={3}
           maxLength={4000}
-          placeholder="Share something with the staff…"
+          aria-label="Message to all staff"
+          placeholder="Write a message to all staff…"
           required
         />
         <div className="room-compose-actions">
@@ -110,7 +127,7 @@ export function Staffroom({
 
       {posts.length === 0 && (
         <p className="room-empty">
-          Nothing here yet. The first post sets the tone.
+          No messages yet. Write the first one above.
         </p>
       )}
 
@@ -130,7 +147,7 @@ export function Staffroom({
             </span>
             <span className="room-meta">
               <strong>{post.author}</strong>
-              <small>{when(post.created_at)}</small>
+              <small suppressHydrationWarning>{when(post.created_at)}</small>
             </span>
             <span className="room-tools">
               {canPin && (
@@ -174,7 +191,9 @@ export function Staffroom({
               <div>
                 <p className="room-meta-inline">
                   <strong>{reply.author}</strong>
-                  <small>{when(reply.created_at)}</small>
+                  <small suppressHydrationWarning>
+                    {when(reply.created_at)}
+                  </small>
                   {(canPin || reply.author_id === me) && (
                     <button
                       type="button"
@@ -220,6 +239,7 @@ export function Staffroom({
                 name="body"
                 rows={2}
                 maxLength={2000}
+                aria-label="Your reply"
                 placeholder="Write a reply…"
                 autoFocus
                 required
@@ -245,7 +265,6 @@ export function Staffroom({
             >
               <Reply size={13} aria-hidden="true" />
               Reply
-              {post.replies.length > 0 && ` (${post.replies.length})`}
             </button>
           )}
         </article>

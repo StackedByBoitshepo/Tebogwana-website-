@@ -1,5 +1,8 @@
 import { notFound } from "next/navigation";
 import { PortalShell } from "@/components/portal-shell";
+import { AccessManagement } from "@/components/access-management";
+import { HomeView } from "@/components/home-view";
+import { SampleTable } from "./sample-table";
 import { Staffroom, type Post } from "@/components/staffroom";
 
 // Development only. `next build` sets NODE_ENV to production, so this route
@@ -11,22 +14,6 @@ export const metadata = {
   robots: { index: false, follow: false },
 };
 
-const cards = [
-  { key: "announcements", label: "Published announcements", count: 12 },
-  { key: "events", label: "Upcoming school events", count: 4 },
-  { key: "educators", label: "Active educator accounts", count: 23 },
-  { key: "school_projects", label: "Published projects", count: 7 },
-  { key: "contact_enquiries", label: "Pending enquiries", count: 2 },
-];
-
-const activity = [
-  ["UPDATE", "announcements", "18 December 2026, 09:14"],
-  ["INSERT", "events", "18 December 2026, 08:51"],
-  ["UPDATE", "website settings", "17 December 2026, 16:30"],
-  ["INSERT", "gallery items", "17 December 2026, 14:02"],
-  ["DELETE", "documents", "17 December 2026, 11:47"],
-];
-
 const hour = 3600_000;
 const posts: Post[] = [
   {
@@ -35,21 +22,21 @@ const posts: Post[] = [
     pinned: true,
     created_at: new Date(Date.now() - 2 * hour).toISOString(),
     author_id: "a",
-    author: "Pretty Modise",
+    author: "Sample Principal",
     replies: [
       {
         id: "r1",
         body: "Mine is done. Where should I drop the file?",
         created_at: new Date(Date.now() - 1.5 * hour).toISOString(),
         author_id: "b",
-        author: "Desmond Nchabeleng",
+        author: "Sample Teacher",
       },
       {
         id: "r2",
         body: "Upload it under Documents, category Curriculum. I will collate on Friday.",
         created_at: new Date(Date.now() - hour).toISOString(),
         author_id: "a",
-        author: "Pretty Modise",
+        author: "Sample Principal",
       },
     ],
   },
@@ -59,60 +46,100 @@ const posts: Post[] = [
     pinned: false,
     created_at: new Date(Date.now() - 26 * hour).toISOString(),
     author_id: "b",
-    author: "Desmond Nchabeleng",
+    author: "Sample Teacher",
     replies: [],
   },
 ];
 
-export default function DevPortalPreview() {
+const ago = (hours: number) =>
+  new Date(Date.now() - hours * hour).toISOString();
+
+export default async function DevPortalPreview({
+  searchParams,
+}: {
+  searchParams: Promise<{ view?: string; role?: string }>;
+}) {
   if (process.env.NODE_ENV === "production") notFound();
+  const { view = "home", role = "super_admin" } = await searchParams;
   return (
-    <PortalShell role="super_admin" email="preview@tebogwana.school">
+    <PortalShell role={role} email="preview@tebogwana.school" name="Preview">
       <p className="dev-banner">
-        Development preview. Sample data, no database, no session. Posting and
-        the sidebar links will not work here.
+        Development preview with sample data. Nothing here is saved.
       </p>
-
-      <div className="eyebrow dark">YOUR SCHOOL AT A GLANCE</div>
-      <h2>Welcome to your workspace.</h2>
-      <p className="admin-hint">
-        Live information from the school database. Use the navigation to update
-        and publish school content.
-      </p>
-      <div className="stats-grid">
-        {cards.map((card) => (
-          <span className="stat" key={card.key}>
-            <span>{card.label}</span>
-            <strong>{card.count}</strong>
-            <span>Open module →</span>
-          </span>
-        ))}
-      </div>
-
-      <h3>Recent administrative activity</h3>
-      <div className="data-table-wrap">
-        <table className="data-table">
-          <thead>
-            <tr>
-              <th>Action</th>
-              <th>Module</th>
-              <th>Time (SAST)</th>
-            </tr>
-          </thead>
-          <tbody>
-            {activity.map(([action, module, time]) => (
-              <tr key={time}>
-                <td>{action}</td>
-                <td>{module}</td>
-                <td>{time}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-
-      <h3 className="dev-divider">Staffroom</h3>
-      <Staffroom posts={posts} me="a" canPin />
+      {view === "staffroom" ? (
+        <>
+          <h1>Staffroom</h1>
+          <Staffroom posts={posts} me="a" canPin={role !== "educator"} />
+        </>
+      ) : view === "access" ? (
+        <>
+          <h1>Invite &amp; approve</h1>
+          <AccessManagement
+            requests={[
+              {
+                id: "q1",
+                email: "parent@example.invalid",
+                status: "Pending",
+                requested_role: "parent",
+                grade: 9,
+              },
+            ]}
+            members={[{ user_id: "a" }]}
+            profiles={[
+              { id: "a", display_name: "Sample Teacher" },
+              { id: "b", display_name: "Sample Principal" },
+            ]}
+            invitations={[
+              {
+                id: "i1",
+                email: "teacher@example.invalid",
+                display_name: "Sample Teacher",
+                role: "educator",
+                sent_at: ago(0.1),
+                accepted_at: null,
+                code_expires_at: ago(-0.2),
+              },
+              {
+                id: "i2",
+                email: "principal@example.invalid",
+                display_name: "Sample Principal",
+                role: "school_admin",
+                sent_at: ago(90),
+                accepted_at: ago(89),
+                code_expires_at: null,
+              },
+            ]}
+          />
+        </>
+      ) : view === "table" ? (
+        <SampleTable role={role} />
+      ) : (
+        <HomeView
+          role={role}
+          name="Preview"
+          drafts={2}
+          enquiries={1}
+          requests={0}
+          live={12}
+          events={4}
+          failed={false}
+          posts={posts.map((post) => ({ ...post }))}
+          activity={[
+            {
+              id: 1,
+              action: "UPDATE",
+              table_name: "announcements",
+              created_at: ago(3),
+            },
+            {
+              id: 2,
+              action: "INSERT",
+              table_name: "events",
+              created_at: ago(5),
+            },
+          ]}
+        />
+      )}
     </PortalShell>
   );
 }

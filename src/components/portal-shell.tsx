@@ -3,28 +3,55 @@ import Link from "next/link";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { ExternalLink, House, LogOut, Menu, X } from "lucide-react";
+import {
+  ChevronDown,
+  ExternalLink,
+  House,
+  LogOut,
+  Menu,
+  X,
+} from "lucide-react";
 import { visibleGroups, mobilePrimary } from "@/lib/portal-nav";
+import { roleNames } from "@/lib/portal-home";
 import { browserClient } from "@/lib/supabase/browser";
 
 export function PortalShell({
   role,
   email,
+  name = "",
+  safety = false,
   children,
 }: {
   role: string;
   email: string;
+  name?: string;
+  safety?: boolean;
   children: React.ReactNode;
 }) {
   const path = usePathname();
   const router = useRouter();
   const [menuOpen, setMenuOpen] = useState(false);
-  const groups = visibleGroups(role);
-  const roleLabel = role.replaceAll("_", " ");
-  const initials = (email[0] || "?").toUpperCase();
+  const groups = visibleGroups(role, safety);
+  const roleLabel = roleNames[role] || role;
+  const initials = ((name || email)[0] || "?").toUpperCase();
 
   // A tap that navigates should close the sheet behind it.
   useEffect(() => setMenuOpen(false), [path]);
+
+  // While the menu covers the page, Escape closes it and the page behind it
+  // stays put.
+  useEffect(() => {
+    if (!menuOpen) return;
+    const close = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMenuOpen(false);
+    };
+    document.addEventListener("keydown", close);
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.removeEventListener("keydown", close);
+      document.body.style.overflow = "";
+    };
+  }, [menuOpen]);
 
   async function signOut() {
     await browserClient().auth.signOut({ scope: "local" });
@@ -42,23 +69,34 @@ export function PortalShell({
         Home
       </Link>
       {groups.map((group) => (
-        <div className="ws-group" key={group.title}>
-          <p className="ws-group-title">
-            <group.icon size={13} aria-hidden="true" />
+        <details
+          className="ws-group"
+          key={`${group.title}-${group.items.some((item) => item.href === path)}`}
+          open={!group.folded || group.items.some((item) => item.href === path)}
+        >
+          <summary className="ws-group-title">
+            <group.icon size={14} aria-hidden="true" />
             {group.title}
-          </p>
+            <ChevronDown size={14} aria-hidden="true" />
+          </summary>
           {group.items.map((item) => (
             <Link
               className={`ws-link${path === item.href ? " selected" : ""}`}
+              aria-current={path === item.href ? "page" : undefined}
               key={item.href}
               href={item.href}
             >
               {item.label}
             </Link>
           ))}
-        </div>
+        </details>
       ))}
-      <a className="ws-link ws-external" href="/" target="_blank">
+      <a
+        className="ws-link ws-external"
+        href="/"
+        target="_blank"
+        rel="noreferrer"
+      >
         <ExternalLink size={14} aria-hidden="true" />
         View the website
       </a>
@@ -86,16 +124,17 @@ export function PortalShell({
             {initials}
           </span>
           <span className="ws-account-text">
-            <strong>{email}</strong>
+            <strong title={email}>{name || email}</strong>
             <small>{roleLabel}</small>
           </span>
           <button
             type="button"
             className="ws-signout"
             onClick={signOut}
-            aria-label="Sign out"
+            title="Sign out"
           >
             <LogOut size={15} aria-hidden="true" />
+            Sign out
           </button>
         </div>
       </aside>

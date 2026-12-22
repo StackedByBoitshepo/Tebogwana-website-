@@ -1,131 +1,81 @@
-import Link from "next/link";
 import { pageAccess } from "@/lib/access";
-import { dateZA } from "@/lib/catalog";
+import { HomeView } from "@/components/home-view";
 import { configured } from "@/lib/supabase/server";
+
 export default async function Overview() {
   if (!configured()) return null;
-  const { db, role } = await pageAccess();
-  const cards = [
-    {
-      table: "announcements",
-      label: "Published announcements",
-      filter: "published",
-    },
-    { table: "events", label: "Upcoming school events", filter: "future" },
-    {
-      table: "user_roles",
-      label: "Active educator accounts",
-      filter: "educator",
-    },
-    {
-      table: "school_projects",
-      label: "Published projects",
-      filter: "published",
-    },
-    {
-      table: "contact_enquiries",
-      label: "Pending enquiries",
-      filter: "pending",
-    },
-  ];
-  if (role === "educator")
-    return (
-      <>
-        <h2>Welcome to your workspace.</h2>
-        <p className="admin-hint">
-          Update your biography and subjects, submit announcements for review,
-          and upload restricted teaching resources.
-        </p>
-        <div className="stats-grid">
-          {["educators", "announcements", "documents"].map((m) => (
-            <Link className="stat" href={`/admin/${m}`} key={m}>
-              <span>Open module</span>
-              <h3 className="mt-4">
-                {m === "educators"
-                  ? "My educator profile"
-                  : m === "announcements"
-                    ? "Announcement drafts"
-                    : "Teaching resources"}
-              </h3>
-            </Link>
-          ))}
-        </div>
-      </>
-    );
-  const stats = await Promise.all(
-    cards.map(async (c) => {
-      if (c.filter === "educator") {
-        const { data, error } = await db.rpc("active_educator_count");
-        return { ...c, count: data, error };
-      }
-      let q = db.from(c.table).select("id", { count: "exact", head: true });
-      if (c.filter === "published") q = q.eq("status", "published");
-      if (c.filter === "future")
-        q = q
-          .eq("status", "published")
-          .gte("starts_at", new Date().toISOString());
-      if (c.filter === "pending") q = q.eq("status", "pending");
-      const { count, error } = await q;
-      return { ...c, count, error };
-    }),
+  const { db, role, user } = await pageAccess();
+  const admin = role !== "educator";
+  const owner = role === "super_admin";
+  const count = (table: string) =>
+    db.from(table).select("id", { count: "exact", head: true });
+  const none = Promise.resolve({ count: null, error: null });
+
+  const [profile, posts, drafts, enquiries, requests, live, events, activity] =
+    await Promise.all([
+      db
+        .from("profiles")
+        .select("display_name")
+        .eq("id", user.id)
+        .maybeSingle(),
+      db
+        .from("staff_posts")
+        .select("id,body,pinned,created_at,author_id")
+        .order("created_at", { ascending: false })
+        .limit(3),
+      admin ? count("announcements").eq("status", "draft") : none,
+      admin ? count("contact_enquiries").eq("status", "pending") : none,
+      owner ? count("registration_requests").eq("status", "Pending") : none,
+      admin ? count("announcements").eq("status", "published") : none,
+      admin
+        ? count("events")
+            .eq("status", "published")
+            .gte("starts_at", new Date().toISOString())
+        : none,
+      admin
+        ? db
+            .from("audit_logs")
+            .select("id,action,table_name,created_at")
+            .order("created_at", { ascending: false })
+            .limit(6)
+        : Promise.resolve({ data: [], error: null }),
+    ]);
+
+  const authors = posts.data?.length
+    ? await db
+        .from("profiles")
+        .select("id,display_name")
+        .in(
+          "id",
+          posts.data.map((post) => post.author_id),
+        )
+    : { data: [] };
+  const author = (id: string) =>
+    authors.data?.find((person) => person.id === id)?.display_name ||
+    "A staff member";
+
+  const failed = [drafts, enquiries, requests, live, events].some(
+    (result) => result.error,
   );
-  const { data: activity, error: activityError } = await db
-    .from("audit_logs")
-    .select("id,action,table_name,created_at")
-    .order("created_at", { ascending: false })
-    .limit(8);
   return (
-    <>
-      <div className="eyebrow dark">YOUR SCHOOL AT A GLANCE</div>
-      <h2>Welcome to your workspace.</h2>
-      <p className="admin-hint">
-        Live information from the school database. Use the navigation to update
-        and publish school content.
-      </p>
-      <div className="stats-grid">
-        {stats.map((c) => (
-          <Link
-            key={c.table}
-            className="stat"
-            href={`/admin/${c.table === "user_roles" && role !== "super_admin" ? "educators" : c.table}`}
-          >
-            <span>{c.label}</span>
-            <strong>{c.error ? "Unavailable" : (c.count ?? 0)}</strong>
-            <span>Open module →</span>
-          </Link>
-        ))}
-      </div>
-      <h3>Recent administrative activity</h3>
-      {activityError ? (
-        <p className="form-error">Activity could not be loaded.</p>
-      ) : (
-        <div className="data-table-wrap">
-          <table className="data-table">
-            <thead>
-              <tr>
-                <th>Action</th>
-                <th>Module</th>
-                <th>Time (SAST)</th>
-              </tr>
-            </thead>
-            <tbody>
-              {activity?.length ? (
-                activity.map((a) => (
-                  <tr key={a.id}>
-                    <td>{a.action}</td>
-                    <td>{a.table_name.replaceAll("_", " ")}</td>
-                    <td>{dateZA(a.created_at, true)}</td>
-                  </tr>
-                ))
-              ) : (
-                <tr>
-                  <td colSpan={3}>No activity has been recorded.</td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-      )}
-    </>
+    <HomeView
+      role={role}
+      name={profile.data?.display_name?.trim() || ""}
+      drafts={drafts.count}
+      enquiries={enquiries.count}
+      requests={requests.count}
+      live={live.count}
+      events={events.count}
+      failed={failed}
+      posts={
+        posts.error
+          ? null
+          : (posts.data || []).map((post) => ({
+              ...post,
+              author: author(post.author_id),
+            }))
+      }
+      activity={activity.data || []}
+    />
   );
 }

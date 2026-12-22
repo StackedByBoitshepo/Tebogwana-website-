@@ -7,6 +7,8 @@ import { allowedMimes, MAX_FILE_BYTES, detectMime } from "@/lib/files";
 import { dateZA, pages } from "@/lib/catalog";
 import { adminBrowseConfig } from "@/lib/browse";
 import { sharedAuth } from "@/lib/supabase/school";
+import Link from "next/link";
+import { columnName, fileSize, placeName, valueName } from "@/lib/portal-words";
 type Row = Record<string, unknown> & { id: string };
 type Option = { id: string; title: string };
 const references: Record<string, string> = {
@@ -31,9 +33,11 @@ function inputDate(value: unknown) {
 export function AdminModule({
   module,
   role,
+  startNew = false,
 }: {
   module: string;
   role: string;
+  startNew?: boolean;
 }) {
   const config = modules[module];
   const browse = adminBrowseConfig(module, config.publish);
@@ -48,9 +52,20 @@ export function AdminModule({
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [notice, setNotice] = useState(""),
-    [editing, setEditing] = useState<Row | null>(null),
+    [editing, setEditing] = useState<Row | null>(startNew ? { id: "" } : null),
     [options, setOptions] = useState<Record<string, Option[]>>({});
   const [optionsLoading, setOptionsLoading] = useState(true);
+  const editor = useRef<HTMLElement>(null);
+  const editingKey = editing ? editing.id || "new" : "";
+  // The form opens above the list. From far down a long list that used to look
+  // as if Edit had done nothing.
+  useEffect(() => {
+    if (!editingKey) return;
+    editor.current?.scrollIntoView({ block: "start" });
+    editor.current
+      ?.querySelector<HTMLElement>("input:not([type=hidden]),select,textarea")
+      ?.focus({ preventScroll: true });
+  }, [editingKey]);
   const ownProfile = role === "educator" && module === "educators";
   const reviewedSubmission = (row: Row) =>
     role === "educator" &&
@@ -88,8 +103,6 @@ export function AdminModule({
     [module, page, filters],
   );
   useEffect(() => {
-    setEditing(null);
-    setNotice("");
     const controller = new AbortController();
     void load(controller.signal);
     return () => controller.abort();
@@ -153,7 +166,7 @@ export function AdminModule({
       setNotice(
         role === "educator" && !ownProfile
           ? "Draft saved for administrator review."
-          : "Changes saved to the school database.",
+          : "Saved.",
       );
       await load();
     } catch (e) {
@@ -179,7 +192,7 @@ export function AdminModule({
         "DELETE",
         { id: row.id },
       );
-      setNotice("Record deleted.");
+      setNotice("Deleted.");
       await load();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Unable to delete.");
@@ -200,8 +213,8 @@ export function AdminModule({
       await request(`/api/admin/${module}`, "PATCH", { id: row.id, value });
       setNotice(
         value.status === "published"
-          ? "Content published."
-          : "Content unpublished.",
+          ? "Published. It is live on the website."
+          : "Taken off the website. It is a draft again.",
       );
       await load();
     } catch (e) {
@@ -218,26 +231,13 @@ export function AdminModule({
     module === "contact_enquiries"
       ? ["name", "email", "subject", "message", "status", "created_at"]
       : module === "media_assets"
-        ? ["title", "mime_type", "bucket", "size_bytes", "id"]
+        ? ["title", "mime_type", "bucket", "size_bytes"]
         : module === "audit_logs"
-          ? [
-              "action",
-              "table_name",
-              "record_id",
-              "changed_fields",
-              "actor_id",
-              "created_at",
-            ]
+          ? ["action", "table_name", "changed_fields", "actor_id", "created_at"]
           : module === "notification_outbox"
-            ? [
-                "enquiry_id",
-                "attempts",
-                "delivered_at",
-                "last_error",
-                "next_attempt_at",
-              ]
+            ? ["attempts", "delivered_at", "last_error", "next_attempt_at"]
             : module === "profiles"
-              ? ["display_name", "active", "id"]
+              ? ["display_name", "active"]
               : module === "user_roles"
                 ? ["user_id", "role"]
                 : module === "website_settings"
@@ -252,8 +252,29 @@ export function AdminModule({
                     : [
                         "title",
                         ...(config.publish ? ["status", "visibility"] : []),
-                        "id",
                       ];
+  function cell(row: Row, c: string) {
+    const v = row[c];
+    if (v === null || v === undefined || v === "") return "—";
+    if (c === "status")
+      return (
+        <span className={`badge ${row.status}`}>{valueName(String(v))}</span>
+      );
+    if (["created_at", "next_attempt_at", "delivered_at"].includes(c))
+      return dateZA(String(v), true);
+    if (c === "user_id" || c === "actor_id" || c === "educator_id") {
+      const known = options[c === "educator_id" ? "educators" : "profiles"];
+      return known?.find((o) => o.id === v)?.title || "Someone";
+    }
+    if (c === "table_name") return placeName(String(v));
+    if (c === "size_bytes") return fileSize(Number(v));
+    if (c === "mime_type") return String(v).split("/").pop()!.toUpperCase();
+    if (Array.isArray(v))
+      return v.map((item) => columnName(String(item))).join(", ") || "—";
+    if (typeof v === "object") return <pre>{stringify(v)}</pre>;
+    if (typeof v === "boolean") return v ? "Yes" : "No";
+    return valueName(String(v));
+  }
   function fieldInput(field: Field) {
     const v = editing?.[field.name];
     const ref =
@@ -291,11 +312,9 @@ export function AdminModule({
             required={field.required}
             disabled={lockedSubject}
           >
-            <option value="">Select {field.label.toLowerCase()}</option>
+            <option value="">Choose…</option>
             {v && !options[ref]?.some((option) => option.id === v) ? (
-              <option value={stringify(v)}>
-                Current linked record ({stringify(v)})
-              </option>
+              <option value={stringify(v)}>Current choice</option>
             ) : null}
             {options[ref]?.map((o) => (
               <option key={o.id} value={o.id}>
@@ -327,7 +346,7 @@ export function AdminModule({
               <option key={o} value={o}>
                 {module === "content_pages" && field.name === "slug"
                   ? pages.find((page) => page.slug === o)?.title || o
-                  : o}
+                  : valueName(o)}
               </option>
             ))}
           </select>
@@ -353,7 +372,7 @@ export function AdminModule({
   return (
     <>
       <div className="admin-module-top">
-        <h2>{config.label}</h2>
+        <h1>{config.label}</h1>
         <div className="flex gap-3">
           <button
             className="icon-button"
@@ -384,20 +403,22 @@ export function AdminModule({
         onSubmit={(event) => {
           event.preventDefault();
           setPage(0);
+          setEditing(null);
+          setNotice("");
           setFilters({ q: searchDraft.trim(), status: statusDraft });
         }}
       >
-        <label className="search-input">
-          <span className="sr-only">
-            Search {browse.searchField.replaceAll("_", " ")}
-          </span>
-          <input
-            placeholder={`Search ${browse.searchField.replaceAll("_", " ")}…`}
-            value={searchDraft}
-            onChange={(event) => setSearchDraft(event.target.value)}
-            maxLength={200}
-          />
-        </label>
+        {!browse.searchField.endsWith("_id") && (
+          <label className="search-input">
+            <span className="sr-only">Search {config.label.toLowerCase()}</span>
+            <input
+              placeholder={`Search ${config.label.toLowerCase()}…`}
+              value={searchDraft}
+              onChange={(event) => setSearchDraft(event.target.value)}
+              maxLength={200}
+            />
+          </label>
+        )}
         {browse.statuses.length > 0 && (
           <label>
             <span className="sr-only">Filter records by status</span>
@@ -408,14 +429,14 @@ export function AdminModule({
               <option value="">All statuses</option>
               {browse.statuses.map((status) => (
                 <option key={status} value={status}>
-                  {status.replaceAll("_", " ")}
+                  {valueName(status)}
                 </option>
               ))}
             </select>
           </label>
         )}
         <button className="button button-outline" disabled={busy}>
-          Apply filters
+          Search
         </button>
         {(filters.q || filters.status) && (
           <button
@@ -428,15 +449,14 @@ export function AdminModule({
               setFilters({ q: "", status: "" });
             }}
           >
-            Clear filters
+            Clear
           </button>
         )}
       </form>
       {role === "educator" && (
         <div className="role-note">
-          Your access is limited to your own profile, draft announcements and
-          restricted teaching resources. Administrators review and publish
-          submissions.
+          You can write and save here. An administrator checks it and puts it on
+          the website.
         </div>
       )}
       {module === "website_settings" && (
@@ -448,8 +468,8 @@ export function AdminModule({
       )}
       {module === "user_roles" && (
         <p className="admin-hint">
-          Assign a role to an existing user ID. Use User accounts to invite
-          staff. Administrator roles require two-factor verification.
+          Change what someone can do. To add a new person, use{" "}
+          <Link href="/portal/access">Invite &amp; approve</Link>.
         </p>
       )}
       {module === "educator_email_accounts" && (
@@ -460,7 +480,13 @@ export function AdminModule({
           provider’s admin console, then update this record.
         </p>
       )}
-      {module === "profiles" && (
+      {module === "profiles" && sharedAuth() && (
+        <p className="admin-hint">
+          Turn off sign-in for someone who has left. To add a new person, use{" "}
+          <Link href="/portal/access">Invite &amp; approve</Link>.
+        </p>
+      )}
+      {module === "profiles" && !sharedAuth() && (
         <Invite
           onSuccess={() => {
             setNotice(
@@ -475,8 +501,8 @@ export function AdminModule({
       {module === "media_assets" && (
         <MediaUpload
           role={role}
-          onSuccess={(id) => {
-            setNotice(`File uploaded. Asset ID: ${id}`);
+          onSuccess={() => {
+            setNotice("File uploaded. You can now choose it in other pages.");
             void load();
           }}
         />
@@ -484,8 +510,8 @@ export function AdminModule({
       {module === "documents" && role === "educator" && (
         <MediaUpload
           role={role}
-          onSuccess={(id) => {
-            setNotice(`Restricted file uploaded. Asset ID: ${id}`);
+          onSuccess={() => {
+            setNotice("File uploaded. Choose it when you add your document.");
             fetch("/api/admin/options")
               .then((r) => r.json())
               .then(setOptions)
@@ -530,15 +556,15 @@ export function AdminModule({
           {notice}
         </div>
       )}
-      {error && (
+      {error && !editing && (
         <div role="alert" className="form-error mb-6">
           {error}
         </div>
       )}
       {editing && (
-        <section className="admin-editor">
+        <section className="admin-editor" ref={editor}>
           <h2>
-            {editing.id ? "Edit" : "Create"} {config.singular}
+            {editing.id ? "Edit" : "New"} {config.singular}
           </h2>
           <form key={editing.id || "new"} className="form" onSubmit={save}>
             <div className="admin-fields">
@@ -546,18 +572,18 @@ export function AdminModule({
               {config.publish && !ownProfile && (
                 <>
                   <label>
-                    Publication status
+                    Show it on the website?
                     <select
                       name="status"
                       defaultValue={stringify(editing.status) || "draft"}
                       disabled={role === "educator"}
                     >
-                      <option value="draft">Draft / awaiting review</option>
-                      <option value="published">Published</option>
+                      <option value="draft">Not yet, keep as a draft</option>
+                      <option value="published">Yes, publish it</option>
                     </select>
                   </label>
                   <label>
-                    Access
+                    Who can see it
                     <select
                       name="visibility"
                       defaultValue={
@@ -565,13 +591,18 @@ export function AdminModule({
                         (role === "educator" ? "restricted" : "public")
                       }
                     >
-                      <option value="public">Public</option>
-                      <option value="restricted">Restricted to staff</option>
+                      <option value="public">Everyone</option>
+                      <option value="restricted">Staff only</option>
                     </select>
                   </label>
                 </>
               )}
             </div>
+            {error && (
+              <p className="form-error" role="alert">
+                {error}
+              </p>
+            )}
             <div className="form-actions">
               <button
                 type="button"
@@ -582,7 +613,7 @@ export function AdminModule({
                 Cancel
               </button>
               <button className="button button-navy" disabled={busy}>
-                {busy ? "Saving…" : "Save changes"}
+                {busy ? "Saving…" : "Save"}
               </button>
             </div>
           </form>
@@ -590,7 +621,7 @@ export function AdminModule({
       )}
       {loading ? (
         <p className="admin-hint" role="status">
-          Loading records from the database…
+          Loading…
         </p>
       ) : (
         <>
@@ -599,7 +630,7 @@ export function AdminModule({
               <thead>
                 <tr>
                   {columns.map((c) => (
-                    <th key={c}>{c.replaceAll("_", " ")}</th>
+                    <th key={c}>{columnName(c)}</th>
                   ))}
                   {(!config.readonly || module === "media_assets") && (
                     <th>Actions</th>
@@ -611,30 +642,8 @@ export function AdminModule({
                   records.map((row) => (
                     <tr key={row.id}>
                       {columns.map((c) => (
-                        <td key={c}>
-                          {c === "status" ? (
-                            <span className={`badge ${row.status}`}>
-                              {stringify(row[c])}
-                            </span>
-                          ) : c === "created_at" ||
-                            c === "next_attempt_at" ||
-                            c === "delivered_at" ? (
-                            row[c] ? (
-                              dateZA(String(row[c]), true)
-                            ) : (
-                              "—"
-                            )
-                          ) : typeof row[c] === "object" ? (
-                            <pre>{stringify(row[c])}</pre>
-                          ) : typeof row[c] === "boolean" ? (
-                            row[c] ? (
-                              "Yes"
-                            ) : (
-                              "No"
-                            )
-                          ) : (
-                            stringify(row[c]) || "—"
-                          )}
+                        <td key={c} data-label={columnName(c)}>
+                          {cell(row, c)}
                         </td>
                       ))}
                       {(!config.readonly || module === "media_assets") && (
@@ -667,7 +676,7 @@ export function AdminModule({
                                 target="_blank"
                                 rel="noreferrer"
                               >
-                                Private preview
+                                Preview
                               </a>
                             )}
                             {config.publish && role !== "educator" && (
@@ -707,7 +716,11 @@ export function AdminModule({
                   ))
                 ) : (
                   <tr>
-                    <td colSpan={columns.length + 1}>No records yet.</td>
+                    <td colSpan={columns.length + 1} className="data-empty">
+                      {filters.q || filters.status
+                        ? "Nothing matches. Clear the search to see everything."
+                        : "Nothing here yet."}
+                    </td>
                   </tr>
                 )}
               </tbody>
@@ -715,7 +728,8 @@ export function AdminModule({
           </div>
           <div className="flex items-center justify-between gap-4 mt-6">
             <span className="admin-hint">
-              {count} record(s) · Page {page + 1}
+              {count} in total, page {page + 1} of{" "}
+              {Math.max(1, Math.ceil(count / 30))}
             </span>
             <div className="flex gap-3">
               <button

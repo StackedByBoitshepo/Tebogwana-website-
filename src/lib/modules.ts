@@ -40,7 +40,7 @@ const body: Field = {
 };
 const common = [title, body];
 const category = text("category", "Category");
-const media = text("media_id", "Media asset ID");
+const media = text("media_id", "Photo or file");
 export const modules: Record<string, Module> = {
   content_pages: {
     label: "Website pages",
@@ -58,7 +58,7 @@ export const modules: Record<string, Module> = {
     ],
   },
   announcements: {
-    label: "News & announcements",
+    label: "Announcements",
     singular: "announcement",
     publish: true,
     educator: true,
@@ -94,7 +94,7 @@ export const modules: Record<string, Module> = {
     fields: [
       { ...title, label: "Full name" },
       body,
-      text("user_id", "Linked user ID"),
+      text("user_id", "Portal account (optional)"),
       text("department_id", "Learning area (optional)"),
       text("position", "Position"),
       text("subjects", "Subjects taught"),
@@ -119,7 +119,7 @@ export const modules: Record<string, Module> = {
     publish: true,
     fields: [
       ...common,
-      { name: "category_id", label: "Project category ID" },
+      { name: "category_id", label: "Category" },
       media,
       {
         name: "development_status",
@@ -166,8 +166,8 @@ export const modules: Record<string, Module> = {
     fields: [...common, category, media],
   },
   media_assets: {
-    label: "Media library",
-    singular: "media asset",
+    label: "Photos & files",
+    singular: "file",
     readonly: true,
     fields: [],
   },
@@ -210,7 +210,7 @@ export const modules: Record<string, Module> = {
     ],
   },
   profiles: {
-    label: "User accounts",
+    label: "Accounts",
     singular: "account",
     superOnly: true,
     fields: [
@@ -219,11 +219,11 @@ export const modules: Record<string, Module> = {
     ],
   },
   user_roles: {
-    label: "Roles & permissions",
-    singular: "role assignment",
+    label: "Roles",
+    singular: "role",
     superOnly: true,
     fields: [
-      text("user_id", "User ID", true),
+      text("user_id", "Person", true),
       {
         name: "role",
         label: "Role",

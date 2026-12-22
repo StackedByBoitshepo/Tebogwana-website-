@@ -14,27 +14,33 @@ export default async function StaffroomPage() {
   // again, so a learner or parent sees nothing even if they reach the route.
   const { db, user, role } = await pageAccess();
 
-  const [posts, replies] = await Promise.all([
-    db
-      .from("staff_posts")
-      .select("id,body,pinned,created_at,author_id")
-      .order("pinned", { ascending: false })
-      .order("created_at", { ascending: false })
-      .limit(50),
-    db
-      .from("staff_replies")
-      .select("id,post_id,body,created_at,author_id")
-      .order("created_at", { ascending: true })
-      .limit(400),
-  ]);
+  const posts = await db
+    .from("staff_posts")
+    .select("id,body,pinned,created_at,author_id")
+    .order("pinned", { ascending: false })
+    .order("created_at", { ascending: false })
+    .limit(50);
+  // Only the threads on screen, newest first. Asking for the oldest few
+  // hundred replies overall meant new ones stopped appearing once the room
+  // had been busy for a while.
+  const replies = posts.data?.length
+    ? await db
+        .from("staff_replies")
+        .select("id,post_id,body,created_at,author_id")
+        .in(
+          "post_id",
+          posts.data.map((post) => post.id),
+        )
+        .order("created_at", { ascending: false })
+        .limit(1000)
+    : { data: [], error: null };
 
   if (posts.error || replies.error)
     return (
       <>
-        <h1>Staffroom.</h1>
+        <h1>Staffroom</h1>
         <p role="alert" className="form-error">
-          The staffroom is unavailable. Check that the latest migration has been
-          applied.
+          The staffroom did not load. Refresh the page to try again.
         </p>
       </>
     );
@@ -58,16 +64,16 @@ export default async function StaffroomPage() {
     author: nameOf(post.author_id),
     replies: (replies.data || [])
       .filter((reply) => reply.post_id === post.id)
+      .reverse()
       .map((reply) => ({ ...reply, author: nameOf(reply.author_id) })),
   }));
 
   return (
     <>
-      <div className="eyebrow dark">STAFF ONLY</div>
-      <h1>Staffroom.</h1>
+      <h1>Staffroom</h1>
       <p className="admin-hint">
-        One shared room for the whole staff. Nothing posted here reaches the
-        public website, learners or parents.
+        Only staff can see this. Nothing here reaches the website, learners or
+        parents.
       </p>
       <Staffroom
         posts={threads}

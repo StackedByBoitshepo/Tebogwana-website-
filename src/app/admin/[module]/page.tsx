@@ -6,8 +6,10 @@ import { WebsiteSettings } from "@/components/website-settings";
 import { configured } from "@/lib/supabase/server";
 export default async function ModulePage({
   params,
+  searchParams,
 }: {
   params: Promise<{ module: string }>;
+  searchParams: Promise<{ new?: string }>;
 }) {
   if (!configured()) return null;
   const { module } = await params;
@@ -22,6 +24,14 @@ export default async function ModulePage({
   return module === "website_settings" ? (
     <WebsiteSettings />
   ) : (
-    <AdminModule key={module} module={module} role={role} />
+    <AdminModule
+      key={module}
+      module={module}
+      role={role}
+      startNew={
+        (await searchParams).new === "1" &&
+        ["announcements", "events"].includes(module)
+      }
+    />
   );
 }

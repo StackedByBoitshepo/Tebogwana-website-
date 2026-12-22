@@ -47,16 +47,27 @@ export async function POST(request: Request) {
     } else if (v.action === "pin") {
       if (!["super_admin", "school_admin"].includes(role))
         throw new HttpError(403, "Only administrators can pin a post.");
-      const { error } = await db
+      const { data, error } = await db
         .from("staff_posts")
         .update({ pinned: v.pinned })
-        .eq("id", v.id);
+        .eq("id", v.id)
+        .select("id");
       if (error) throw error;
+      if (!data?.length)
+        throw new HttpError(404, "That post is no longer there.");
     } else {
       const table =
         v.action === "delete-post" ? "staff_posts" : "staff_replies";
-      const { error } = await db.from(table).delete().eq("id", v.id);
+      // Row security hides what someone may not delete, which looks like
+      // success unless the deleted row is asked for.
+      const { data, error } = await db
+        .from(table)
+        .delete()
+        .eq("id", v.id)
+        .select("id");
       if (error) throw error;
+      if (!data?.length)
+        throw new HttpError(404, "That is gone already, or is not yours.");
     }
     return Response.json({ ok: true }, { headers: privateHeaders });
   } catch (e) {
