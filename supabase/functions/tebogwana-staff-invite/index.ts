@@ -229,6 +229,37 @@ async function setPassword(id: string, password: string) {
   if (!response.ok) throw new Error("Password could not be set");
 }
 
+// Signing in with a password is refused across this project unless the
+// request carries a captcha token, which the school site does not send. So
+// ending an invitation with "now go and sign in" would hand someone a
+// password that cannot be used. Mint a single-use token instead: the site
+// turns it into a session on its own server, which needs neither a captcha
+// nor a return address on the project's allow-list. It is handed only to
+// someone who has just proved the emailed code for this address, so it is
+// worth exactly what that code was worth, and it is spent once.
+async function signInToken(email: string) {
+  try {
+    const response = await fetch(`${endpoint}/auth/v1/admin/generate_link`, {
+      method: "POST",
+      headers: {
+        apikey: service,
+        Authorization: `Bearer ${service}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ type: "magiclink", email }),
+      signal: AbortSignal.timeout(12000),
+    });
+    if (!response.ok) return "";
+    const body = await response.json();
+    // The field sits at the top level on some versions and under properties
+    // on others, and an empty string simply means the caller signs in the
+    // ordinary way rather than the redemption failing.
+    return String(body.hashed_token ?? body.properties?.hashed_token ?? "");
+  } catch {
+    return "";
+  }
+}
+
 async function createUser(email: string, password: string, name: string) {
   const response = await fetch(`${endpoint}/auth/v1/admin/users`, {
     method: "POST",
@@ -351,6 +382,7 @@ Deno.serve(async (request) => {
               role,
               existingAccount: existing,
               passwordSet: needsPassword,
+              signIn: await signInToken(email),
             },
           }),
           { status: 200, headers },

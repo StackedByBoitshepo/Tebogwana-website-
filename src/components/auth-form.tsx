@@ -27,8 +27,17 @@ export function AuthForm({
           password: String(data.get("password")),
         });
         if (error)
+          // Saying "check your credentials" for every failure sends people to
+          // look at the one thing that may be fine. A refused captcha and an
+          // address that has only ever signed in through Google are both
+          // common here, and neither is a wrong password.
           throw new Error(
-            "Sign-in failed. Check your credentials and try again.",
+            error.code === "captcha_failed"
+              ? "Sign-in with a password is not available on this site yet. Use Continue with Google, or accept your invitation again to be signed in."
+              : error.code === "invalid_credentials"
+                ? "That email and password do not match. If you normally sign in with Google, use Continue with Google."
+                : error.message ||
+                  "Sign-in failed. Please try again in a moment.",
           );
         const { data: role } = await db.rpc("my_role");
         if (!role) {

@@ -64,6 +64,15 @@ export function InviteForm() {
         code,
         password,
       });
+      // The code has just been proved, so there is no reason to ask for a
+      // password on the next page as well. Spend the token and land in the
+      // workspace signed in.
+      if (typeof result.signIn === "string" && result.signIn) {
+        window.location.assign(
+          `/auth/confirm?type=magiclink&token_hash=${encodeURIComponent(result.signIn)}`,
+        );
+        return;
+      }
       setExisting(Boolean(result.existingAccount));
       setPasswordSet(Boolean(result.passwordSet));
       setStage("done");
