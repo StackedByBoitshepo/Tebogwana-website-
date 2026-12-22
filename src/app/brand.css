@@ -492,3 +492,10 @@
     font-size: 29px;
   }
 }
+
+/* Long email addresses break rather than push a small phone's page sideways. */
+.footer-school,
+.dispatch-grid > * {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
