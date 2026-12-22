@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { CodeField } from "@/components/code-field";
 import { browserClient } from "@/lib/supabase/browser";
 
 type Setup = { id: string; qr: string; secret: string; uri: string };
@@ -162,27 +163,14 @@ export function MfaForm() {
 
       {(factor || setup) && (
         <>
-          <label>
-            Six-digit code from the app
-            <input
-              className="invite-code"
-              name="code"
-              type="text"
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              value={code}
-              onChange={(event) => {
-                const digits = event.target.value
-                  .replace(/\D/g, "")
-                  .slice(0, 6);
-                setCode(digits);
-                if (digits.length === 6 && digits !== code && !busy)
-                  void verify(digits);
-              }}
-              autoFocus={Boolean(factor)}
-              required
-            />
-          </label>
+          <CodeField
+            label="Six-digit code from the app"
+            value={code}
+            onChange={setCode}
+            onComplete={(digits) => void verify(digits)}
+            busy={busy}
+            focus={Boolean(factor)}
+          />
           <button
             className="button button-navy"
             disabled={busy || code.length !== 6}

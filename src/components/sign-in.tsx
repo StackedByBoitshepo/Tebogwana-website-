@@ -1,5 +1,6 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
+import { CodeField } from "@/components/code-field";
 import { GoogleButton } from "@/components/google-button";
 import { googleEnabled } from "@/lib/google";
 
@@ -38,7 +39,6 @@ export function SignIn({
     [error, setError] = useState(notice),
     [status, setStatus] = useState(""),
     [wait, setWait] = useState(0);
-  const codeField = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (!wait) return;
@@ -57,7 +57,6 @@ export function SignIn({
       setWait(RESEND_SECONDS);
       if (again)
         setStatus("If that address is known, a new code is on its way.");
-      codeField.current?.focus();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Please try again.");
     } finally {
@@ -80,14 +79,18 @@ export function SignIn({
       window.location.assign(next);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Please try again.");
+      // Emptied, so the next code cannot be mixed up with the refused one.
+      setCode("");
       setBusy(false);
-      codeField.current?.select();
     }
   }
 
   if (sent)
     return (
       <form
+        // Its own form, not the address form with new words in it. Sharing one
+        // left the browser believing this box still wanted an email address.
+        key="code"
         className="form"
         onSubmit={(event) => {
           event.preventDefault();
@@ -97,32 +100,18 @@ export function SignIn({
         <h2>Check your email</h2>
         <p className="admin-hint">
           If the school knows <strong>{address}</strong>, a six-digit code is on
-          its way from OmnitechWorks. It lasts 15 minutes. Look in your spam
-          folder if it does not arrive.
+          its way from OmnitechWorks. It lasts 15 minutes. If you have more than
+          one, use the newest. Look in your spam folder if it does not arrive.
         </p>
-        <label>
-          Six-digit code
-          <input
-            ref={codeField}
-            className="invite-code"
-            name="code"
-            type="text"
-            inputMode="numeric"
-            autoComplete="one-time-code"
-            // A code pasted from the email may carry a space. Keep the digits,
-            // and go straight in once all six are there.
-            value={code}
-            onChange={(event) => {
-              const digits = event.target.value.replace(/\D/g, "").slice(0, 6);
-              setCode(digits);
-              if (digits.length === 6 && digits !== code && !busy)
-                void redeem(digits);
-            }}
-            aria-describedby="code-problem"
-            autoFocus
-            required
-          />
-        </label>
+        <CodeField
+          label="Six-digit code"
+          value={code}
+          onChange={setCode}
+          onComplete={(digits) => void redeem(digits)}
+          busy={busy}
+          focus
+          describedBy="code-problem"
+        />
         <div id="code-problem" aria-live="polite">
           {error && <p className="form-error">{error}</p>}
           {status && <p className="form-status">{status}</p>}
@@ -160,6 +149,7 @@ export function SignIn({
 
   return (
     <form
+      key="address"
       className="form"
       onSubmit={(event) => {
         event.preventDefault();

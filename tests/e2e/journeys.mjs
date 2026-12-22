@@ -118,6 +118,38 @@ try {
     await head.waitForURL("**/admin");
     await head.getByRole("heading", { name: /Head Teacher/ }).waitFor();
   });
+  await step("a right code works whatever was in the box first", async () => {
+    const page = await person(),
+      email = "office@example.invalid",
+      box = page.getByLabel("Six-digit code");
+    const add = (text) =>
+      page.evaluate((t) => document.execCommand("insertText", false, t), text);
+    await backend.skipWait();
+    await page.goto(`${site}/login`);
+    const field = page.getByLabel("Email address");
+    await field.fill(email);
+    const old = await field.elementHandle();
+    const before = backend.mail.length;
+    await page.getByRole("button", { name: "Email me a code" }).click();
+    await box.waitFor();
+    // The code box must be a new one, or browsers fill the address into it.
+    if (await old.evaluate((element) => element.isConnected))
+      throw new Error("The email box was reused for the code");
+    for (let i = 0; i < 40 && backend.mail.length === before; i++)
+      await page.waitForTimeout(100);
+    const right = lastCode(email),
+      wrong = right === "111 111" ? "222222" : "111111";
+    await box.fill("office19x@example.invalid");
+    if (await box.inputValue())
+      throw new Error("An address left digits behind");
+    await box.pressSequentially(wrong);
+    await page.getByText("That code is not right").waitFor();
+    if (await box.inputValue()) throw new Error("A refused code was kept");
+    await box.pressSequentially("19");
+    await add(right);
+    await page.waitForURL("**/auth/mfa**");
+    await page.context().close();
+  });
   await step("signed-in people skip the sign-in page", async () => {
     await head.goto(`${site}/login`);
     await head.waitForURL("**/admin");
