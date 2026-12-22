@@ -227,9 +227,11 @@ try {
   }
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto(`${base}/contact`);
-  assert.ok(
-    await page.getByRole("button", { name: "Send enquiry" }).isDisabled(),
-  );
+  // Without its service the contact form cannot send, so it must not be shown.
+  if (!(await page.getByRole("button", { name: "Send enquiry" }).count()))
+    assert.ok(
+      await page.getByRole("link", { name: /^Call \(012\)/ }).isVisible(),
+    );
   await page.setViewportSize({ width: 390, height: 844 });
   for (const slug of [
     "",

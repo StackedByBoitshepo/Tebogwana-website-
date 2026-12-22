@@ -14,6 +14,12 @@ type Report = {
   has_evidence: boolean;
   created_at: string;
 };
+const incidents: Record<string, string> = {
+  physical: "Physical bullying",
+  verbal: "Verbal bullying",
+  cyberbullying: "Cyberbullying",
+  other: "Other concern",
+};
 export function SafetyInbox({ initial }: { initial: Report[] }) {
   const router = useRouter();
   const [message, setMessage] = useState(""),
@@ -74,7 +80,8 @@ export function SafetyInbox({ initial }: { initial: Report[] }) {
             key={`${report.id}-${report.version}`}
           >
             <summary>
-              {report.status} · {report.incident_type} ·{" "}
+              {report.status} ·{" "}
+              {incidents[report.incident_type] || report.incident_type} ·{" "}
               {new Date(report.created_at).toLocaleDateString("en-ZA", {
                 timeZone: "Africa/Johannesburg",
               })}

@@ -24,6 +24,7 @@ export default async function PortalLayout({
       <p className="eyebrow dark">TEBOGWANA / SCHOOL PORTAL</p>
       <nav className="portal-toolbar" aria-label="School portal">
         <Link href="/portal">Learning library</Link>
+        <Link href="/portal/account">Your account</Link>
         <PortalSignout />
       </nav>
       {children}

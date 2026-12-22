@@ -2,6 +2,7 @@
 import Script from "next/script";
 import { useRef, useState } from "react";
 import { ArrowUpRight } from "lucide-react";
+import { schoolContact } from "@/lib/school-contact";
 declare global {
   interface Window {
     turnstile?: {
@@ -73,14 +74,30 @@ export function ContactForm() {
       if (widgetId.current) window.turnstile?.reset(widgetId.current);
     }
   }
+  if (!ready)
+    return (
+      <div className="form contact-direct">
+        <h2>Contact us directly</h2>
+        <p>
+          Phone or email the school office. Sending a message from this page is
+          not available yet.
+        </p>
+        <a
+          className="button button-navy"
+          href={`tel:${schoolContact.telephoneLink}`}
+        >
+          Call {schoolContact.telephone}
+        </a>
+        <a
+          className="button button-outline"
+          href={`mailto:${schoolContact.email}`}
+        >
+          Email the school
+        </a>
+      </div>
+    );
   return (
     <form className="form" onSubmit={submit}>
-      {!ready && (
-        <div className="role-note">
-          Online enquiries will open once the school’s secure contact service is
-          connected. Submissions are currently unavailable.
-        </div>
-      )}
       <label>
         Full name
         <input

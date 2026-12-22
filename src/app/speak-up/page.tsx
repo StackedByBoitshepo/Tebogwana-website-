@@ -7,17 +7,17 @@ export const metadata = {
   referrer: "no-referrer" as const,
 };
 export default function SpeakUp() {
+  const enabled = safetyConnected() && process.env.SPEAK_UP_ENABLED === "true";
   return (
     <main id="main-content" className="container community-page">
       <p className="eyebrow dark">TEBOGWANA / SPEAK UP</p>
       <h1>You deserve to feel safe.</h1>
       <p className="community-lead">
-        Report bullying or another safety concern. Keep your private code to
-        check for a reply.
+        {enabled
+          ? "Report bullying or another safety concern. Keep your private code to check for a reply."
+          : "If someone is hurting or frightening you, it is not your fault, and there are people who will help."}
       </p>
-      <SpeakUpForm
-        enabled={safetyConnected() && process.env.SPEAK_UP_ENABLED === "true"}
-      />
+      <SpeakUpForm enabled={enabled} />
     </main>
   );
 }

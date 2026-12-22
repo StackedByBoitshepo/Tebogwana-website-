@@ -54,8 +54,8 @@ export function RegistrationForm({
       </label>
       {shared ? (
         <p>
-          Signed in as {email}. School approval applies only to this school;
-          your other Braintiq access stays separate.
+          You are signed in as {email}. If you also use Braintiq, nothing
+          changes there.
         </p>
       ) : (
         <label>
@@ -70,13 +70,13 @@ export function RegistrationForm({
         </label>
       )}
       <p>
-        The code identifies a school-approved learner or parent role and grade.
-        Do not share it. An administrator assigns educator access separately.
+        The school office gives you this code. It is for one person only, so
+        please do not share it.
       </p>
       <label>
         <input type="checkbox" name="acknowledged" required /> I understand that
-        the school will verify eligibility before approval. Where required, a
-        parent or guardian must authorise a learner account.
+        the school checks each request before opening access, and that a parent
+        or guardian may need to give permission for a learner.
       </label>
       <p>
         Only your email and school access details are stored for this request.

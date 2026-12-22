@@ -120,13 +120,16 @@ export function PortalShell({
         </Link>
         <nav className="ws-nav">{nav}</nav>
         <div className="ws-account">
-          <span className="ws-avatar" aria-hidden="true">
-            {initials}
-          </span>
-          <span className="ws-account-text">
-            <strong title={email}>{name || email}</strong>
-            <small>{roleLabel}</small>
-          </span>
+          <Link className="ws-account-link" href="/portal/account">
+            <span className="ws-avatar" aria-hidden="true">
+              {initials}
+            </span>
+            <span className="ws-account-text">
+              <strong title={email}>{name || email}</strong>
+              <small>{roleLabel}</small>
+              <span className="sr-only">, open your account</span>
+            </span>
+          </Link>
           <button
             type="button"
             className="ws-signout"
@@ -152,9 +155,10 @@ export function PortalShell({
           </span>
         </button>
         <span className="ws-topbar-title">Tebogwana staff</span>
-        <span className="ws-avatar" aria-hidden="true">
-          {initials}
-        </span>
+        <Link href="/portal/account" className="ws-avatar">
+          <span aria-hidden="true">{initials}</span>
+          <span className="sr-only">Your account</span>
+        </Link>
       </header>
 
       {menuOpen && (

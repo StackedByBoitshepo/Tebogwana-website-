@@ -86,34 +86,49 @@ export function SpeakUpForm({ enabled }: { enabled: boolean }) {
       </p>
       <div className="community-columns">
         <div>
-          <div className="segmented" aria-label="Speak Up options">
-            <button
-              type="button"
-              aria-pressed={mode === "report"}
-              onClick={() => {
-                setMode("report");
-                setMessage("");
-                setReply(null);
-              }}
-            >
-              Make a report
-            </button>
-            <button
-              type="button"
-              aria-pressed={mode === "check"}
-              onClick={() => {
-                setMode("check");
-                setMessage("");
-              }}
-            >
-              Check for a reply
-            </button>
-          </div>
           {!enabled && (
-            <p role="status" className="information-note">
-              Online reporting is not open yet. Please tell a trusted adult, or
-              call one of the help numbers above.
-            </p>
+            <section className="community-form">
+              <h2>Talk to someone today.</h2>
+              <p>
+                Reporting on this page is not open yet, so please do not wait
+                for it. You can:
+              </p>
+              <ul className="speak-options">
+                <li>Tell a teacher, parent or another adult you trust.</li>
+                <li>
+                  Call Childline on <a href="tel:116">116</a>. It is free, day
+                  and night, and you do not have to give your name.
+                </li>
+                <li>
+                  In danger now? Call <a href="tel:112">112</a>.
+                </li>
+              </ul>
+            </section>
+          )}
+          {enabled && (
+            <div className="segmented" aria-label="Speak Up options">
+              <button
+                type="button"
+                aria-pressed={mode === "report"}
+                onClick={() => {
+                  setMode("report");
+                  setMessage("");
+                  setReply(null);
+                }}
+              >
+                Make a report
+              </button>
+              <button
+                type="button"
+                aria-pressed={mode === "check"}
+                onClick={() => {
+                  setMode("check");
+                  setMessage("");
+                }}
+              >
+                Check for a reply
+              </button>
+            </div>
           )}
           {reference && (
             <section className="reference-receipt" role="status">
@@ -141,104 +156,107 @@ export function SpeakUpForm({ enabled }: { enabled: boolean }) {
               </button>
             </section>
           )}
-          <form
-            className="form community-form"
-            ref={form}
-            onSubmit={submit}
-            autoComplete="off"
-          >
-            {mode === "report" ? (
-              <>
-                <label>
-                  Type of incident
-                  <select name="incident_type" required>
-                    <option value="">Choose an incident type</option>
-                    <option value="physical">Physical bullying</option>
-                    <option value="verbal">Verbal bullying</option>
-                    <option value="cyberbullying">Cyberbullying</option>
-                    <option value="other">Other concern</option>
-                  </select>
-                </label>
-                <label>
-                  Where did it happen?
-                  <input name="location" required maxLength={300} />
-                </label>
-                <label>
-                  When did it happen?
-                  <input
-                    name="happened"
-                    required
-                    maxLength={200}
-                    placeholder="Approximate date or time is OK"
-                  />
-                </label>
-                <label>
-                  Who was involved? (optional)
-                  <textarea
-                    name="involved"
-                    maxLength={1000}
-                    rows={2}
-                    aria-describedby="involved-help"
-                  />
-                </label>
-                <p id="involved-help" className="caption">
-                  Use roles or descriptions where possible. Include identifying
-                  details only if necessary to explain the concern.
-                </p>
-                <label>
-                  What happened?
-                  <textarea
-                    name="description"
-                    required
-                    minLength={10}
-                    maxLength={6000}
-                    rows={7}
-                  />
-                </label>
-                <label>
-                  Photo or screenshot (optional)
-                  <input
-                    name="photo"
-                    type="file"
-                    accept="image/jpeg,image/png,image/webp"
-                    aria-describedby="photo-help"
-                  />
-                </label>
-                <p id="photo-help" className="caption">
-                  JPG, PNG or WebP, up to 2 MB. Avoid images showing your name,
-                  account, face or other unnecessary identifying details. Image
-                  metadata is removed before saving.
-                </p>
-                <div hidden aria-hidden="true">
+          {enabled && (
+            <form
+              className="form community-form"
+              ref={form}
+              onSubmit={submit}
+              autoComplete="off"
+            >
+              {mode === "report" ? (
+                <>
                   <label>
-                    Leave blank
-                    <input name="website" tabIndex={-1} />
+                    Type of incident
+                    <select name="incident_type" required>
+                      <option value="">Choose an incident type</option>
+                      <option value="physical">Physical bullying</option>
+                      <option value="verbal">Verbal bullying</option>
+                      <option value="cyberbullying">Cyberbullying</option>
+                      <option value="other">Other concern</option>
+                    </select>
                   </label>
-                </div>
-              </>
-            ) : (
-              <label>
-                Your private reference code
-                <input
-                  name="reference"
-                  required
-                  minLength={37}
-                  maxLength={37}
-                  spellCheck={false}
-                  autoCapitalize="none"
-                  placeholder="TESS-…"
-                />
-              </label>
-            )}
-            <button className="button button-navy" disabled={!enabled || busy}>
-              {busy
-                ? "Please wait…"
-                : mode === "report"
-                  ? "Send report"
-                  : "Check for a reply"}
-            </button>
-            {message && <p role="status">{message}</p>}
-          </form>
+                  <label>
+                    Where did it happen?
+                    <input name="location" required maxLength={300} />
+                  </label>
+                  <label>
+                    When did it happen?
+                    <input
+                      name="happened"
+                      required
+                      maxLength={200}
+                      placeholder="Approximate date or time is OK"
+                    />
+                  </label>
+                  <label>
+                    Who was involved? (optional)
+                    <textarea
+                      name="involved"
+                      maxLength={1000}
+                      rows={2}
+                      aria-describedby="involved-help"
+                    />
+                  </label>
+                  <p id="involved-help" className="caption">
+                    Use roles or descriptions where possible. Include
+                    identifying details only if necessary to explain the
+                    concern.
+                  </p>
+                  <label>
+                    What happened?
+                    <textarea
+                      name="description"
+                      required
+                      minLength={10}
+                      maxLength={6000}
+                      rows={7}
+                    />
+                  </label>
+                  <label>
+                    Photo or screenshot (optional)
+                    <input
+                      name="photo"
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      aria-describedby="photo-help"
+                    />
+                  </label>
+                  <p id="photo-help" className="caption">
+                    JPG, PNG or WebP, up to 2 MB. Avoid images showing your
+                    name, account, face or other unnecessary identifying
+                    details. Image metadata is removed before saving.
+                  </p>
+                  <div hidden aria-hidden="true">
+                    <label>
+                      Leave blank
+                      <input name="website" tabIndex={-1} />
+                    </label>
+                  </div>
+                </>
+              ) : (
+                <label>
+                  Your private reference code
+                  <input
+                    name="reference"
+                    required
+                    minLength={37}
+                    maxLength={37}
+                    spellCheck={false}
+                    autoCapitalize="none"
+                    placeholder="TESS-…"
+                  />
+                </label>
+              )}
+              <button className="button button-navy" disabled={busy}>
+                {busy
+                  ? "Please wait…"
+                  : mode === "report"
+                    ? "Send report"
+                    : "Check for a reply"}
+              </button>
+              {message && <p role="status">{message}</p>}
+            </form>
+          )}
           {reply && (
             <section className="reference-receipt" role="status">
               <h2>{reply.status}</h2>
@@ -249,33 +267,32 @@ export function SpeakUpForm({ enabled }: { enabled: boolean }) {
             </section>
           )}
         </div>
-        <aside className="prose">
-          <h2>A space to speak.</h2>
-          <p>
-            You do not need an account. This form does not ask for your name,
-            email or contact details. The application does not record your IP
-            address or attach your signed-in account to a report.
-          </p>
-          <p>
-            A small, designated school safety team can read reports. Only the
-            status and their reply can be retrieved with your private code.
-          </p>
-          <p>
-            What you write or upload may still identify you or someone else.
-            Share only what is needed. Hosting and network providers may process
-            technical connection information; the school must review those
-            arrangements before opening reporting.
-          </p>
-          <p>
-            <a href="/policies">School policies</a> ·{" "}
-            <a href="/privacy">Privacy information</a>
-          </p>
-          <p className="caption">
-            The school must publish its approved anti-bullying procedure and
-            monitoring arrangements before this service opens. A report does not
-            guarantee an immediate response.
-          </p>
-        </aside>
+        {enabled && (
+          <aside className="prose">
+            <h2>A space to speak.</h2>
+            <p>
+              You do not need an account. This form does not ask for your name,
+              email or contact details. The application does not record your IP
+              address or attach your signed-in account to a report.
+            </p>
+            <p>
+              A small, designated school safety team can read reports. Only the
+              status and their reply can be retrieved with your private code.
+            </p>
+            <p>
+              What you write or upload may still identify you or someone else.
+              Share only what is needed. The companies that run the internet
+              connection and website may keep technical records of visits.
+            </p>
+            <p>
+              <a href="/policies">School policies</a> ·{" "}
+              <a href="/privacy">Privacy information</a>
+            </p>
+            <p className="caption">
+              A report does not guarantee an immediate response.
+            </p>
+          </aside>
+        )}
       </div>
     </>
   );

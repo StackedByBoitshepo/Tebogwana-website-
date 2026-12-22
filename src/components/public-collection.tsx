@@ -46,6 +46,7 @@ export function PublicCollection({
         className="collection-toolbar"
         action={`/${slug}`}
         role="search"
+        aria-label={`Find ${collectionName}`}
       >
         <label className="search-input">
           <Search size={17} />
@@ -213,8 +214,17 @@ export function PublicCollection({
                     record.development_status ||
                     collectionName}
                 </span>
-                <h2>{record.title}</h2>
-                <p>{record.body?.slice(0, 170)}</p>
+                <h2>
+                  {["resources", "policies"].includes(slug) ? (
+                    record.title
+                  ) : (
+                    <Link href={`/${slug}/${record.id}`}>{record.title}</Link>
+                  )}
+                </h2>
+                <p>
+                  {record.body?.slice(0, 170)}
+                  {(record.body?.length ?? 0) > 170 && "…"}
+                </p>
                 {record.starts_at && (
                   <p className="caption">
                     <CalendarDays size={15} />
@@ -238,11 +248,15 @@ export function PublicCollection({
                     className="text-link"
                     href={`/api/media/${record.media_id}?download=1`}
                   >
-                    Download document <ArrowRight size={16} />
+                    Download document
+                    <span className="sr-only">: {record.title}</span>{" "}
+                    <ArrowRight size={16} />
                   </a>
                 ) : (
                   <Link className="text-link" href={`/${slug}/${record.id}`}>
-                    Read more <ArrowRight size={16} />
+                    Read more
+                    <span className="sr-only">: {record.title}</span>{" "}
+                    <ArrowRight size={16} />
                   </Link>
                 )}
               </div>

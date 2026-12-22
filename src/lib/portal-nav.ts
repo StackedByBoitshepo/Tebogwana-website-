@@ -7,6 +7,7 @@ import {
   Users,
 } from "lucide-react";
 import { modules } from "./modules";
+import { sharedAuth } from "./supabase/school";
 
 export type NavItem = {
   href: string;
@@ -82,7 +83,9 @@ export const navGroups: NavGroup[] = [
     items: [
       mod("website_settings", "Website & theme"),
       mod("audit_logs", "Activity log"),
-      mod("notification_outbox", "Notifications"),
+      // Delivery needs a provider the shared set-up does not have, so the page
+      // would only ever offer a button that fails.
+      ...(sharedAuth() ? [] : [mod("notification_outbox", "Notifications")]),
     ],
   },
 ];

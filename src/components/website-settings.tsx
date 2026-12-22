@@ -128,10 +128,9 @@ export function WebsiteSettings() {
   }, []);
   return (
     <>
-      <h2>Website settings</h2>
+      <h1>Website &amp; theme</h1>
       <p className="admin-hint">
-        Update the website using the forms below. Saved changes appear without a
-        new deployment.
+        Each part saves on its own, and visitors see the change straight away.
       </p>
       {error && (
         <div role="alert" className="form-error">
@@ -139,7 +138,7 @@ export function WebsiteSettings() {
         </div>
       )}
       {loading ? (
-        <p role="status">Loading school settings…</p>
+        <p role="status">Loading…</p>
       ) : (
         !error && (
           <div className="settings-sections">
@@ -196,7 +195,7 @@ function SettingForm({
       if (!response.ok)
         throw new Error(data.details?.[0]?.message || data.error);
       setId(data.id);
-      setNotice("Saved to the school database.");
+      setNotice("Saved. The website is up to date.");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Changes could not be saved.");
     } finally {
@@ -205,7 +204,7 @@ function SettingForm({
   }
   return (
     <section className="settings-card">
-      <h3>{section.title}</h3>
+      <h2>{section.title}</h2>
       <p className="admin-hint">{section.description}</p>
       <form className="form" onSubmit={save}>
         <div className="admin-fields">

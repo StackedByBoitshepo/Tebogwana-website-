@@ -2,17 +2,19 @@
 
 ## Shared Braintiq school access
 
-No first school administrator has been appointed yet. Once the authorised account is identified, grant a school-only role; never promote Braintiq's global profile or replace its Auth trigger. Existing verified users keep their current credentials. **User accounts → Assign school staff access** assigns staff membership without duplicate invitations or deleting shared accounts. Administrators require MFA.
+Staff join by invitation only. Open **People → Invite & approve**, enter their name and email, choose what they can do, and send. They receive a six-digit code, enter it on the sign-in page and are in. There are no passwords: the same kind of code signs them in every time. Codes last 15 minutes, work once, stop after five wrong tries, and are limited to one every 45 seconds and ten a day per person. Someone with an existing Braintiq account uses the same address and nothing changes on Braintiq. Administrators also need an authenticator app.
 
-Use `/portal/access` to issue learner/parent codes by grade, approve verified-account requests and appoint designated safety responders. Learners and parents use `/portal` as a read-only grade-filtered library. Educators upload PDF notes, past papers, assignments, homework and timetables by grade, subject and term. Public forms and policies stay in Resources.
+Keep at least two super administrators. If the only one loses their phone, nobody in the portal can let them back in.
+
+The same page is used to issue learner/parent codes by grade, approve verified-account requests and appoint designated safety responders. Learners and parents use `/portal` as a read-only grade-filtered library. Educators upload PDF notes, past papers, assignments, homework and timetables by grade, subject and term. Public forms and policies stay in Resources.
 
 Speak Up remains closed in both the website and database until responders, an approved policy, retention/privacy arrangements and monitoring procedures exist. Administrator status alone does not grant report-reading access. See [Community features](COMMUNITY-FEATURES.md). The account invitation instructions later in this guide apply to standalone projects; shared mode uses its separate membership operation.
 
 ## Enter the workspace
 
-Use **School portal** in the header. Sign in with your approved account. Administrators must enrol an authenticator the first time, scan the QR code and enter a current code. Subsequent sign-ins require the authenticator code. Educators see only their permitted modules. Use **Sign out** on shared devices.
+Use **School portal** in the header, enter your email, then the code you are sent. The first time, administrators also set up an authenticator app: scan the square on a computer, or open or copy the key on a phone. Educators see only what they can use. Select your name to correct how it appears to other staff. Use **Sign out** on shared devices.
 
-The overview displays database counts, including active accounts with the educator role. A missing educator profile and an inactive educator public profile do not change the active account count. Drafts are not counted as published. The events count includes published future start times. An unavailable count is reported as unavailable, never replaced with a sample value.
+Home lists the common jobs, anything waiting for attention and the latest Staffroom messages. A number that cannot be loaded is reported, never replaced with a sample.
 
 ## Publish information
 
@@ -34,19 +36,19 @@ The school’s default colours are royal blue `#153DC4`, white `#FFFFFF` and yel
 
 Use the search box and status filter in administration modules to find records across the database, then page through the results. The placeholder identifies the field being searched. Staff account and notification reference searches require a full user/enquiry ID. Super administrators can select staff by name when linking educator profiles or assigning roles. Existing role assignments cannot be transferred to a different account.
 
-Use **Private preview** on a content record to review its saved draft, photographs and attachments before publishing. The preview requires the same role/MFA checks and database permissions as the module. It never makes a draft public. The website-page selector lists actual supported routes so an editor cannot accidentally create a page that visitors cannot open.
+Use **Preview** on a content record to review its saved draft, photographs and attachments before publishing. The preview requires the same role/MFA checks and database permissions as the module. It never makes a draft public. The website-page selector lists actual supported routes so an editor cannot accidentally create a page that visitors cannot open.
 
 ## Educators and accounts
 
-An educator profile is separate from the login account. Enter their teaching subjects directly; linking a learning area is optional and does not represent a separate school department. Use **Learning areas** only for school-approved subject and learning information. A super administrator invites staff using **User accounts → Invite a staff account**. Copy the invited account’s user ID into the linked educator profile’s User ID field. This grants educator self-service on that profile. Add only approved professional information; the public email field is optional and must contain an authorised school address. Publish the profile with Public access and Active profile checked to list it publicly.
+An educator profile is separate from the login account. Enter their teaching subjects directly; linking a learning area is optional and does not represent a separate school department. Use **Learning areas** only for school-approved subject and learning information. Once the person has joined through **Invite & approve**, a super administrator opens the educator profile and picks them under **Portal account**. This grants educator self-service on that profile. Add only approved professional information; the public email field is optional and must contain an authorised school address. Publish the profile with Public access and Active profile checked to list it publicly.
 
 Educators may edit their own biography and subjects, and create own draft announcements/resources. They cannot change their name, position, role or publication status. A school administrator reviews and publishes their submissions. Reviewed submissions remain visible to their author as read-only records, including access to the approved linked files. Merely linking someone else’s file in an unreviewed draft does not grant file access. Educator resources start with restricted uploads; an administrator must separately review and upload an authorised public copy before public release.
 
-Super administrators change account roles in **Roles & permissions**. To disable an account, clear Platform access enabled in **User accounts**. Existing tokens immediately lose database privileges. Deactivating only an educator’s public profile removes that profile from the directory but does not disable the login account. Platform access and provider mailbox access are distinct; suspend both when appropriate. The last active super administrator is protected from removal.
+Super administrators change account roles in **People → Roles**. To disable an account, clear Platform access enabled in **People → Accounts**. Existing tokens immediately lose database privileges. Deactivating only an educator’s public profile removes that profile from the directory but does not disable the login account. Platform access and provider mailbox access are distinct; suspend both when appropriate. The last active super administrator is protected from removal.
 
 ## Media, documents and projects
 
-Upload a file through **Media library → Upload a file**. Choose a descriptive asset title, select a supported file up to 20 MB, and choose access carefully. Public assets require a recorded authorisation/consent attestation. Review photographs for learner consent and remove personal metadata before upload. PDF/MP4 files are supported; SVG, HTML and executable files are rejected. A public object is accessible to anyone with its link, including while its page remains a draft. Confidential files always belong in restricted storage.
+Upload a file through **Website → Photos & files → Upload a file**. Choose a descriptive asset title, select a supported file up to 20 MB, and choose access carefully. Public assets require a recorded authorisation/consent attestation. Review photographs for learner consent and remove personal metadata before upload. PDF/MP4 files are supported; SVG, HTML and executable files are rejected. A public object is accessible to anyone with its link, including while its page remains a draft. Confidential files always belong in restricted storage.
 
 Use the asset selector to attach uploaded media to an announcement, educator, gallery item, document or project. Documents have a category; use exactly `Policy` for items that should appear in School policies. Resources lists all published public documents. Private downloads require an authorised session and expire after 60 seconds. Media deletion is blocked while referenced; remove references first.
 
@@ -54,6 +56,6 @@ Add projects with a category, development status and optional cover asset/video 
 
 ## Enquiries, privacy requests and email
 
-Review messages in **Contact enquiries** and mark them resolved after responding through the school’s authorised communication process. Deleting an enquiry also deletes its notification queue records; audit logs retain only operation metadata. For correction requests, verify the requester and use the authorised operations process described in the maintenance guide; the portal deliberately does not rewrite the original submitted message. Check **Notification delivery** for pending/failed notifications and retry due items after resolving provider configuration.
+Review messages in **Enquiries** and mark them resolved after responding through the school’s authorised communication process. Deleting an enquiry also deletes its notification queue records; audit logs retain only operation metadata. For correction requests, verify the requester and use the authorised operations process described in the maintenance guide; the portal deliberately does not rewrite the original submitted message. The Notifications page appears only on a standalone set-up with a delivery provider.
 
 The **Educator email directory** is private. It tracks planned/active/suspended/deactivated mailboxes, their provider and linked educator. It does not provision a mailbox or reset its password. Perform those actions in Microsoft 365 or Google Workspace, then update the directory. Never store passwords, app passwords, tokens or recovery codes in notes.

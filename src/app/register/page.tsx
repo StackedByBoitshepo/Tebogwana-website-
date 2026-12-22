@@ -10,6 +10,9 @@ export default async function Register() {
   const shared = sharedAuth();
   const db = configured() && shared ? await serverClient() : null;
   const user = db ? (await db.auth.getUser()).data.user : null;
+  const { data: request } =
+    db && user ? await db.rpc("my_access_request") : { data: null };
+  const waiting = request === "Pending";
   return (
     <main id="main-content" className="container community-page">
       <p className="eyebrow dark">SCHOOL ACCESS</p>
@@ -18,7 +21,16 @@ export default async function Register() {
         Ask the school office for a single-use access code. Every account
         request is reviewed before school access is granted.
       </p>
-      {shared && !user ? (
+      {waiting ? (
+        <div className="community-form" role="status">
+          <h2>Your request is waiting for the school.</h2>
+          <p>
+            You are signed in as {user?.email}. There is nothing more to do:
+            once the school approves it, sign in and your learning library will
+            open. If it takes more than a few school days, contact the office.
+          </p>
+        </div>
+      ) : shared && !user ? (
         <SharedAccountForm enabled={configured()} />
       ) : (
         <RegistrationForm

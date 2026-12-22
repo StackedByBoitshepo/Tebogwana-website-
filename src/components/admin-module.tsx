@@ -56,10 +56,19 @@ export function AdminModule({
     [options, setOptions] = useState<Record<string, Option[]>>({});
   const [optionsLoading, setOptionsLoading] = useState(true);
   const editor = useRef<HTMLElement>(null);
+  const [dirty, setDirty] = useState(false);
+  // Closing the tab halfway through writing something asks first.
+  useEffect(() => {
+    if (!editing || !dirty) return;
+    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [editing, dirty]);
   const editingKey = editing ? editing.id || "new" : "";
   // The form opens above the list. From far down a long list that used to look
   // as if Edit had done nothing.
   useEffect(() => {
+    setDirty(false);
     if (!editingKey) return;
     editor.current?.scrollIntoView({ block: "start" });
     editor.current
@@ -213,7 +222,9 @@ export function AdminModule({
       await request(`/api/admin/${module}`, "PATCH", { id: row.id, value });
       setNotice(
         value.status === "published"
-          ? "Published. It is live on the website."
+          ? value.visibility === "restricted"
+            ? "Approved, but not on the website: only the office and the author can see it. To change that, choose Edit and set who can see it to Everyone."
+            : "Published. It is live on the website."
           : "Taken off the website. It is a draft again.",
       );
       await load();
@@ -566,7 +577,12 @@ export function AdminModule({
           <h2>
             {editing.id ? "Edit" : "New"} {config.singular}
           </h2>
-          <form key={editing.id || "new"} className="form" onSubmit={save}>
+          <form
+            key={editing.id || "new"}
+            className="form"
+            onSubmit={save}
+            onChange={() => setDirty(true)}
+          >
             <div className="admin-fields">
               {fields.map(fieldInput)}
               {config.publish && !ownProfile && (
@@ -588,11 +604,15 @@ export function AdminModule({
                       name="visibility"
                       defaultValue={
                         stringify(editing.visibility) ||
-                        (role === "educator" ? "restricted" : "public")
+                        (module === "documents" && role === "educator"
+                          ? "restricted"
+                          : "public")
                       }
                     >
                       <option value="public">Everyone</option>
-                      <option value="restricted">Staff only</option>
+                      <option value="restricted">
+                        Only the office and the author
+                      </option>
                     </select>
                   </label>
                 </>
@@ -608,7 +628,13 @@ export function AdminModule({
                 type="button"
                 className="button button-outline"
                 disabled={busy}
-                onClick={() => setEditing(null)}
+                onClick={() => {
+                  if (
+                    !dirty ||
+                    window.confirm("Leave without saving what you changed?")
+                  )
+                    setEditing(null);
+                }}
               >
                 Cancel
               </button>
@@ -717,9 +743,11 @@ export function AdminModule({
                 ) : (
                   <tr>
                     <td colSpan={columns.length + 1} className="data-empty">
-                      {filters.q || filters.status
-                        ? "Nothing matches. Clear the search to see everything."
-                        : "Nothing here yet."}
+                      {ownProfile
+                        ? "Your public profile has not been made yet. Ask an administrator to add you under Educators."
+                        : filters.q || filters.status
+                          ? "Nothing matches. Clear the search to see everything."
+                          : "Nothing here yet."}
                     </td>
                   </tr>
                 )}
@@ -925,10 +953,10 @@ function MediaUpload({
             File access
             <select name="visibility">
               <option value="restricted">
-                Restricted — signed staff downloads
+                Private: only the office and you
               </option>
               <option value="public">
-                Public — anyone with the link may access it
+                Public: can be shown on the website
               </option>
             </select>
             <small>

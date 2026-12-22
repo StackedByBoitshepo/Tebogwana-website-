@@ -119,6 +119,11 @@ export function apiError(error: unknown) {
     if (info)
       return Response.json({ error: info.message }, { status: info.status });
   }
+  if (error instanceof SyntaxError)
+    return Response.json(
+      { error: "That request could not be read. Refresh and try again." },
+      { status: 400 },
+    );
   console.error(
     "Request failed",
     error instanceof Error ? error.name : "Database or provider error",

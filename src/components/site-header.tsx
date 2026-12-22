@@ -56,7 +56,7 @@ export function SiteHeader() {
         </div>
       </div>
       <div className="container header-inner">
-        <Link href="/" className="brand" aria-label="Tebogwana home">
+        <Link href="/" className="brand">
           <span className="brand-crest">
             <Image
               src="/school-crest.svg?v=4"

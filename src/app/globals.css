@@ -1167,3 +1167,8 @@ em {
     padding: 20px;
   }
 }
+
+.content-card h2 a:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}

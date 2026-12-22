@@ -40,7 +40,7 @@ const valueNames: Record<string, string> = {
   draft: "Draft",
   published: "Live",
   public: "Everyone",
-  restricted: "Staff only",
+  restricted: "Office only",
   pending: "Waiting",
   resolved: "Done",
   INSERT: "Added",
@@ -52,7 +52,7 @@ export const valueName = (value: string) =>
   (value.endsWith("public-media")
     ? "Everyone"
     : value.endsWith("restricted-media")
-      ? "Staff only"
+      ? "Office only"
       : value);
 
 export function sentence(value: string) {

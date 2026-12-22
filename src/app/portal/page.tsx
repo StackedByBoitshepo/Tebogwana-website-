@@ -1,12 +1,14 @@
 import Link from "next/link";
 import { portalAccess } from "@/lib/access";
 import { MaterialUpload } from "@/components/material-upload";
+import { MaterialRemove } from "@/components/material-remove";
+import { isStaff } from "@/lib/portal-home";
 export default async function Library({
   searchParams,
 }: {
   searchParams: Promise<Record<string, string | undefined>>;
 }) {
-  const { db, role } = await portalAccess();
+  const { db, role, user } = await portalAccess();
   const filters = await searchParams;
   const page = Math.min(
     100000,
@@ -21,7 +23,7 @@ export default async function Library({
   }
   let query = db
     .from("teaching_materials")
-    .select("id,title,description,grade,subject,term,kind,created_at")
+    .select("id,title,description,grade,subject,term,kind,created_at,owner_id")
     .order("created_at", { ascending: false })
     .order("id", { ascending: false })
     .range(page * 24, page * 24 + 23);
@@ -39,9 +41,15 @@ export default async function Library({
     <>
       <h1>Learning library</h1>
       <p className="admin-hint">
-        Notes, past papers, assignments, homework and timetables. Approved
-        learners and parents can read materials for their assigned grade.
+        {isStaff(role)
+          ? "Notes, past papers, assignments, homework and timetables. Learners and parents see only their own grade."
+          : "Notes, past papers, assignments, homework and timetables for your grade."}
       </p>
+      {filters.removed && (
+        <p className="form-status" role="status">
+          Removed. Nobody can open it any more.
+        </p>
+      )}
       <form className="portal-toolbar">
         <label>
           Grade
@@ -85,7 +93,15 @@ export default async function Library({
               <h2>{item.title}</h2>
               <p>{item.kind}</p>
               <p className="preserve-lines">{item.description}</p>
-              <a href={`/api/portal/materials/${item.id}`}>Download PDF</a>
+              <p className="learning-actions">
+                <a href={`/api/portal/materials/${item.id}`}>
+                  Download PDF<span className="sr-only">: {item.title}</span>
+                </a>
+                {isStaff(role) &&
+                  (role !== "educator" || item.owner_id === user.id) && (
+                    <MaterialRemove id={item.id} title={item.title} />
+                  )}
+              </p>
             </article>
           ))}
         </div>
@@ -102,7 +118,7 @@ export default async function Library({
           )}
         </nav>
       )}
-      {!["learner", "parent"].includes(role) && <MaterialUpload />}
+      {isStaff(role) && <MaterialUpload />}
       <p className="community-note">
         Public policies, admissions forms and general documents remain available
         in <Link href="/resources">Resources & downloads</Link>.

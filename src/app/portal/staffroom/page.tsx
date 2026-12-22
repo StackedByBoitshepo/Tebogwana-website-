@@ -54,10 +54,10 @@ export default async function StaffroomPage() {
     ]),
   );
   const people = ids.length
-    ? await db.from("profiles").select("id,display_name").in("id", ids)
-    : { data: [], error: null };
-  const nameOf = (id: string) =>
-    people.data?.find((p) => p.id === id)?.display_name || "A staff member";
+    ? await db.rpc("staff_names", { p_ids: ids })
+    : { data: {} };
+  const names = (people.data || {}) as Record<string, string>;
+  const nameOf = (id: string) => names[id] || "A staff member";
 
   const threads: Post[] = (posts.data || []).map((post) => ({
     ...post,

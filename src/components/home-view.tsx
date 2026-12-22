@@ -19,6 +19,7 @@ export type HomeData = {
   live: number | null;
   events: number | null;
   failed: boolean;
+  onlyOwner?: boolean;
   posts:
     { id: string; body: string; created_at: string; author: string }[] | null;
   activity: {
@@ -38,6 +39,7 @@ export function HomeView({
   live,
   events,
   failed,
+  onlyOwner = false,
   posts,
   activity,
 }: HomeData) {
@@ -145,6 +147,13 @@ export function HomeView({
             </ul>
           ) : (
             !failed && <p className="admin-hint">You are all caught up.</p>
+          )}
+          {onlyOwner && (
+            <p className="home-foot">
+              You are the only super administrator. If you lose your phone,
+              nobody can let you back in.{" "}
+              <Link href="/portal/access">Invite a second one</Link>.
+            </p>
           )}
           {!failed && (
             <p className="home-foot">

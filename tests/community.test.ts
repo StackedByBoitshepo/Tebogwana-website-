@@ -98,15 +98,23 @@ test("teaching material validates grades, term and material types", () => {
   );
 });
 test("Speak Up exposes safety help and quick exit with no identity fields or enabled unconfigured submissions", () => {
-  const html = renderToStaticMarkup(
+  const closed = renderToStaticMarkup(
     createElement(SpeakUpForm, { enabled: false }),
   );
-  assert.match(html, /Quick exit/);
-  assert.match(html, /trusted adult now/);
-  assert.match(html, /tel:116/);
-  assert.doesNotMatch(html, /name="(?:name|email|ip|user_id)"/);
-  assert.match(html, /not open yet/);
-  assert.match(html, /<button[^>]*disabled/);
+  const open = renderToStaticMarkup(
+    createElement(SpeakUpForm, { enabled: true }),
+  );
+  for (const html of [closed, open]) {
+    assert.match(html, /Quick exit/);
+    assert.match(html, /trusted adult now/);
+    assert.match(html, /tel:116/);
+    assert.doesNotMatch(html, /name="(?:name|email|ip|user_id)"/);
+  }
+  // While nobody is reading reports there must be nothing to fill in, so a
+  // child cannot write one and believe it was sent.
+  assert.match(closed, /not open yet/);
+  assert.doesNotMatch(closed, /<form|<textarea|Send report/);
+  assert.match(open, /Send report/);
   const register = renderToStaticMarkup(
     createElement(RegistrationForm, { enabled: false }),
   );

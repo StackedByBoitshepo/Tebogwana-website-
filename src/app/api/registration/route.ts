@@ -19,10 +19,7 @@ export async function POST(request: Request) {
         error: authError,
       } = await db.auth.getUser();
       if (authError || !user || !user.email_confirmed_at || user.is_anonymous)
-        throw new HttpError(
-          401,
-          "Sign in with your verified Braintiq email first.",
-        );
+        throw new HttpError(401, "Please sign in first.");
       const { error } = await db.rpc("request_shared_school_access", {
         p_hash: hashCode(value.code),
       });
@@ -34,7 +31,7 @@ export async function POST(request: Request) {
       return Response.json(
         {
           message:
-            "Your request is awaiting school approval. After approval, sign in to open your learning library.",
+            "Request sent. It is awaiting school approval. After that, sign in to open your learning library.",
         },
         { status: 201, headers: privateHeaders },
       );

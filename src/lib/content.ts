@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { publicClient } from "./supabase/server";
 import { publicCollections, type BrowseFilters } from "./browse";
 import { currentMonth } from "./calendar";
@@ -69,6 +70,7 @@ export async function browsePublic(
 export async function getPublic(
   collection: string,
   limit = 100,
+  slug?: string,
 ): Promise<{ records: PublicRecord[]; state: "ready" | "setup" | "error" }> {
   const db = publicClient();
   if (!db) return { records: [], state: "setup" };
@@ -83,9 +85,9 @@ export async function getPublic(
     "documents",
   ];
   if (!allowed.includes(collection)) return { records: [], state: "error" };
-  const { data, error } = await db
-    .from(`public_${collection}`)
-    .select("*")
+  let query = db.from(`public_${collection}`).select("*");
+  if (slug) query = query.eq("slug", slug);
+  const { data, error } = await query
     .order(collection === "events" ? "starts_at" : "created_at", {
       ascending: collection === "events",
     })
@@ -96,7 +98,10 @@ export async function getPublic(
   }
   return { records: (data || []) as PublicRecord[], state: "ready" };
 }
-export async function settings(key: string): Promise<Record<string, unknown>> {
+// The footer and the page often want the same setting. Ask once per request.
+export const settings = cache(async function settings(
+  key: string,
+): Promise<Record<string, unknown>> {
   const db = publicClient();
   if (!db) return {};
   const { data } = await db
@@ -105,7 +110,7 @@ export async function settings(key: string): Promise<Record<string, unknown>> {
     .eq("key", key)
     .maybeSingle();
   return data?.value && typeof data.value === "object" ? data.value : {};
-}
+});
 export async function upcomingEvents(
   limit = 3,
 ): Promise<{ records: PublicRecord[]; state: "ready" | "setup" | "error" }> {

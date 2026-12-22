@@ -310,7 +310,7 @@
   align-items: center;
   gap: 0.75rem;
   margin: 0.25rem 0;
-  color: #7b8e82;
+  color: var(--muted);
   font-size: 0.8rem;
 }
 .auth-divider::before,

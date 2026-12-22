@@ -6,6 +6,7 @@ import { configured } from "@/lib/supabase/server";
 import { modules } from "@/lib/modules";
 import { AssetPreview } from "@/components/asset-preview";
 import { dateZA } from "@/lib/catalog";
+import { valueName } from "@/lib/portal-words";
 export default async function Preview({
   params,
 }: {
@@ -45,11 +46,11 @@ export default async function Preview({
         ← Back to {config.label.toLowerCase()}
       </Link>
       <div className="role-note mt-6">
-        Private staff preview · {record.status} · {record.visibility} access.
-        This preview does not publish or change the record.
+        Preview only. {valueName(record.status)}, visible to:{" "}
+        {valueName(record.visibility).toLowerCase()}.
       </div>
       <article className="prose admin-preview">
-        <h2>{record.title}</h2>
+        <h1>{record.title}</h1>
         {record.starts_at && (
           <p>
             {dateZA(record.starts_at, true)} · {record.location}

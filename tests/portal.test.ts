@@ -26,7 +26,7 @@ test("everyone lands in the right place after signing in", () => {
 });
 test("database names are shown in plain words", () => {
   assert.equal(valueName("super_admin"), "Super administrator");
-  assert.equal(valueName("tebogwana-restricted-media"), "Staff only");
+  assert.equal(valueName("tebogwana-restricted-media"), "Office only");
   assert.equal(placeName("staff_invitations"), "Staff invitations");
   assert.equal(greeting(new Date("2026-12-22T21:30:00Z")), "Good evening");
   assert.equal(greeting(new Date("2026-12-22T22:30:00Z")), "Good morning");

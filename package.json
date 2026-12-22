@@ -10,6 +10,7 @@
     "test": "tsx --test tests/*.test.ts",
     "test:db": "tsx --test tests/database.test.ts",
     "test:browser": "node tests/browser-smoke.mjs",
+    "test:e2e": "node tests/e2e/run.mjs",
     "test:live": "node --env-file-if-exists=.env.local scripts/live-acceptance.mjs",
     "bootstrap-admin": "node --env-file=.env.local scripts/bootstrap-admin.mjs"
   },

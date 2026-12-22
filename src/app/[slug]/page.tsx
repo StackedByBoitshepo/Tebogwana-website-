@@ -44,7 +44,7 @@ export default async function SchoolPage({
   }
   if (slug === "policies") filters.category = "Policy";
   const [content, collection, contact, documents] = await Promise.all([
-    getPublic("content_pages"),
+    getPublic("content_pages", 1, slug),
     "collection" in page
       ? browsePublic(page.collection, filters)
       : Promise.resolve(null),
@@ -194,8 +194,11 @@ export default async function SchoolPage({
                 notice awaiting that approval.
               </p>
               <p>
-                The staff portal uses essential session cookies. This
-                application does not install advertising or analytics cookies.
+                Signing in to the school portal uses a code sent to your email.
+                OmnitechWorks sends it for the school through the email provider
+                Resend, which processes your address to deliver it. The portal
+                uses essential session cookies only. This application does not
+                install advertising or analytics cookies.
               </p>
             </div>
           )}
@@ -204,8 +207,8 @@ export default async function SchoolPage({
               <div className="prose">
                 <h2>How can we help?</h2>
                 <p>
-                  Send an enquiry to the school administration. For your
-                  privacy, please do not include sensitive learner information.
+                  The school office can help with admissions, records and
+                  general questions.
                 </p>
                 {["address", "telephone", "email", "office_hours"].map((key) =>
                   typeof contact[key] === "string" && contact[key] ? (

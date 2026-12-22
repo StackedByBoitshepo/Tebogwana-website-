@@ -1,0 +1,626 @@
+// Signs in as each kind of person and uses the site the way they would.
+// Needs a build made for the test backend: npm run test:e2e does both.
+import { chromium } from "@playwright/test";
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { mkdir } from "node:fs/promises";
+import { startBackend } from "./backend.mjs";
+import { testTotp } from "../helpers/totp.mjs";
+
+const site = "http://localhost:3100";
+const backend = await startBackend();
+const server = spawn(
+  process.execPath,
+  ["node_modules/next/dist/bin/next", "start", "-p", "3100"],
+  { stdio: ["ignore", "pipe", "pipe"] },
+);
+let log = "";
+server.stdout.on("data", (d) => (log += d));
+server.stderr.on("data", (d) => (log += d));
+for (let i = 0; i < 60; i++) {
+  if (
+    await fetch(`${site}/login`).then(
+      (r) => r.ok,
+      () => false,
+    )
+  )
+    break;
+  await new Promise((r) => setTimeout(r, 500));
+}
+await mkdir("artifacts/e2e", { recursive: true });
+const browser = await chromium.launch({ channel: "msedge", headless: true });
+let failed = 0;
+const only = process.argv[2];
+async function step(title, work) {
+  if (only && !title.includes(only) && !title.startsWith("*")) return;
+  try {
+    await work();
+    console.log(`ok    ${title}`);
+  } catch (error) {
+    failed++;
+    console.log(
+      `FAIL  ${title}\n      ${String(error.message).split("\n").slice(0, 6).join("\n      ")}`,
+    );
+  }
+}
+const noise = [];
+// The page's own rules rightly block a local test backend, so they are lifted
+// here and checked separately against the deployed site.
+async function person(viewport = { width: 1280, height: 900 }) {
+  const context = await browser.newContext({
+    bypassCSP: true,
+    viewport,
+    permissions: ["clipboard-read", "clipboard-write"],
+  });
+  const page = await context.newPage();
+  page.setDefaultTimeout(9000);
+  page.on("pageerror", (e) => noise.push(`${page.url()} ${e.message}`));
+  page.on("console", (m) => {
+    if (m.type() === "error" && !/status of 4\d\d/.test(m.text()))
+      noise.push(`${page.url()} ${m.text().slice(0, 200)}`);
+  });
+  page.on("response", (r) => {
+    if (r.status() >= 500) noise.push(`${r.status()} ${r.url()}`);
+  });
+  page.on("dialog", (d) => d.accept());
+  return page;
+}
+const lastCode = (email) =>
+  backend.mail
+    .filter((m) => m.to[0] === email)
+    .at(-1)
+    ?.subject.match(/^\d{3} \d{3}/)?.[0];
+async function signIn(page, email, start = "/login") {
+  await backend.skipWait();
+  const before = backend.mail.length;
+  await page.goto(site + start);
+  await page.getByLabel("Email address").fill(email);
+  await page.getByRole("button", { name: "Email me a code" }).click();
+  await page.getByRole("heading", { name: "Check your email" }).waitFor();
+  for (let i = 0; i < 40 && backend.mail.length === before; i++)
+    await page.waitForTimeout(100);
+  await page.getByLabel("Six-digit code").fill(lastCode(email));
+}
+const secret = "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP";
+const heading = (page, name) =>
+  page.getByRole("heading", { name, level: 1 }).waitFor();
+const pdf = {
+  name: "notes.pdf",
+  mimeType: "application/pdf",
+  buffer: Buffer.from("%PDF-1.4\n%test file for the library\n"),
+};
+const png = {
+  name: "photo.png",
+  mimeType: "image/png",
+  buffer: Buffer.from(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+    "base64",
+  ),
+};
+
+await backend.addUser("head@example.invalid", "Head Teacher", "super_admin");
+await backend.addUser("office@example.invalid", "Office Admin", "school_admin");
+await backend.addUser("learner@example.invalid", "Learner Nine", "learner", 9);
+await backend.addUser("outsider@example.invalid");
+
+const head = await person(),
+  teacher = await person(),
+  learner = await person({ width: 390, height: 844 });
+try {
+  await step("* principal signs in and sets up two-step", async () => {
+    await signIn(head, "head@example.invalid");
+    await head
+      .getByRole("button", { name: "I have the app, continue" })
+      .click();
+    await head.getByLabel("Six-digit code from the app").fill("000000");
+    await head.getByText("That code did not work").waitFor();
+    await head.getByLabel("Six-digit code from the app").fill(testTotp(secret));
+    await head.waitForURL("**/admin");
+    await head.getByRole("heading", { name: /Head Teacher/ }).waitFor();
+  });
+  await step("signed-in people skip the sign-in page", async () => {
+    await head.goto(`${site}/login`);
+    await head.waitForURL("**/admin");
+  });
+  await step("* principal invites a teacher", async () => {
+    await head.goto(`${site}/portal/access`);
+    await head.getByLabel("Full name").fill("Thandi Teacher");
+    await head.getByLabel("Email address").fill("Teacher@example.invalid");
+    await head.getByRole("button", { name: "Send invitation" }).click();
+    await head
+      .getByText("Invitation sent to teacher@example.invalid")
+      .waitFor();
+    assert.match(backend.mail.at(-1).text, /invited/);
+    await head.getByText("Code sent, not used yet").waitFor();
+  });
+  await step("sending again straight away says so", async () => {
+    await head.getByRole("button", { name: "Send a new code" }).click();
+    await head.getByText("no new code was sent").waitFor();
+  });
+  await step("* teacher accepts and lands in the workspace", async () => {
+    await signIn(teacher, "teacher@example.invalid", "/auth/invite");
+    await teacher.waitForURL("**/admin");
+    await teacher.getByRole("heading", { name: /Thandi Teacher/ }).waitFor();
+    assert.equal(
+      await teacher.getByRole("link", { name: "Invite & approve" }).count(),
+      0,
+    );
+  });
+  await step("* staffroom: post, reply, names, delete", async () => {
+    await head.goto(`${site}/portal/staffroom`);
+    await head
+      .getByLabel("Message to all staff")
+      .fill("Meeting at 14:30 <b>today</b>");
+    await head.getByRole("button", { name: "Post", exact: true }).click();
+    await head.getByText("Meeting at 14:30 <b>today</b>").waitFor();
+    assert.equal(
+      await head.getByLabel("Message to all staff").inputValue(),
+      "",
+    );
+    await teacher.goto(`${site}/portal/staffroom`);
+    await teacher.getByText("Head Teacher").first().waitFor();
+    await teacher.getByRole("button", { name: "Reply" }).click();
+    await teacher.getByLabel("Your reply").fill("I will be there");
+    await teacher.getByRole("button", { name: "Reply" }).click();
+    await teacher.getByText("I will be there").waitFor();
+    assert.equal(
+      await teacher.getByRole("button", { name: "Delete post" }).count(),
+      0,
+    );
+    assert.equal(
+      await teacher.getByRole("button", { name: "Pin post" }).count(),
+      0,
+    );
+    await head.reload();
+    await head.getByRole("button", { name: "Pin post" }).click();
+    await head.getByText("Pinned").waitFor();
+  });
+  await step("teacher cannot pin through the database", async () => {
+    const id = (
+      await backend.db.query(
+        "select id from auth.users where email='teacher@example.invalid'",
+      )
+    ).rows[0].id;
+    await backend.db.query(
+      "insert into tebogwana.staff_posts(author_id,body) values($1,'mine')",
+      [id],
+    );
+    await assert.rejects(() =>
+      backend.db.transaction(async (tx) => {
+        await tx.query(
+          "select set_config('request.jwt.claim.sub',$1,true),set_config('request.jwt.claims',$2,true)",
+          [id, JSON.stringify({ sub: id, aal: "aal1" })],
+        );
+        await tx.exec("set local role authenticated");
+        const done = await tx.query(
+          "update public.tebogwana_staff_posts set pinned=true where author_id=$1 returning id",
+          [id],
+        );
+        if (!done.rows.length) throw new Error("blocked");
+      }),
+    );
+  });
+  await step(
+    "teacher writes a draft, principal publishes, public sees it",
+    async () => {
+      await teacher.goto(`${site}/admin/announcements?new=1`);
+      await teacher.getByLabel(/^Title/).fill("Robotics open day");
+      await teacher
+        .getByLabel(/^Content/)
+        .fill("Bring a friend.\n\nDoors open at nine.");
+      await teacher.getByRole("button", { name: "Save", exact: true }).click();
+      await teacher.getByText("Draft saved for administrator review").waitFor();
+      await head.goto(`${site}/admin`);
+      await head.getByText("announcement is waiting to be published").click();
+      await head.getByRole("button", { name: "Publish", exact: true }).click();
+      await head.getByText("It is live on the website").waitFor();
+      const visitor = await person();
+      await visitor.goto(`${site}/news`);
+      await visitor.getByText("Robotics open day").first().waitFor();
+      await visitor
+        .getByRole("textbox", { name: "Search news" })
+        .fill("robotics");
+      await visitor
+        .getByRole("search", { name: "Find news" })
+        .getByRole("button", { name: "Search", exact: true })
+        .click();
+      await visitor
+        .getByRole("link", { name: /Robotics open day/ })
+        .first()
+        .click();
+      await visitor.getByText("Doors open at nine.").waitFor();
+      await teacher.reload();
+      assert.ok(
+        await teacher.getByRole("button", { name: "Edit" }).isDisabled(),
+      );
+    },
+  );
+  await step("event form refuses an end before its start", async () => {
+    await head.goto(`${site}/admin/events?new=1`);
+    await head.getByLabel(/^Title/).fill("Sports day");
+    await head.getByLabel(/^Starts/).fill("2027-03-02T09:00");
+    await head.getByLabel(/^Ends/).fill("2027-03-01T09:00");
+    await head.getByLabel(/^Location/).fill("Field");
+    await head.getByRole("button", { name: "Save", exact: true }).click();
+    await head.getByText("End must be after start").first().waitFor();
+    await head.getByLabel(/^Ends/).fill("2027-03-02T15:00");
+    await head.getByLabel("Show it on the website?").selectOption("published");
+    await head.getByRole("button", { name: "Save", exact: true }).click();
+    await head.getByText("Saved.").waitFor();
+    const visitor = await person();
+    await visitor.goto(`${site}/events?view=calendar&month=2027-03`);
+    await visitor.getByText("Sports day").first().waitFor();
+  });
+  await step("photo upload, then a gallery item needs consent", async () => {
+    await head.goto(`${site}/admin/media_assets`);
+    await head.getByText("Upload a file").click();
+    await head.getByLabel("Asset title").fill("Workshop");
+    await head.locator("input[name=file]").setInputFiles(png);
+    await head.getByLabel("File access").selectOption("public");
+    await head.getByLabel(/I have recorded the necessary/).check();
+    await head
+      .getByRole("button", { name: "Upload to school storage" })
+      .click();
+    await head.getByText("File uploaded").waitFor();
+    await head.goto(`${site}/admin/gallery_items`);
+    await head.getByRole("button", { name: /Add gallery item/ }).click();
+    await head.getByLabel(/^Title/).fill("In the workshop");
+    await head.getByLabel(/^Photo or file/).selectOption({ label: "Workshop" });
+    await head.getByLabel("Show it on the website?").selectOption("published");
+    await head.getByRole("button", { name: "Save", exact: true }).click();
+    await head
+      .getByText("Publication authorisation is required")
+      .first()
+      .waitFor();
+    await head.getByLabel(/Authorisation to publish/).check();
+    await head.getByRole("button", { name: "Save", exact: true }).click();
+    await head.getByText("Saved.").waitFor();
+  });
+  await step("a disguised file is refused", async () => {
+    await head.goto(`${site}/admin/media_assets`);
+    await head.getByText("Upload a file").click();
+    await head.getByLabel("Asset title").fill("Bad");
+    await head.locator("input[name=file]").setInputFiles({
+      ...png,
+      buffer: Buffer.from("<script>alert(1)</script>"),
+    });
+    await head
+      .getByRole("button", { name: "Upload to school storage" })
+      .click();
+    await head.getByText("do not match its declared type").waitFor();
+  });
+  await step("* teacher shares material for grade 9", async () => {
+    await teacher.goto(`${site}/portal`);
+    const form = teacher.locator("#upload");
+    await form.getByLabel("Title").fill("Forces notes");
+    await form.getByLabel("Grade").selectOption("9");
+    await form.getByLabel("Subject").fill("Science");
+    await form.locator("input[type=file]").setInputFiles(pdf);
+    await form.getByRole("button", { name: "Share with the grade" }).click();
+    await teacher.getByText("Shared.").waitFor();
+    await teacher.getByRole("heading", { name: "Forces notes" }).waitFor();
+  });
+  await step("learner reads their grade and nothing else", async () => {
+    await signIn(learner, "learner@example.invalid");
+    await learner.waitForURL("**/portal");
+    await learner.getByRole("heading", { name: "Forces notes" }).waitFor();
+    const [file] = await Promise.all([
+      learner.waitForEvent("download"),
+      learner.getByRole("link", { name: /Download/ }).click(),
+    ]);
+    assert.match(
+      file.suggestedFilename(),
+      /forces/i,
+      `downloaded as ${file.suggestedFilename()}`,
+    );
+    assert.equal(await learner.locator("#upload").count(), 0);
+    for (const path of ["/admin", "/portal/staffroom", "/admin/profiles"]) {
+      await learner.goto(site + path);
+      await learner.waitForURL("**/auth/denied");
+    }
+    await backend.db.exec("update tebogwana.teaching_materials set grade=10");
+    await learner.goto(`${site}/portal`);
+    assert.equal(
+      await learner.getByRole("heading", { name: "Forces notes" }).count(),
+      0,
+    );
+  });
+  await step("teacher removes their own material", async () => {
+    await teacher.goto(`${site}/portal`);
+    await teacher.getByRole("button", { name: /Remove/ }).click();
+    await teacher.getByText("Removed").waitFor();
+    assert.equal(
+      await teacher.getByRole("heading", { name: "Forces notes" }).count(),
+      0,
+    );
+  });
+  await step("learner code: request, approve, sign in", async () => {
+    await head.goto(`${site}/portal/access`);
+    await head.getByRole("button", { name: "Make a code" }).click();
+    const code = await head.locator(".access-code code").textContent();
+    const id = (
+      await backend.db.query(
+        "select id from auth.users where email='outsider@example.invalid'",
+      )
+    ).rows[0].id;
+    // Google is outside this test, so the session it would give is made here.
+    const visitor = await person();
+    const session = await fetch(`${backend.base}/auth/v1/token`, {
+      method: "POST",
+      body: JSON.stringify({ refresh_token: `${id}:aal1` }),
+    }).then((r) => r.json());
+    await visitor.context().addCookies([
+      {
+        name: "sb-127-auth-token",
+        value: `base64-${Buffer.from(JSON.stringify(session)).toString("base64url")}`,
+        url: site,
+      },
+    ]);
+    await visitor.goto(`${site}/register`);
+    await visitor.getByLabel("School-issued access code").fill(code);
+    await visitor.getByLabel(/I understand/).check();
+    await visitor.getByRole("button", { name: "Request approval" }).click();
+    await visitor.getByText("awaiting school approval").waitFor();
+    await visitor.reload();
+    await visitor.getByText(/waiting for the school|awaiting/i).waitFor();
+    await head.reload();
+    await head.getByRole("button", { name: "Approve" }).click();
+    await head.getByText("now has access").waitFor();
+    await visitor.goto(`${site}/portal`);
+    await heading(visitor, "Learning library");
+  });
+  await step("safety team: appoint, report, reply, check", async () => {
+    await head.goto(`${site}/portal/access`);
+    await head
+      .getByLabel("Staff member")
+      .selectOption({ label: "Head Teacher" });
+    await head.getByRole("button", { name: "Add to safety team" }).click();
+    await head.getByText("Added to the safety team").waitFor();
+    await backend.db.exec(
+      "update tebogwana_private.safety_config set enabled=true,policy_url='https://example.invalid/policy',retention_days=365",
+    );
+    const visitor = await person({ width: 390, height: 844 });
+    await visitor.goto(`${site}/speak-up`);
+    await visitor.getByLabel("Type of incident").selectOption("verbal");
+    await visitor.getByLabel("Where did it happen?").fill("Block B");
+    await visitor.getByLabel("When did it happen?").fill("Monday");
+    await visitor
+      .getByLabel("What happened?")
+      .fill("Someone was shouting at younger learners.");
+    await visitor.locator("input[name=photo]").setInputFiles(png);
+    await visitor.getByRole("button", { name: "Send report" }).click();
+    const code = await visitor.locator(".reference-receipt code").textContent();
+    await head.goto(`${site}/portal/safety`);
+    await head.locator("summary", { hasText: "verbal" }).click();
+    await head
+      .getByLabel("Reply visible to the reference-code holder")
+      .fill("Thank you. We are acting on this.");
+    await head.getByRole("button", { name: /Save status/ }).click();
+    await head.getByText("Report updated").waitFor();
+    await visitor
+      .getByRole("button", { name: "Check for a reply" })
+      .first()
+      .click();
+    await visitor.getByLabel("Your private reference code").fill(code);
+    await visitor
+      .locator("form")
+      .getByRole("button", { name: "Check for a reply" })
+      .click();
+    await visitor.getByText("We are acting on this").waitFor();
+  });
+  await step("office administrator: publishing yes, access no", async () => {
+    const office = await person();
+    await signIn(office, "office@example.invalid");
+    await office
+      .getByRole("button", { name: "I have the app, continue" })
+      .click();
+    await office
+      .getByLabel("Six-digit code from the app")
+      .fill(testTotp(secret));
+    await office.waitForURL("**/admin");
+    for (const path of [
+      "/admin/profiles",
+      "/admin/user_roles",
+      "/admin/website_settings",
+    ]) {
+      await office.goto(site + path);
+      await office.getByText("get you back on course").waitFor();
+    }
+    await office.goto(`${site}/portal/access`);
+    await office.getByText("Super administrator access is required").waitFor();
+    const blocked = await office.request.post(`${site}/api/portal/access`, {
+      headers: { Origin: site },
+      data: {
+        action: "invite-staff",
+        email: "x@example.invalid",
+        name: "Xx",
+        role: "super_admin",
+      },
+    });
+    assert.equal(blocked.status(), 403);
+  });
+  await step("every workspace page loads for the principal", async () => {
+    for (const m of [
+      "announcements",
+      "events",
+      "content_pages",
+      "educators",
+      "departments",
+      "gallery_items",
+      "documents",
+      "media_assets",
+      "school_projects",
+      "project_media",
+      "project_categories",
+      "profiles",
+      "user_roles",
+      "educator_email_accounts",
+      "contact_enquiries",
+      "website_settings",
+      "audit_logs",
+      "notification_outbox",
+    ]) {
+      const response = await head.goto(`${site}/admin/${m}`);
+      assert.equal(response.status(), 200, m);
+      await head.waitForLoadState("networkidle");
+      assert.equal(
+        await head.locator(".form-error").count(),
+        0,
+        `${m} shows an error`,
+      );
+      assert.equal(
+        await head.getByRole("heading", { level: 1 }).count(),
+        1,
+        `${m} needs one main heading`,
+      );
+    }
+  });
+  await step("an enquiry can be marked done and deleted", async () => {
+    await backend.db.query(
+      "select tebogwana.submit_enquiry('Parent','p@example.invalid','Hours','What are your office hours?',repeat('a',64))",
+    );
+    await head.goto(`${site}/admin/contact_enquiries`);
+    await head.getByRole("button", { name: "Edit" }).click();
+    await head.getByLabel("Status").last().selectOption("resolved");
+    await head.getByRole("button", { name: "Save", exact: true }).click();
+    await head.getByText("Saved.").waitFor();
+    await head.getByRole("button", { name: "Delete" }).click();
+    await head.getByText("Deleted.").waitFor();
+  });
+  await step("double click posts once", async () => {
+    await head.goto(`${site}/portal/staffroom`);
+    await head.getByLabel("Message to all staff").fill("Only once please");
+    await head.getByRole("button", { name: "Post", exact: true }).dblclick();
+    await head.waitForTimeout(900);
+    assert.equal(
+      (
+        await backend.db.query(
+          "select count(*)::int n from tebogwana.staff_posts where body='Only once please'",
+        )
+      ).rows[0].n,
+      1,
+    );
+  });
+  await step(
+    "a learner calling the database directly gets nothing",
+    async () => {
+      const id = (
+        await backend.db.query(
+          "select id from auth.users where email='learner@example.invalid'",
+        )
+      ).rows[0].id;
+      const { access_token } = await fetch(`${backend.base}/auth/v1/token`, {
+        method: "POST",
+        body: JSON.stringify({ refresh_token: `${id}:aal2` }),
+      }).then((r) => r.json());
+      const api = (path, method = "GET", body) =>
+        fetch(`${backend.base}/rest/v1/tebogwana_${path}`, {
+          method,
+          body: body && JSON.stringify(body),
+          headers: {
+            Authorization: `Bearer ${access_token}`,
+            Prefer: "return=representation",
+          },
+        }).then(async (r) => ({ status: r.status, body: await r.json() }));
+      for (const table of [
+        "staff_posts",
+        "staff_replies",
+        "staff_invitations",
+        "contact_enquiries",
+        "audit_logs",
+        "user_roles",
+        "registration_requests",
+        "school_access_codes",
+        "safety_members",
+        "announcements",
+      ])
+        assert.deepEqual((await api(table)).body, [], table);
+      const profiles = (await api("profiles")).body;
+      assert.deepEqual(
+        profiles.map((p) => p.id),
+        [id],
+        "only their own profile",
+      );
+      assert.equal(
+        (await api("user_roles", "POST", { user_id: id, role: "super_admin" }))
+          .status,
+        403,
+      );
+      assert.deepEqual(
+        (
+          await api(`user_roles?user_id=eq.${id}`, "PATCH", {
+            role: "super_admin",
+          })
+        ).body,
+        [],
+      );
+      assert.deepEqual(
+        (await api(`profiles?id=eq.${id}`, "PATCH", { grade: 12 })).body,
+        [],
+      );
+      assert.equal(
+        (await api("staff_posts", "POST", { author_id: id, body: "hi" }))
+          .status,
+        403,
+      );
+      const rpc = (name, args) =>
+        fetch(`${backend.base}/rest/v1/rpc/tebogwana_${name}`, {
+          method: "POST",
+          body: JSON.stringify(args),
+          headers: { Authorization: `Bearer ${access_token}` },
+        });
+      assert.equal((await rpc("safety_inbox", {})).status, 403);
+      assert.equal(
+        (
+          await rpc("issue_school_code", {
+            p_email: "head@example.invalid",
+            p_hash: "a".repeat(64),
+            p_minutes: 15,
+          })
+        ).status,
+        403,
+      );
+      const everyone = (
+        await backend.db.query("select id from tebogwana.profiles")
+      ).rows.map((r) => r.id);
+      assert.deepEqual(
+        await (await rpc("staff_names", { p_ids: everyone })).json(),
+        {},
+      );
+    },
+  );
+  await step("someone can change their own name", async () => {
+    await teacher.goto(`${site}/portal/account`);
+    await teacher.getByLabel("Your name").fill("Ms Thandi");
+    await teacher.getByRole("button", { name: "Save name" }).click();
+    await teacher.getByText("Name saved").waitFor();
+    await teacher.goto(`${site}/admin`);
+    await teacher.getByRole("heading", { name: /Ms Thandi/ }).waitFor();
+  });
+  await step("access removed takes effect at once", async () => {
+    await backend.db.exec(
+      "update tebogwana.profiles set active=false where display_name in ('Thandi Teacher','Ms Thandi')",
+    );
+    await teacher.goto(`${site}/portal/staffroom`);
+    assert.match(teacher.url(), /denied/);
+    await teacher.getByRole("button", { name: "Sign out" }).click();
+    await teacher.waitForURL("**/login");
+  });
+  await step("sign out ends the session", async () => {
+    await head.goto(`${site}/admin`);
+    await head.getByRole("button", { name: "Sign out" }).first().click();
+    await head.waitForURL("**/login");
+    await head.goto(`${site}/admin`);
+    await head.waitForURL("**/login");
+  });
+  await step("no browser errors or server faults along the way", async () => {
+    assert.deepEqual([...new Set(noise)], []);
+  });
+} finally {
+  await browser.close();
+  server.kill();
+  await backend.close();
+}
+if (failed) console.log("\nserver log:\n", log.slice(-1500));
+console.log(failed ? `\n${failed} failed` : "\nAll journeys passed");
+process.exit(failed ? 1 : 0);
