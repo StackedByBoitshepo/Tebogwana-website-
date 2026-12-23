@@ -658,6 +658,108 @@ try {
     await head.getByRole("button", { name: "Save", exact: true }).click();
     await head.getByText("Saved. It is live on the website.").waitFor();
   });
+  await step("an educator's picture reaches every public page", async () => {
+    // As large as a phone takes them, not a tiny sample.
+    const plain = Buffer.from(
+      await head.evaluate(() => {
+        const canvas = document.createElement("canvas");
+        [canvas.width, canvas.height] = [4032, 3024];
+        const paint = canvas.getContext("2d");
+        // Soft colour with grain, which is what a camera produces.
+        const dots = paint.createImageData(4032, 3024);
+        for (let i = 0; i < dots.data.length; i += 4) {
+          const at = i / 4,
+            grain = Math.random() * 16;
+          dots.data[i] = 60 + (at % 4032) / 32 + grain;
+          dots.data[i + 1] = 80 + at / 4032 / 32 + grain;
+          dots.data[i + 2] = 150 + grain;
+          dots.data[i + 3] = 255;
+        }
+        paint.putImageData(dots, 0, 0);
+        return canvas.toDataURL("image/jpeg", 0.95).split(",")[1];
+      }),
+      "base64",
+    );
+    // Held upright, so the phone notes that it needs turning, and where it was.
+    const note = Buffer.from(
+      "Exif\0\0MM\0*\0\0\0\b\0\x02" +
+        "\x01\x0e\0\x02\0\0\0\x10\0\0\0\x26" +
+        "\x01\x12\0\x03\0\0\0\x01\0\x06\0\0" +
+        "\0\0\0\0HOME-ADDRESS-01\0",
+      "latin1",
+    );
+    const photo = Buffer.concat([
+      plain.subarray(0, 2),
+      Buffer.from([
+        0xff,
+        0xe1,
+        (note.length + 2) >> 8,
+        (note.length + 2) & 255,
+      ]),
+      note,
+      plain.subarray(2),
+    ]);
+    await head.goto(`${site}/admin/educators`);
+    await head.getByRole("button", { name: /Add educator/ }).click();
+    await head.getByLabel(/^Full name/).fill("Palesa Picture");
+    await head.getByLabel(/^Position/).fill("Teacher");
+    await head.getByLabel("Show it on the website?").selectOption("published");
+    await head.getByRole("button", { name: "Save", exact: true }).click();
+    await head.getByText("Saved. It is live on the website.").waitFor();
+    // Already on the website without one, and given a picture afterwards.
+    await head
+      .getByRole("row", { name: /Palesa Picture/ })
+      .getByRole("button", { name: "Edit" })
+      .click();
+    await head.locator("input[name=media_id_file]").setInputFiles({
+      name: "IMG_2041.JPG",
+      mimeType: "image/jpeg",
+      buffer: photo,
+    });
+    await head.getByRole("button", { name: "Save", exact: true }).click();
+    await head.getByText("Saved. It is live on the website.").waitFor();
+    const visitor = await person({ width: 390, height: 844 });
+    for (const path of ["educators", ""]) {
+      await visitor.goto(`${site}/${path}`);
+      const shown = visitor.getByRole("img", {
+        name: "Palesa Picture",
+        exact: true,
+      });
+      await shown.scrollIntoViewIfNeeded();
+      await visitor.waitForFunction(
+        (image) => image.complete && image.naturalWidth > 0,
+        await shown.elementHandle(),
+      );
+    }
+    await visitor.goto(`${site}/educators`);
+    await visitor.getByRole("link", { name: "Palesa Picture" }).last().click();
+    await visitor.waitForURL("**/educators/*");
+    const large = visitor.getByRole("img", {
+      name: "Palesa Picture",
+      exact: true,
+    });
+    await large.scrollIntoViewIfNeeded();
+    await visitor.waitForFunction(
+      (image) => image.complete && image.naturalWidth > 0,
+      await large.elementHandle(),
+    );
+    assert.deepEqual(
+      await large.evaluate((image) => [
+        image.naturalWidth,
+        image.naturalHeight,
+      ]),
+      [1800, 2400],
+    );
+    const stored = await (
+      await visitor.request.get(`${site}${await large.getAttribute("src")}`)
+    ).body();
+    assert.ok(
+      stored.length < photo.length / 2,
+      `the picture is made smaller: ${photo.length} to ${stored.length}`,
+    );
+    assert.ok(photo.includes("HOME-ADDRESS"));
+    assert.ok(!stored.includes("HOME-ADDRESS"), "where it was taken is gone");
+  });
   await step("a disguised file is refused", async () => {
     await head.goto(`${site}/admin/media_assets`);
     await head.locator("input[name=file]").setInputFiles({

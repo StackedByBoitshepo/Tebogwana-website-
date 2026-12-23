@@ -20,6 +20,31 @@ export async function askServer(url: string, method: string, value: unknown) {
   return data;
 }
 
+// Phone photos are far larger than any page needs, and they can carry the
+// place they were taken. The school gets a smaller copy without either.
+async function tidyPhoto(file: File): Promise<Blob> {
+  try {
+    const photo = await createImageBitmap(file, {
+      imageOrientation: "from-image",
+    });
+    const scale = Math.min(1, 2400 / Math.max(photo.width, photo.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(photo.width * scale);
+    canvas.height = Math.round(photo.height * scale);
+    canvas
+      .getContext("2d")!
+      .drawImage(photo, 0, 0, canvas.width, canvas.height);
+    photo.close();
+    const copy = await new Promise<Blob | null>((done) =>
+      canvas.toBlob(done, "image/jpeg", 0.88),
+    );
+    if (!copy) throw new Error("No copy");
+    return copy;
+  } catch {
+    throw new Error("That photo could not be opened. Choose another one.");
+  }
+}
+
 // One way to send a file, used by every form in the workspace.
 export async function sendFile(
   file: File,
@@ -28,13 +53,14 @@ export async function sendFile(
 ): Promise<{ path: string; mime: string }> {
   const found = await inspectFile(file, allowed);
   if ("problem" in found) throw new Error(found.problem);
+  const content = found.mime === "image/jpeg" ? await tidyPhoto(file) : file;
   const signed = await askServer(start.url, "POST", {
     ...start.value,
     mime: found.mime,
   });
   const { error } = await browserClient()
     .storage.from(signed.bucket)
-    .uploadToSignedUrl(signed.path, signed.token, file, {
+    .uploadToSignedUrl(signed.path, signed.token, content, {
       contentType: found.mime,
     });
   if (error)

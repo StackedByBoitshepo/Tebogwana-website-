@@ -178,6 +178,7 @@ export function AdminModule({
     if (!editing) return;
     setBusy(true);
     setError("");
+    setNotice("");
     const data = new FormData(event.currentTarget);
     const value: Record<string, unknown> = {};
     try {
@@ -259,6 +260,7 @@ export function AdminModule({
       return;
     setBusy(true);
     setError("");
+    setNotice("");
     try {
       await askServer(
         module === "media_assets"
@@ -278,6 +280,7 @@ export function AdminModule({
   async function publish(row: Row) {
     setBusy(true);
     setError("");
+    setNotice("");
     try {
       const value: Record<string, unknown> = {};
       for (const field of config.fields)
@@ -542,6 +545,7 @@ export function AdminModule({
               onClick={() => {
                 setEditing({ id: "" });
                 setError("");
+                setNotice("");
               }}
             >
               <Plus size={16} />
@@ -822,6 +826,7 @@ export function AdminModule({
                                 onClick={() => {
                                   setEditing(row);
                                   setError("");
+                                  setNotice("");
                                 }}
                               >
                                 Edit
