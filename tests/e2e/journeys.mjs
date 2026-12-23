@@ -70,8 +70,8 @@ const lastCode = (email) =>
     .filter((m) => m.to[0] === email)
     .at(-1)
     ?.subject.match(/^\d{3} \d{3}/)?.[0];
-async function signIn(page, email, start = "/login") {
-  await backend.skipWait();
+async function signIn(page, email, start = "/login", skip = true) {
+  if (skip) await backend.skipWait();
   const before = backend.mail.length;
   await page.goto(site + start);
   await page.getByLabel("Email address").fill(email);
@@ -150,6 +150,26 @@ try {
     await page.waitForURL("**/auth/mfa**");
     await page.context().close();
   });
+  await step("wrong addresses are real 404s with a way back", async () => {
+    const page = await person({ width: 390, height: 844 });
+    for (const path of ["/no-such-page", "/news/no-such-story", "/a/b/c"]) {
+      const reply = await page.goto(site + path);
+      assert.equal(reply.status(), 404, path);
+      await page.getByRole("heading", { name: "missing part" }).waitFor();
+    }
+    await page.getByRole("link", { name: "Back to the home page" }).click();
+    await page.waitForURL(`${site}/`);
+    await heading(page, /Embracing/);
+    await page.context().close();
+    // In the workspace the menu stays, so people are not thrown out of it.
+    await head.goto(`${site}/admin/no-such-thing`);
+    await head
+      .getByRole("heading", { name: "That page is not in your workspace." })
+      .waitFor();
+    assert.ok(
+      await head.getByRole("link", { name: "Staffroom" }).first().count(),
+    );
+  });
   await step("signed-in people skip the sign-in page", async () => {
     await head.goto(`${site}/login`);
     await head.waitForURL("**/admin");
@@ -162,15 +182,21 @@ try {
     await head
       .getByText("Invitation sent to teacher@example.invalid")
       .waitFor();
-    assert.match(backend.mail.at(-1).text, /invited/);
-    await head.getByText("Code sent, not used yet").waitFor();
+    const invitation = backend.mail.at(-1);
+    assert.match(invitation.subject, /invited to the Tebogwana staff portal/);
+    assert.match(invitation.html, /href="[^"]+\/auth\/invite"/);
+    // A code here could never be used: the page sends its own.
+    assert.doesNotMatch(invitation.text, /\b\d{3} ?\d{3}\b/);
+    await head.getByText("Invited, not joined yet").waitFor();
   });
   await step("sending again straight away says so", async () => {
-    await head.getByRole("button", { name: "Send a new code" }).click();
-    await head.getByText("no new code was sent").waitFor();
+    await head.getByRole("button", { name: "Send again" }).click();
+    await head.getByText("no email was sent").waitFor();
   });
   await step("* teacher accepts and lands in the workspace", async () => {
-    await signIn(teacher, "teacher@example.invalid", "/auth/invite");
+    // Straight after the invitation, with no pause allowed for: somebody who
+    // opens it at once must still be sent a code.
+    await signIn(teacher, "teacher@example.invalid", "/auth/invite", false);
     await teacher.waitForURL("**/admin");
     await teacher.getByRole("heading", { name: /Thandi Teacher/ }).waitFor();
     assert.equal(
@@ -456,7 +482,7 @@ try {
       "/admin/website_settings",
     ]) {
       await office.goto(site + path);
-      await office.getByText("get you back on course").waitFor();
+      await office.getByText("not in your workspace").waitFor();
     }
     await office.goto(`${site}/portal/access`);
     await office.getByText("Super administrator access is required").waitFor();

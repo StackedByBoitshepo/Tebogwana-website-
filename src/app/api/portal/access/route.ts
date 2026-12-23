@@ -70,7 +70,7 @@ export async function POST(request: Request) {
         throw error.message?.includes("already accepted")
           ? new HttpError(409, `${v.email} has already joined.`)
           : error;
-      const reply = await inviteCall("request", { email: v.email, wait: true });
+      const reply = await inviteCall("invite", { email: v.email });
       // The time is recorded only when the email provider accepts the message,
       // so a changed time is the proof that it went.
       const sent = reply.ok && (await lastSent()) !== before;
@@ -78,7 +78,7 @@ export async function POST(request: Request) {
         {
           message: sent
             ? `Invitation sent to ${v.email}.`
-            : `${v.email} is on the list, but no new code was sent. If you sent one in the last minute, wait and try again. Each person can get ten codes a day.`,
+            : `${v.email} is on the list, but no email was sent. If you sent one in the last minute, wait and try again. Each person can get ten emails a day.`,
           warning: !sent,
         },
         { headers: privateHeaders },

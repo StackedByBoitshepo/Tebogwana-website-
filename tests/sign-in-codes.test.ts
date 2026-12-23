@@ -25,6 +25,8 @@ test("emailed sign-in codes", async (t) => {
     one(`public.tebogwana_issue_school_code('${mail}','${right}',15)`);
   const check = (mail: string, hash: string) =>
     one(`public.tebogwana_check_school_code('${mail}','${hash}')`);
+  const invite = (mail: string) =>
+    one(`public.tebogwana_issue_staff_invitation('${mail}')`);
   // Step past the 45 second pause without waiting for it.
   const later = async () => {
     await as("postgres");
@@ -117,8 +119,24 @@ insert into tebogwana.user_roles(user_id,role) values('${admin}','super_admin');
         await one(
           "public.tebogwana_invite_staff('teacher@example.invalid','A Teacher','educator')",
         );
+        // The invitation first. It is not a code, so one can follow at once.
+        await assert.rejects(() => invite("teacher@example.invalid"));
         await as("service_role");
+        assert.equal(await invite("stranger@example.invalid"), null);
+        assert.equal(await invite("admin@example.invalid"), null);
+        const invitation = await invite("TEACHER@example.invalid ");
+        assert.equal(invitation.status, "issued");
+        assert.equal(invitation.role, "educator");
+        await db.query(
+          "select public.tebogwana_mark_school_code_sent('teacher@example.invalid',0)",
+        );
+        assert.equal((await invite("teacher@example.invalid")).status, "wait");
+        assert.equal(
+          (await check("teacher@example.invalid", right)).status,
+          "expired",
+        );
         const sent = await issue("TEACHER@example.invalid ");
+        assert.equal(sent.status, "issued");
         assert.equal(sent.kind, "invite");
         assert.equal(sent.user_id, teacher);
         assert.equal(
@@ -142,6 +160,18 @@ insert into tebogwana.user_roles(user_id,role) values('${admin}','super_admin');
         assert.equal(again.role, "educator");
       },
     );
+
+    await t.test("invitations share the daily limit", async () => {
+      await as("authenticated", admin, "aal2");
+      await one(
+        "public.tebogwana_invite_staff('new@example.invalid','New Person','educator')",
+      );
+      await as("service_role");
+      for (let i = 0; i < 10; i++)
+        assert.equal((await invite("new@example.invalid")).status, "issued");
+      assert.equal((await invite("new@example.invalid")).status, "limit");
+      assert.equal((await issue("new@example.invalid")).status, "limit");
+    });
 
     await t.test("access removed after a code is sent blocks it", async () => {
       await later();

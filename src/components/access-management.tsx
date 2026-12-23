@@ -18,14 +18,11 @@ type InvitationRow = {
   role: string;
   sent_at: string | null;
   accepted_at: string | null;
-  code_expires_at: string | null;
 };
 function invitationState(row: InvitationRow) {
   if (row.accepted_at) return { text: "Joined", good: true };
-  if (row.code_expires_at && new Date(row.code_expires_at) > new Date())
-    return { text: "Code sent, not used yet", good: false };
-  if (row.sent_at) return { text: "Invited, code ran out", good: false };
-  return { text: "Invited, no code sent yet", good: false };
+  if (row.sent_at) return { text: "Invited, not joined yet", good: false };
+  return { text: "Added, email not sent yet", good: false };
 }
 
 export function AccessManagement({
@@ -97,8 +94,8 @@ export function AccessManagement({
       <section className="home-card">
         <h2>Invite a teacher or staff member</h2>
         <p className="admin-hint">
-          We email them a six-digit code. They enter it on the sign-in page and
-          they are in. Only people on this list can join.
+          We email them an invitation. They open it, confirm their email address
+          with a code, and they are in. Only people on this list can join.
         </p>
         <form
           className="form access-form"
@@ -153,10 +150,7 @@ export function AccessManagement({
                     <span>{row.email}</span>
                     <span>{roleNames[row.role] || row.role}</span>
                   </div>
-                  <span
-                    className={`badge${state.good ? " published" : ""}`}
-                    suppressHydrationWarning
-                  >
+                  <span className={`badge${state.good ? " published" : ""}`}>
                     {state.text}
                   </span>
                   {!row.accepted_at && (
@@ -174,7 +168,7 @@ export function AccessManagement({
                           })
                         }
                       >
-                        Send a new code
+                        Send again
                       </button>
                       <button
                         type="button"

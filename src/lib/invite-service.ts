@@ -8,7 +8,7 @@ export function inviteConnected() {
 }
 
 export async function inviteCall(
-  action: "request" | "redeem",
+  action: "request" | "invite" | "redeem",
   payload: Record<string, unknown>,
 ) {
   try {

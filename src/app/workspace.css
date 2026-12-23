@@ -1039,32 +1039,6 @@ summary.ws-group-title svg:last-child {
   white-space: nowrap;
 }
 
-/* Shown at once when a menu item is tapped, while the page is fetched. */
-.ws-loading {
-  display: grid;
-  gap: 1rem;
-  max-width: 56rem;
-}
-.ws-loading > span:not(.sr-only) {
-  height: 7rem;
-  border-radius: 12px;
-  background: #e9edf6;
-  animation: ws-breathe 1.4s ease-in-out infinite;
-}
-.ws-loading > span:nth-child(2) {
-  width: 45%;
-  height: 2rem;
-}
-@keyframes ws-breathe {
-  50% {
-    opacity: 0.5;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .ws-loading > span {
-    animation: none !important;
-  }
-}
 .ws-account-link {
   display: flex;
   flex: 1;

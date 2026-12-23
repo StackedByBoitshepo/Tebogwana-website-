@@ -3,6 +3,8 @@
 // Braintiq is left alone by design. This never changes Auth settings or
 // templates and never touches a password anyone can use. Only an address the
 // school has invited, or one with an active school role, is ever sent a code.
+import { codeEmail, invitationEmail, type Message } from "./email.ts";
+
 const endpoint = Deno.env.get("SUPABASE_URL")!;
 const service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const resendKey = Deno.env.get("RESEND_API_KEY")!;
@@ -19,10 +21,6 @@ const portalUrl =
   Deno.env.get("INVITE_PORTAL_URL") ||
   "https://tebogwana-portal.vercel.app/login";
 const VALID_MINUTES = 15;
-// Manrope matches omnitechworks.com but almost no mail client will load it, so
-// the fallbacks are what most people actually see.
-const font =
-  "'Manrope',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
 // Without these nothing can be sent, and the reply below is deliberately silent,
 // so say so once at boot rather than leaving an invisible failure.
 if (!resendKey || !pepper)
@@ -91,26 +89,7 @@ function cleanEmail(value: unknown) {
   return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail) ? mail : null;
 }
 
-// Names are typed by an administrator, so they are text, never markup.
-const escape = (value: string) =>
-  value.replace(
-    /[&<>"']/g,
-    (c) =>
-      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[
-        c
-      ]!,
-  );
-
-async function sendCode(
-  email: string,
-  name: string,
-  code: string,
-  invited: boolean,
-) {
-  const intro = invited
-    ? "You have been invited to the staff portal. Enter this code to open your account."
-    : "Enter this code on the school portal to sign in.";
-  const spaced = `${code.slice(0, 3)} ${code.slice(3)}`;
+async function send(to: string, message: Message) {
   const response = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: {
@@ -119,83 +98,9 @@ async function sendCode(
     },
     body: JSON.stringify({
       from,
-      to: [email],
+      to: [to],
       ...(replyTo ? { reply_to: replyTo } : {}),
-      subject: `${spaced} is your Tebogwana sign-in code`,
-      text: [
-        `Hello ${name},`,
-        "",
-        intro,
-        "",
-        `Your sign-in code is ${code}`,
-        "",
-        `It expires in ${VALID_MINUTES} minutes and works once.`,
-        `Portal: ${portalUrl}`,
-        "",
-        "Not expecting this? Ignore the email and reply to let us know. We will never ask you for this code.",
-        "",
-        "---",
-        "OmnitechWorks (Pty) Ltd, Pretoria, South Africa",
-        "Sent on behalf of Tebogwana Engineering School of Specialisation.",
-        "hello@omnitechworks.com",
-        "Terms: https://omnitechworks.com/terms-of-service.html",
-        "Privacy: https://omnitechworks.com/privacy-policy.html",
-        "Policies: https://omnitechworks.com/legal",
-      ]
-        .filter(Boolean)
-        .join("\n"),
-      html: `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="color-scheme" content="light only"><meta name="supported-color-schemes" content="light only"><title>Your sign-in code</title></head>
-<body style="margin:0;padding:0;background:#f4f6f0;-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%">
-<div style="display:none;max-height:0;overflow:hidden;opacity:0;mso-hide:all">Your code is ${spaced}. It expires in ${VALID_MINUTES} minutes.</div>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f4f6f0">
-<tr><td align="center" style="padding:40px 16px 48px">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:520px">
-
-<tr><td style="padding:0 2px 20px">
-<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
-<td style="vertical-align:middle"><img src="https://omnitechworks.com/favicon.png" width="30" height="30" alt="" style="display:block;border:0;border-radius:7px"></td>
-<td style="vertical-align:middle;padding-left:9px;font:700 17px/30px ${font};color:#183e3f;letter-spacing:-0.3px">Omnitech<span style="font-weight:500;color:#5a7a6b">Works.</span></td>
-</tr></table>
-</td></tr>
-
-<tr><td style="background:#ffffff;border:1px solid #e4e9df;border-radius:16px;padding:36px 32px 30px">
-
-<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td style="width:36px;height:3px;background:#183e3f;line-height:3px;font-size:0">&nbsp;</td></tr></table>
-<p style="margin:18px 0 0;font:600 10px/1.5 ${font};color:#8a9a90;letter-spacing:1.8px;text-transform:uppercase">Tebogwana Engineering School</p>
-<h1 style="margin:8px 0 0;font:700 28px/1.25 ${font};color:#182c2d;letter-spacing:-0.6px">Your sign-in code</h1>
-<p style="margin:14px 0 0;font:400 15px/1.7 ${font};color:#55685e">Hello ${escape(name)}. ${intro}</p>
-
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:28px 0 0"><tr>
-<td align="center" style="background:#eef3e9;border:1px solid #dde6d4;border-radius:12px;padding:26px 16px 20px">
-<div style="font:700 34px/1.1 ${font};color:#183e3f;letter-spacing:7px;text-indent:7px;white-space:nowrap">${code.slice(0, 3)}<span style="padding-left:14px">${code.slice(3)}</span></div>
-<div style="margin-top:14px;font:500 12px/1.5 ${font};color:#7b8e82">Expires in ${VALID_MINUTES} minutes &middot; works once</div>
-<div style="margin-top:6px;font:400 11px/1.5 ${font};color:#9aa89f">Select the code to copy it</div>
-</td></tr></table>
-
-<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:26px 0 0"><tr><td style="background:#183e3f;border-radius:999px"><a href="${portalUrl}" style="display:inline-block;padding:13px 28px;font:600 15px/1 ${font};color:#ffffff;text-decoration:none">Open the school portal</a></td></tr></table>
-
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:30px 0 0"><tr>
-<td style="border-top:1px solid #eef1ea;padding-top:20px">
-<p style="margin:0;font:400 13px/1.7 ${font};color:#8a9a90">Not expecting this? Ignore the email and reply to let us know. We will never ask you for this code.</p>
-</td></tr></table>
-
-</td></tr>
-
-<tr><td align="center" style="padding:26px 20px 0">
-<p style="margin:0 0 6px;font:400 12px/1.75 ${font};color:#8a9a90">Sent by <span style="color:#5a7a6b;font-weight:600">OmnitechWorks (Pty) Ltd</span>, Pretoria, South Africa<br>on behalf of Tebogwana Engineering School of Specialisation</p>
-<p style="margin:0 0 12px;font:400 12px/1.75 ${font}"><a href="mailto:hello@omnitechworks.com" style="color:#5a7a6b;text-decoration:none">hello@omnitechworks.com</a></p>
-<p style="margin:0;font:400 12px/1.75 ${font};color:#aab6ad">
-<a href="https://omnitechworks.com/terms-of-service.html" style="color:#7b8e82;text-decoration:none">Terms</a>
-<span style="color:#cbd5c8">&nbsp;&nbsp;&middot;&nbsp;&nbsp;</span>
-<a href="https://omnitechworks.com/privacy-policy.html" style="color:#7b8e82;text-decoration:none">Privacy</a>
-<span style="color:#cbd5c8">&nbsp;&nbsp;&middot;&nbsp;&nbsp;</span>
-<a href="https://omnitechworks.com/legal" style="color:#7b8e82;text-decoration:none">Policies</a>
-</p>
-<p style="margin:14px 0 0;font:400 11px/1.6 ${font};color:#b6c1b8">&copy; 2026 OmnitechWorks (Pty) Ltd &middot; a one-time account message, not marketing</p>
-</td></tr>
-
-</table>
-</td></tr></table></body></html>`,
+      ...message,
     }),
     signal: AbortSignal.timeout(12000),
   });
@@ -218,6 +123,7 @@ async function auth(path: string, method: string, body: unknown) {
 }
 
 type Issued = { status: string; kind: string; display_name: string } | null;
+type Invited = { status: string; display_name: string; role: string } | null;
 type Checked = {
   status: string;
   kind: string;
@@ -235,16 +141,40 @@ async function requestCode(email: string) {
     p_minutes: VALID_MINUTES,
   });
   if (issued?.status !== "issued") return;
-  await sendCode(
+  await send(
     email,
-    issued.display_name || "there",
-    code,
-    issued.kind === "invite",
+    codeEmail({
+      name: issued.display_name || "there",
+      code,
+      minutes: VALID_MINUTES,
+      joining: issued.kind === "invite",
+      portal: portalUrl,
+    }),
   );
   await rpc("mark_school_code_sent", {
     p_email: email,
     p_minutes: VALID_MINUTES,
   });
+}
+
+// What an administrator sends. The invited person asks for their own code when
+// they are ready, because one sent now would run out before they read it.
+async function invite(email: string) {
+  const issued: Invited = await rpc("issue_staff_invitation", {
+    p_email: email,
+  });
+  if (issued?.status !== "issued") return;
+  await send(
+    email,
+    invitationEmail({
+      name: issued.display_name || "there",
+      email,
+      role: issued.role,
+      portal: portalUrl,
+    }),
+  );
+  // Zero minutes: it was sent, and there is no code waiting to be used.
+  await rpc("mark_school_code_sent", { p_email: email, p_minutes: 0 });
 }
 
 async function redeem(email: string, code: string) {
@@ -300,20 +230,22 @@ Deno.serve(async (request) => {
   }
   const email = cleanEmail(body.email);
 
-  if (body.action === "request") {
+  if (body.action === "request" || body.action === "invite") {
     // The reason is logged without the address, so a configuration fault shows
     // in the function logs instead of silently doing nothing.
     const work = email
-      ? requestCode(email).catch((error) =>
-          console.error(
-            "code request failed:",
-            error instanceof Error ? error.message : "unknown error",
-          ),
+      ? (body.action === "invite" ? invite(email) : requestCode(email)).catch(
+          (error) =>
+            console.error(
+              `${body.action} failed:`,
+              error instanceof Error ? error.message : "unknown error",
+            ),
         )
       : Promise.resolve();
     // The public form is answered at once, so neither the reply nor how long it
-    // took says whether the address is known. An administrator's resend waits.
-    if (body.wait === true) await work;
+    // took says whether the address is known. An administrator's page waits, to
+    // report whether the invitation went.
+    if (body.action === "invite") await work;
     else EdgeRuntime.waitUntil(work);
     return reply({ data: true }, 202);
   }

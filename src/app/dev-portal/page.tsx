@@ -97,7 +97,6 @@ export default async function DevPortalPreview({
                 role: "educator",
                 sent_at: ago(0.1),
                 accepted_at: null,
-                code_expires_at: ago(-0.2),
               },
               {
                 id: "i2",
@@ -106,7 +105,6 @@ export default async function DevPortalPreview({
                 role: "school_admin",
                 sent_at: ago(90),
                 accepted_at: ago(89),
-                code_expires_at: null,
               },
             ]}
           />

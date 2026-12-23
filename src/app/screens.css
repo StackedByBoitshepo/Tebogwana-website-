@@ -1,0 +1,307 @@
+/* Loading, page not found, and error screens. The gears come from the crest. */
+.gears {
+  width: 132px;
+  overflow: visible;
+}
+.gear {
+  fill: currentColor;
+  fill-rule: evenodd;
+  animation: gear-turn 6s linear infinite;
+}
+/* Each gear turns against its neighbour, faster the fewer teeth it has. */
+.gear-8 {
+  fill: var(--gear-second, var(--accent));
+  animation-duration: 4s;
+  animation-direction: reverse;
+}
+.gear-6 {
+  fill: var(--gear-third, currentColor);
+  animation-duration: 3s;
+  animation-direction: reverse;
+}
+@keyframes gear-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+/* Trying to turn, and slipping back. */
+.gears.stuck .gear {
+  animation: gear-stuck 2.4s cubic-bezier(0.3, 0, 0.2, 1) infinite;
+}
+.gears.stuck .gear-8,
+.gears.stuck .gear-6 {
+  animation-name: gear-stuck-back;
+}
+@keyframes gear-stuck {
+  0%,
+  45%,
+  100% {
+    transform: rotate(0);
+  }
+  18% {
+    transform: rotate(5deg);
+  }
+  24% {
+    transform: rotate(4deg);
+  }
+  30% {
+    transform: rotate(5deg);
+  }
+}
+@keyframes gear-stuck-back {
+  0%,
+  45%,
+  100% {
+    transform: rotate(0);
+  }
+  18% {
+    transform: rotate(-7.5deg);
+  }
+  24% {
+    transform: rotate(-6deg);
+  }
+  30% {
+    transform: rotate(-7.5deg);
+  }
+}
+
+.loading-screen {
+  display: grid;
+  place-items: center;
+  min-height: calc(100vh - 130px);
+  min-height: calc(100svh - 130px);
+  padding: 40px 24px;
+  color: var(--navy);
+}
+.loading-blue {
+  background: var(--navy);
+  color: white;
+}
+.loading-workspace {
+  min-height: 60vh;
+}
+.loading-body {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  opacity: 0;
+  animation: loading-in 0.25s ease-out 0.2s forwards;
+}
+.loading-body p {
+  margin: 22px 0 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+.loading-body .loading-slow {
+  margin-top: 6px;
+  font-size: 14px;
+  font-weight: 400;
+  opacity: 0;
+  animation: loading-in 0.4s ease-out 8s forwards;
+}
+@keyframes loading-in {
+  to {
+    opacity: 1;
+  }
+}
+
+.problem-screen {
+  background: var(--navy);
+  color: white;
+  position: relative;
+}
+.problem-screen:not(.problem-workspace)::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 29%;
+  height: 5px;
+  background: var(--accent);
+}
+.problem-screen h1 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(38px, 4.6vw, 62px);
+  font-weight: 400;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+.problem-screen p {
+  margin: 20px 0 0;
+  max-width: 46ch;
+  font-size: 16px;
+  line-height: 1.6;
+}
+.problem-screen .button {
+  font-size: 14px;
+}
+.problem-screen :focus-visible {
+  outline: 3px solid white;
+  outline-offset: 3px;
+}
+.problem-body {
+  padding-block: clamp(48px, 9vw, 110px);
+}
+.problem-body h1 {
+  margin-top: 34px;
+}
+.problem-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 18px 28px;
+  margin-top: 32px;
+}
+.problem-link,
+.problem-note a {
+  font-size: 15px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.problem-screen .problem-note {
+  max-width: 60ch;
+  font-size: 15px;
+}
+.problem-note code {
+  font-size: 1em;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.missing {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  gap: clamp(28px, 5vw, 80px);
+  align-items: center;
+  padding-block: clamp(40px, 6vw, 84px) clamp(56px, 7vw, 92px);
+}
+.problem-screen .missing-number {
+  display: flex;
+  align-items: center;
+  max-width: none;
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(150px, 22vw, 316px);
+  line-height: 0.8;
+  letter-spacing: -0.04em;
+}
+.missing-number svg {
+  flex: none;
+  width: 0.72em;
+  margin-inline: 0.07em 0.05em;
+  color: var(--accent);
+  overflow: visible;
+}
+.gear-lost {
+  animation-duration: 24s;
+}
+.missing .button {
+  margin-top: 30px;
+}
+.missing nav {
+  grid-column: 1 / -1;
+  border-top: 1px solid rgb(255 255 255 / 0.35);
+  padding-top: 26px;
+}
+.missing nav h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.missing nav ul {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0 32px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.missing nav a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 48px;
+  font-size: 15px;
+}
+.missing nav a:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.missing nav svg {
+  flex: none;
+  color: var(--accent);
+}
+
+@media (min-width: 861px) {
+  .problem-screen:not(.problem-workspace) .problem-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: 1fr auto auto 1fr;
+    column-gap: 60px;
+  }
+  .problem-screen:not(.problem-workspace) .problem-body > * {
+    grid-column: 1;
+  }
+  .problem-screen:not(.problem-workspace) .problem-body > .gears {
+    grid-area: 1 / 2 / span 4;
+    align-self: center;
+    width: clamp(240px, 27vw, 360px);
+  }
+  .problem-screen:not(.problem-workspace) .problem-body h1 {
+    align-self: end;
+    margin-top: 0;
+  }
+}
+
+/* Inside the workspace the menu stays, so the message is quieter. */
+.problem-workspace {
+  background: none;
+  color: var(--ink);
+}
+.problem-workspace .problem-body {
+  padding-block: clamp(28px, 6vw, 64px);
+}
+.problem-workspace .problem-body > svg {
+  width: 96px;
+  color: var(--navy);
+}
+.problem-workspace h1 {
+  color: var(--navy);
+  font-size: clamp(30px, 3.4vw, 42px);
+}
+.problem-workspace .button-accent {
+  background: var(--navy);
+  color: white;
+}
+.problem-workspace :focus-visible {
+  outline-color: var(--navy);
+}
+@media (max-width: 860px) {
+  .missing {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .problem-screen .missing-number {
+    font-size: clamp(130px, 44vw, 300px);
+  }
+  .missing nav ul {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 520px) {
+  .missing nav ul {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .missing nav li + li {
+    border-top: 1px solid rgb(255 255 255 / 0.2);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gear,
+  .gears.stuck .gear {
+    animation: none;
+  }
+}

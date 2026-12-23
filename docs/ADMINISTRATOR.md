@@ -2,7 +2,7 @@
 
 ## Shared Braintiq school access
 
-Staff join by invitation only. Open **People → Invite & approve**, enter their name and email, choose what they can do, and send. They receive a six-digit code, enter it on the sign-in page and are in. There are no passwords: the same kind of code signs them in every time. Codes last 15 minutes, work once, stop after five wrong tries, and are limited to one every 45 seconds and ten a day per person. Someone with an existing Braintiq account uses the same address and nothing changes on Braintiq. Administrators also need an authenticator app.
+Staff join by invitation only. Open **People → Invite & approve**, enter their name and email, choose what they can do, and send. They receive an invitation with a button. It opens a page that asks for their email address, sends them a six-digit code, and lets them in. There are no passwords: the same kind of code signs them in every time. Codes last 15 minutes, work once, stop after five wrong tries, and are limited to one every 45 seconds and ten emails a day per person. **Send again** repeats the invitation. Someone with an existing Braintiq account uses the same address and nothing changes on Braintiq. Administrators also need an authenticator app.
 
 Keep at least two super administrators. If the only one loses their phone, nobody in the portal can let them back in.
 
