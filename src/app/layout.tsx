@@ -6,6 +6,7 @@ import { SiteFooter } from "@/components/site-footer";
 import { settings } from "@/lib/content";
 import { school } from "@/lib/catalog";
 import { defaultTheme } from "@/lib/theme";
+import { siteOrigin } from "@/lib/site-origin";
 import "./globals.css";
 import "./brand.css";
 import "./home.css";
@@ -44,7 +45,18 @@ export const metadata: Metadata = {
   description:
     "Tebogwana Engineering School of Specialisation. Embracing our tomorrow.",
   robots: { index: true, follow: true },
-  icons: { icon: { url: "/school-mark.svg?v=4", type: "image/svg+xml" } },
+  icons: {
+    icon: { url: "/school-mark.svg?v=4", type: "image/svg+xml" },
+    // iPhone home screen. Android reads manifest.ts instead.
+    apple: { url: "/icons/apple-icon.png", sizes: "180x180" },
+  },
+  // The picture itself is opengraph-image.png beside this file. Each page's own
+  // title and description are filled in, so they are deliberately not set here.
+  metadataBase: new URL(siteOrigin()),
+  openGraph: { type: "website", siteName: school.name, locale: "en_ZA" },
+  // The name under the icon on an iPhone. It still opens in the browser, where
+  // there is a back button.
+  appleWebApp: { capable: false, title: school.shortName },
 };
 export default async function RootLayout({
   children,

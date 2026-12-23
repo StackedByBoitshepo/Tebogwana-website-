@@ -35,9 +35,7 @@ export default async function AccessManagementPage({
       .limit(1000),
     db
       .from("staff_invitations")
-      .select(
-        "id,email,display_name,role,sent_at,accepted_at,created_at",
-      )
+      .select("id,email,display_name,role,sent_at,accepted_at,created_at")
       .order("created_at", { ascending: false })
       .limit(100),
   ]);

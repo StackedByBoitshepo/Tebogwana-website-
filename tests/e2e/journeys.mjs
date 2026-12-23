@@ -170,6 +170,41 @@ try {
       await head.getByRole("link", { name: "Staffroom" }).first().count(),
     );
   });
+  await step(
+    "shared links carry a picture and phones get an icon",
+    async () => {
+      const page = await person();
+      const tag = (selector, name = "content") =>
+        page.locator(selector).first().getAttribute(name);
+      for (const [path, title] of [
+        ["/", /^Tebogwana Engineering School/],
+        ["/admissions", /^Admissions/],
+        ["/news/2025-nsc-results", /Tebogwana$/],
+        ["/login", /^School sign-in/],
+      ]) {
+        await page.goto(site + path);
+        assert.match(await tag('meta[property="og:title"]'), title);
+        assert.ok(await tag('meta[property="og:description"]'), path);
+        const picture = await tag('meta[property="og:image"]');
+        assert.ok(picture.startsWith(`${site}/`), picture);
+        for (const url of [
+          picture,
+          new URL(await tag('link[rel="apple-touch-icon"]', "href"), site).href,
+        ]) {
+          const reply = await page.request.get(url);
+          assert.equal(reply.status(), 200, url);
+          assert.equal(reply.headers()["content-type"], "image/png");
+        }
+      }
+      const list = await page.request.get(
+        new URL(await tag('link[rel="manifest"]', "href"), site).href,
+      );
+      assert.equal(list.status(), 200);
+      for (const icon of (await list.json()).icons)
+        assert.equal((await page.request.get(site + icon.src)).status(), 200);
+      await page.context().close();
+    },
+  );
   await step("public pages can be read without JavaScript", async () => {
     const plain = await browser.newContext({
       javaScriptEnabled: false,
