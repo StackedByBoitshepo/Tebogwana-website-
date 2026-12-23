@@ -170,6 +170,28 @@ try {
       await head.getByRole("link", { name: "Staffroom" }).first().count(),
     );
   });
+  await step("public pages can be read without JavaScript", async () => {
+    const plain = await browser.newContext({
+      javaScriptEnabled: false,
+      viewport: { width: 390, height: 844 },
+    });
+    const page = await plain.newPage();
+    for (const [path, title] of [
+      ["/", /Embracing/],
+      ["/about", /About our school/],
+    ]) {
+      await page.goto(site + path);
+      await heading(page, title);
+      assert.equal(await page.getByText("Loading the page").isVisible(), false);
+      const top = await page
+        .locator("main.loading-screen ~ div main, main:not(.loading-screen)")
+        .first()
+        .boundingBox();
+      const foot = await page.locator("body > footer").boundingBox();
+      assert.ok(top.y < foot.y, `${path}: the page comes before the footer`);
+    }
+    await plain.close();
+  });
   await step("signed-in people skip the sign-in page", async () => {
     await head.goto(`${site}/login`);
     await head.waitForURL("**/admin");
