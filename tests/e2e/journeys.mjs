@@ -342,6 +342,11 @@ try {
     const page = await person({ width: 390, height: 844 });
     await page.goto(site);
     await page.locator(".cookie-notice").waitFor();
+    // It must not cover the menu, and it comes back until it is answered.
+    await page.getByRole("button", { name: "Open navigation" }).click();
+    await page.locator(".cookie-notice").waitFor({ state: "hidden" });
+    await page.getByRole("button", { name: "Close navigation" }).click();
+    await page.locator(".cookie-notice").waitFor();
     await page
       .locator(".cookie-notice")
       .getByRole("button", { name: "OK" })

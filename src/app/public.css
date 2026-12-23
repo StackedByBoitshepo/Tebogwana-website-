@@ -275,6 +275,7 @@ p.deadline.closed {
   color: var(--navy);
   font-size: 15px;
   font-weight: 500;
+  padding: 10px 0;
 }
 .official li a:hover {
   text-decoration: underline;
@@ -435,6 +436,10 @@ p.deadline.closed {
 .cookie-notice a:focus-visible,
 .cookie-notice button:focus-visible {
   outline-color: #ffd42a;
+}
+/* It would cover the last button of the open menu. It comes back after. */
+body:has(.main-nav.is-open) .cookie-notice {
+  display: none;
 }
 body:has(.workspace) .cookie-notice {
   bottom: calc(84px + env(safe-area-inset-bottom));
