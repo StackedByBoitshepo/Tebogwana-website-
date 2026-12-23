@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { askFirst } from "@/lib/ask-first";
 import { sharedAuth } from "@/lib/supabase/school";
 import { roleNames } from "@/lib/portal-home";
 
@@ -174,10 +175,12 @@ export function AccessManagement({
                         type="button"
                         className="button button-outline"
                         disabled={busy}
-                        onClick={() => {
+                        onClick={async () => {
                           if (
-                            window.confirm(
+                            await askFirst(
                               `Cancel the invitation for ${row.email}? Any code they have stops working.`,
+                              "Cancel invitation",
+                              "Keep it",
                             )
                           )
                             void action({
@@ -219,10 +222,11 @@ export function AccessManagement({
                     type="button"
                     className="button button-navy"
                     disabled={busy}
-                    onClick={() => {
+                    onClick={async () => {
                       if (
-                        window.confirm(
+                        await askFirst(
                           `Have you checked that ${r.email} belongs to this school and grade, with guardian permission where it is needed?`,
+                          "Yes, approve",
                         )
                       )
                         void action(
@@ -237,9 +241,12 @@ export function AccessManagement({
                     type="button"
                     className="button button-outline"
                     disabled={busy}
-                    onClick={() => {
+                    onClick={async () => {
                       if (
-                        window.confirm(`Decline the request from ${r.email}?`)
+                        await askFirst(
+                          `Decline the request from ${r.email}?`,
+                          "Decline",
+                        )
                       )
                         void action(
                           { action: "decline", id: r.id },
@@ -363,10 +370,11 @@ export function AccessManagement({
                       type="button"
                       className="button button-outline"
                       disabled={busy}
-                      onClick={() => {
+                      onClick={async () => {
                         if (
-                          window.confirm(
+                          await askFirst(
                             `Stop ${name} from reading safety reports?`,
+                            "Remove",
                           )
                         )
                           void action(

@@ -75,6 +75,14 @@ async function person(viewport = { width: 1280, height: 900 }) {
     if (r.status() >= 500) noise.push(`${r.status()} ${r.url()}`);
   });
   page.on("dialog", (d) => d.accept());
+  // Says yes to every question the workspace asks before it does something.
+  await page.addInitScript(() =>
+    new MutationObserver(() =>
+      document
+        .querySelector("dialog.ask-first[open] button:last-of-type")
+        ?.click(),
+    ).observe(document, { childList: true, subtree: true, attributes: true }),
+  );
   return page;
 }
 const lastCode = (email) =>
@@ -759,6 +767,142 @@ try {
     );
     assert.ok(photo.includes("HOME-ADDRESS"));
     assert.ok(!stored.includes("HOME-ADDRESS"), "where it was taken is gone");
+  });
+  await step("a photo goes up whatever the phone or browser does", async () => {
+    const draw = (type, side, quality, grain) =>
+      head.evaluate(
+        ([type, side, quality, grain]) => {
+          const canvas = document.createElement("canvas");
+          canvas.width = canvas.height = side;
+          const paint = canvas.getContext("2d");
+          const dots = paint.createImageData(side, side);
+          for (let i = 0; i < dots.data.length; i++)
+            dots.data[i] = i % 4 === 3 ? 255 : 90 + Math.random() * grain;
+          paint.putImageData(dots, 0, 0);
+          return canvas.toDataURL(type, quality).split(",")[1];
+        },
+        [type, side, quality, grain],
+      );
+    const photo = (name, data, mimeType = "image/jpeg") => ({
+      name,
+      mimeType,
+      buffer: Buffer.from(data, "base64"),
+    });
+    const usual = photo(
+      "WhatsApp Image.jpeg",
+      await draw("image/jpeg", 900, 0.9, 12),
+    );
+    const huge = photo("huge.jpg", await draw("image/jpeg", 3600, 1, 120));
+    assert.ok(huge.buffer.length > 20 * 1024 * 1024, "larger than the limit");
+    // The smallest GIF there is: a kind the school does not store.
+    const other = photo(
+      "scan.gif",
+      "R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7",
+      "image/gif",
+    );
+    const heic = {
+      name: "IMG_1.HEIC",
+      mimeType: "image/heic",
+      buffer: Buffer.from("\0\0\0\x18ftypheic\0\0\0\0mif1heic", "latin1"),
+    };
+    await head.goto(`${site}/admin/educators`);
+    await head.getByRole("button", { name: /Add educator/ }).click();
+    await head.getByLabel(/^Full name/).fill("Tumelo Tap");
+    await head.getByLabel("Show it on the website?").selectOption("published");
+    await head.getByRole("button", { name: "Save", exact: true }).click();
+    await head.getByText("Saved. It is live on the website.").waitFor();
+    const signedIn = await head.context().storageState();
+    async function phone(prepare) {
+      const context = await browser.newContext({
+        bypassCSP: true,
+        viewport: { width: 390, height: 844 },
+        hasTouch: true,
+        isMobile: true,
+        storageState: signedIn,
+      });
+      await context.addInitScript(prepare);
+      const page = await context.newPage();
+      page.setDefaultTimeout(12000);
+      await page.goto(`${site}/admin/educators`);
+      await page
+        .getByRole("row", { name: /Tumelo Tap/ })
+        .getByRole("button", { name: "Edit" })
+        .tap();
+      return page;
+    }
+    async function pick(page, file) {
+      const [chooser] = await Promise.all([
+        page.waitForEvent("filechooser"),
+        page.locator(".file-pick").tap(),
+      ]);
+      await chooser.setFiles(file);
+    }
+    const save = (page) =>
+      page.getByRole("button", { name: "Save photo" }).tap();
+    // On the screen, not only somewhere on a long page.
+    const says = async (page, words) => {
+      const message = page.getByText(words);
+      await message.waitFor();
+      await page.waitForFunction(
+        (item) => {
+          const { top, bottom } = item.getBoundingClientRect();
+          return top > 60 && bottom < innerHeight - 66;
+        },
+        await message.elementHandle(),
+      );
+    };
+    const chosen = (page) => page.getByAltText("The photo you chose");
+    const shown = async () => {
+      const visitor = await person({ width: 390, height: 844 });
+      await visitor.goto(`${site}/educators`);
+      const image = visitor.getByRole("img", {
+        name: "Tumelo Tap",
+        exact: true,
+      });
+      await image.scrollIntoViewIfNeeded();
+      const src = await image.getAttribute("src");
+      const answer = await visitor.request.get(new URL(src, site).href);
+      assert.equal(answer.headers()["content-type"], "image/jpeg");
+      await visitor.context().close();
+      return src;
+    };
+    // A browser that hides pop-up questions and answers "no" by itself.
+    const hides = await phone(() => (window.confirm = () => false));
+    await pick(hides, heic);
+    await hides.getByText("saved as HEIC").waitFor();
+    await pick(hides, usual);
+    await chosen(hides).waitFor();
+    await hides.screenshot({ path: "artifacts/e2e/photo-chosen.png" });
+    await save(hides);
+    const question = hides.getByRole("dialog");
+    await question.getByText("Does the school have permission").waitFor();
+    await hides.screenshot({ path: "artifacts/e2e/photo-question.png" });
+    await question.getByRole("button", { name: "No, go back" }).tap();
+    await says(hides, "Not saved yet.");
+    await save(hides);
+    await question.getByRole("button", { name: "Yes, show it" }).tap();
+    await says(hides, "Saved. It is live on the website.");
+    const first = await shown();
+    // An older phone, without the newer way of opening pictures.
+    const older = await phone(() => delete window.createImageBitmap);
+    let last = first;
+    for (const file of [huge, other]) {
+      await pick(older, file);
+      await chosen(older).waitFor();
+      await save(older);
+      await older.getByRole("button", { name: "Yes, show it" }).tap();
+      await says(older, "Saved. It is live on the website.");
+      const next = await shown();
+      assert.notEqual(next, last, "the new photo replaced the old one");
+      last = next;
+      if (file === huge)
+        await older
+          .getByRole("row", { name: /Tumelo Tap/ })
+          .getByRole("button", { name: "Edit" })
+          .tap();
+    }
+    await hides.context().close();
+    await older.context().close();
   });
   await step("a disguised file is refused", async () => {
     await head.goto(`${site}/admin/media_assets`);

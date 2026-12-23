@@ -17,6 +17,7 @@ import {
   ThumbsUp,
   Trash2,
 } from "lucide-react";
+import { askFirst } from "@/lib/ask-first";
 import { documentMimes, fileLabel } from "@/lib/files";
 import { askServer, sendFile } from "@/lib/send-file";
 import { fileSize } from "@/lib/portal-words";
@@ -394,10 +395,11 @@ export function Staffroom({
                 type="button"
                 className="room-close-channel"
                 disabled={busy}
-                onClick={() => {
+                onClick={async () => {
                   if (
-                    window.confirm(
+                    await askFirst(
                       `Close ${channel.name}? Staff will no longer see it or its messages.`,
+                      "Close it",
                     )
                   )
                     void send({ action: "close-channel", id: channel.id }).then(
@@ -617,11 +619,12 @@ export function Staffroom({
                               type="button"
                               className="danger"
                               disabled={busy}
-                              onClick={(event) => {
+                              onClick={async (event) => {
                                 shut(event);
                                 if (
-                                  window.confirm(
+                                  await askFirst(
                                     "Delete this message and its replies?",
+                                    "Delete",
                                   )
                                 )
                                   void send({
@@ -676,9 +679,12 @@ export function Staffroom({
                                     <button
                                       type="button"
                                       disabled={busy}
-                                      onClick={() => {
+                                      onClick={async () => {
                                         if (
-                                          window.confirm("Delete this reply?")
+                                          await askFirst(
+                                            "Delete this reply?",
+                                            "Delete",
+                                          )
                                         )
                                           void send({
                                             action: "delete-reply",

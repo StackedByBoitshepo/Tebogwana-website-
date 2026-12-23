@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState, useRef } from "react";
 import { FileText, Plus, RefreshCw, Upload } from "lucide-react";
 import { modules, type Field } from "@/lib/modules";
 import { allowedMimes, fileLabel } from "@/lib/files";
+import { askFirst } from "@/lib/ask-first";
 import { askServer, sendFile } from "@/lib/send-file";
 import { FilePicker } from "./file-picker";
 import { dateZA, pages } from "@/lib/catalog";
@@ -32,15 +33,25 @@ async function uploadMedia(
   return saved.id as string;
 }
 const askConsent = () =>
-  window.confirm(
-    "The attached file will be on the website for everyone to see. Does the school have permission to show it, including from anyone in the picture or their parent?",
+  askFirst(
+    "This will be on the website for everyone to see. Does the school have permission to show it, including from anyone in the picture or their parent?",
+    "Yes, show it",
+    "No, go back",
   );
+const notShown =
+  "Not saved yet. To put the file on the website, the school needs permission to show it. You can also keep this as a draft.";
 const references: Record<string, string> = {
   media_id: "media_assets",
   department_id: "departments",
   category_id: "project_categories",
   project_id: "school_projects",
   educator_id: "educators",
+};
+const onlyPhotos = (field: Field) =>
+  Boolean(field.mimes?.every((mime) => mime.startsWith("image/")));
+// A message can appear far from the button that caused it on a long form.
+const bringIntoView = (message: HTMLElement | null) => {
+  message?.scrollIntoView({ block: "center" });
 };
 function stringify(value: unknown) {
   return value === null || value === undefined
@@ -166,10 +177,7 @@ export function AdminModule({
       return await askServer(url, method, payload);
     } catch (e) {
       if ((e as { code?: string }).code !== "file-consent") throw e;
-      if (!askConsent())
-        throw new Error(
-          "Nothing was published. Save it as a draft, or attach a different file.",
-        );
+      if (!(await askConsent())) throw new Error(notShown);
       return askServer(url, method, { ...payload, consent: true });
     }
   }
@@ -206,10 +214,8 @@ export function AdminModule({
         if (file instanceof File && file.name) {
           if (module === "gallery_items" && live && !value.consent_confirmed)
             throw new Error("Publication authorisation is required");
-          if (live && module !== "gallery_items" && !askConsent())
-            throw new Error(
-              "Nothing was published. Save it as a draft, or attach a different file.",
-            );
+          if (live && module !== "gallery_items" && !(await askConsent()))
+            throw new Error(notShown);
           const key = [file.name, file.size, file.lastModified, live].join("|");
           if (sent.current.key !== key)
             sent.current = {
@@ -253,9 +259,10 @@ export function AdminModule({
   }
   async function remove(row: Row) {
     if (
-      !window.confirm(
+      !(await askFirst(
         `Delete this ${config.singular}? This cannot be undone.${module === "media_assets" ? " Public files may have been downloaded or cached." : ""}`,
-      )
+        "Delete",
+      ))
     )
       return;
     setBusy(true);
@@ -396,7 +403,11 @@ export function AdminModule({
           </p>
           {v ? (
             <p className="file-current">
-              <FileText size={16} aria-hidden="true" />
+              {onlyPhotos(field) ? (
+                <img src={`/api/media/${v}`} alt="" />
+              ) : (
+                <FileText size={16} aria-hidden="true" />
+              )}
               <span>Attached now: {current || "a file"}</span>
               <a
                 href={`/api/media/${v}`}
@@ -410,10 +421,23 @@ export function AdminModule({
           ) : null}
           <FilePicker
             name="media_id_file"
-            label={v ? "Upload a different file" : "Upload a file"}
+            label={
+              onlyPhotos(field)
+                ? v
+                  ? "Choose a different photo"
+                  : "Choose a photo"
+                : v
+                  ? "Upload a different file"
+                  : "Upload a file"
+            }
             mimes={field.mimes || allowedMimes}
             onPick={(file) => setPicked(Boolean(file))}
           />
+          {picked && onlyPhotos(field) && editing?.id && (
+            <button className="button button-navy" disabled={busy}>
+              {busy ? "Uploading…" : "Save photo"}
+            </button>
+          )}
           {(files.length > 0 || Boolean(v)) && (
             <label>
               Or use one uploaded before
@@ -699,7 +723,7 @@ export function AdminModule({
         </div>
       )}
       {notice && (
-        <div role="status" className="form-status mb-6">
+        <div role="status" className="form-status mb-6" ref={bringIntoView}>
           {notice}
         </div>
       )}
@@ -755,7 +779,7 @@ export function AdminModule({
               )}
             </div>
             {error && (
-              <p className="form-error" role="alert">
+              <p className="form-error" role="alert" ref={bringIntoView}>
                 {error}
               </p>
             )}
@@ -764,10 +788,14 @@ export function AdminModule({
                 type="button"
                 className="button button-outline"
                 disabled={busy}
-                onClick={() => {
+                onClick={async () => {
                   if (
                     !dirty ||
-                    window.confirm("Leave without saving what you changed?")
+                    (await askFirst(
+                      "Leave without saving what you changed?",
+                      "Leave",
+                      "Keep editing",
+                    ))
                   )
                     setEditing(null);
                 }}

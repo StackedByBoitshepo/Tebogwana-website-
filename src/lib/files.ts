@@ -117,7 +117,7 @@ export async function inspectFile(
   )
     return {
       problem:
-        "That is an iPhone HEIC photo. Take a screenshot of it, or save it as a JPEG, and share that one.",
+        "That photo is saved as HEIC, which this device cannot turn into a normal picture. Open it in your gallery, take a screenshot, and choose the screenshot.",
     };
   if (!mime || !allowed.includes(mime))
     return { problem: `That kind of file is not accepted. Choose ${list}.` };

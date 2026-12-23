@@ -144,6 +144,7 @@ export const modules: Record<string, Module> = {
     educator: true,
     fields: [
       { ...title, label: "Full name" },
+      { ...media, label: "Photo", mimes: photos },
       body,
       text("user_id", "Portal account (optional)"),
       text("department_id", "Learning area (optional)"),
@@ -154,7 +155,6 @@ export const modules: Record<string, Module> = {
         label: "Approved public school email",
         type: "email",
       },
-      { ...media, label: "Photo", mimes: photos },
       { name: "active", label: "Active profile", type: "checkbox" },
     ],
   },

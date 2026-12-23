@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { CalendarClock, Flag, Plus } from "lucide-react";
+import { askFirst } from "@/lib/ask-first";
 import { askServer } from "@/lib/send-file";
 import { due, taskColumns, type Task } from "@/lib/tasks";
 import { initials, tint } from "./staffroom";
@@ -192,8 +193,8 @@ export function TaskBoard({
                   type="button"
                   className="button button-outline task-delete"
                   disabled={busy}
-                  onClick={() => {
-                    if (window.confirm(`Delete "${item.title}"?`))
+                  onClick={async () => {
+                    if (await askFirst(`Delete "${item.title}"?`, "Delete"))
                       void send({ action: "delete", id: item.id }).then(
                         (saved) => saved && setOpen(null),
                       );

@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { askFirst } from "@/lib/ask-first";
 import { askServer } from "@/lib/send-file";
 import { MaterialForm, type Material } from "./material-form";
 
@@ -13,9 +14,10 @@ export function MaterialActions({ item }: { item: Material }) {
   const router = useRouter();
   async function remove() {
     if (
-      !window.confirm(
+      !(await askFirst(
         `Remove "${item.title}"? Learners and parents will no longer see it. This cannot be undone.`,
-      )
+        "Remove",
+      ))
     )
       return;
     setBusy(true);
