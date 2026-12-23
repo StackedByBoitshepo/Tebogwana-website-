@@ -35,15 +35,24 @@ export async function POST(request: Request) {
     const value = schema.parse(await boundedJson(request, 4000));
 
     if (value.action === "request") {
-      // The reply is identical whether or not the school knows the address.
-      const sent = await inviteCall("request", { email: value.email });
+      // The school asked for a plain answer when an address is not on its
+      // list. The service limits how often it gives one to the same place, so
+      // the page cannot be used to find out who works here. Only the header
+      // the host sets itself is trusted to say where a request came from.
+      const source = process.env.VERCEL
+        ? request.headers.get("x-vercel-forwarded-for")?.split(",")[0]?.trim()
+        : "local";
+      const sent = await inviteCall("request", {
+        email: value.email,
+        source: source || "unknown",
+      });
       if (!sent.ok)
         throw new HttpError(
           503,
           "We could not send a code just now. Please try again in a minute.",
         );
       return Response.json(
-        { sent: true },
+        { unlisted: sent.data?.unlisted === true },
         { status: 202, headers: privateHeaders },
       );
     }

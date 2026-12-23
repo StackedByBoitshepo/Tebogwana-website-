@@ -6,6 +6,8 @@ export class HttpError extends Error {
   constructor(
     public status: number,
     message: string,
+    // Lets a form tell this refusal apart from the others.
+    public code?: string,
   ) {
     super(message);
   }
@@ -86,7 +88,10 @@ export function sameOrigin(request: Request) {
 }
 export function apiError(error: unknown) {
   if (error instanceof HttpError)
-    return Response.json({ error: error.message }, { status: error.status });
+    return Response.json(
+      { error: error.message, code: error.code },
+      { status: error.status },
+    );
   if (error && typeof error === "object" && "issues" in error)
     return Response.json(
       {
@@ -115,6 +120,22 @@ export function apiError(error: unknown) {
         message: "Your account is not permitted to make this change.",
       },
     };
+    // The database's own refusals, in words that say what to do next.
+    const refusals: Record<string, string> = {
+      "Public content requires authorised public media":
+        "The file attached to this is private. Upload it again and tick that it may be shown on the website.",
+      "Educator submissions require review":
+        "An administrator has to publish this for you.",
+      "Educators may update only their biography and subjects":
+        "You can change your biography and subjects. An administrator changes the rest.",
+      "Keep at least one active super administrator":
+        "This is the only super administrator, so it has to stay.",
+    };
+    const refusal =
+      "message" in error && Object.hasOwn(refusals, String(error.message))
+        ? refusals[String(error.message)]
+        : undefined;
+    if (refusal) return Response.json({ error: refusal }, { status: 400 });
     const info = known[String(error.code)];
     if (info)
       return Response.json({ error: info.message }, { status: info.status });

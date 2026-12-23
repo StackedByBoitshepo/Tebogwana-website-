@@ -16,7 +16,7 @@
 }
 .educator-section-kicker {
   color: var(--navy);
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 600;
   letter-spacing: 1.6px;
   margin: 0 0 19px;
@@ -35,7 +35,7 @@
 }
 .educator-section-intro > p {
   max-width: 410px;
-  font-size: 12px;
+  font-size: 14px;
   line-height: 1.9;
   color: var(--muted);
   margin-bottom: 13px;
@@ -46,7 +46,7 @@
   align-items: center;
   gap: 29px;
   border-bottom: 1px solid var(--navy);
-  font-size: 12px;
+  font-size: 14px;
   padding-block: 5px 8px;
 }
 .educator-directory-link:hover,
@@ -60,7 +60,7 @@
   align-items: flex-start;
   gap: 10px;
   color: var(--muted);
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.7;
   margin: 0 0 18px;
 }
@@ -118,7 +118,7 @@
 .educator-photo-label {
   align-self: flex-start;
   color: #526793;
-  font-size: 8px;
+  font-size: 11px;
   letter-spacing: 1.1px;
   font-weight: 500;
 }
@@ -136,7 +136,7 @@
 }
 .educator-photo-caption {
   color: #526793;
-  font-size: 8px;
+  font-size: 11px;
   line-height: 1.5;
   text-align: center;
 }
@@ -152,7 +152,7 @@
 .educator-placeholder-label {
   display: block;
   color: var(--muted);
-  font-size: 9px;
+  font-size: 12px;
   line-height: 1.6;
   margin-bottom: 9px;
 }
@@ -167,20 +167,20 @@
 }
 .educator-profile p.educator-position {
   color: var(--navy);
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.6;
   margin: 0 0 8px;
 }
 .educator-profile p.educator-subjects {
   color: var(--muted);
-  font-size: 11px;
+  font-size: 13px;
   line-height: 1.6;
   margin: 0 0 11px;
 }
 .educator-profile p.educator-placeholder-note,
 .educator-profile p.educator-bio {
   color: var(--muted);
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.8;
   margin: 0;
 }
@@ -195,13 +195,13 @@
   align-items: center;
   gap: 14px;
   color: var(--navy);
-  font-size: 11px;
+  font-size: 13px;
   margin-top: 17px;
 }
 .educator-email-link {
   display: block;
   color: var(--navy);
-  font-size: 11px;
+  font-size: 13px;
   margin-top: 12px;
   text-decoration: underline;
   text-underline-offset: 4px;
@@ -210,7 +210,7 @@
   border-block: 1px solid var(--line);
   padding-block: 27px;
   color: var(--muted);
-  font-size: 13px;
+  font-size: 15px;
 }
 .educator-showcase--directory .educator-section-header {
   grid-template-columns: 1fr;

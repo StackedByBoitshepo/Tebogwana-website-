@@ -4,6 +4,8 @@ import { roleNames } from "./portal-home";
 // The database's own names, in words a teacher would use.
 const columnNames: Record<string, string> = {
   title: "Title",
+  category: "Kind",
+  closes_on: "Closes",
   status: "Status",
   visibility: "Who can see it",
   name: "Name",

@@ -1,6 +1,6 @@
 import "server-only";
 import { createHash, randomBytes } from "node:crypto";
-import { HttpError, apiError } from "./access";
+import { HttpError, apiError, type access } from "./access";
 export const privateHeaders = {
   "Cache-Control": "private, no-store, max-age=0",
   "Referrer-Policy": "no-referrer",
@@ -39,6 +39,23 @@ export async function boundedForm(request: Request, maximum: number) {
     headers: { "Content-Type": request.headers.get("content-type") || "" },
     body,
   }).formData();
+}
+// Sends someone to a file in private storage on a link that lasts a minute.
+// With a name it downloads; without one it opens.
+export async function openFile(
+  db: Awaited<ReturnType<typeof access>>["db"],
+  bucket: string,
+  path: string,
+  name?: string,
+) {
+  const { data, error } = await db.storage
+    .from(bucket)
+    .createSignedUrl(path, 60, { download: name });
+  if (error || !data) throw new HttpError(404, "File unavailable.");
+  return new Response(null, {
+    status: 302,
+    headers: { ...privateHeaders, Location: data.signedUrl },
+  });
 }
 export async function boundedJson(request: Request, maximum = 20000) {
   try {

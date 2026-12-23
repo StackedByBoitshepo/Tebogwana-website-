@@ -9,13 +9,13 @@
   display: flex;
   justify-content: space-between;
   gap: 30px;
-  font-size: 9px;
+  font-size: 12px;
   line-height: 1.7;
   font-weight: 500;
   letter-spacing: 1.5px;
 }
 .front-context > span:last-child {
-  font-size: 8px;
+  font-size: 11px;
   text-align: right;
 }
 .institution-front h1 {
@@ -69,7 +69,7 @@
   align-items: center;
   justify-content: flex-end;
   gap: 17px;
-  font-size: 8px;
+  font-size: 11px;
   line-height: 1.7;
   letter-spacing: 1.2px;
 }
@@ -117,7 +117,7 @@
   border: 0;
   background: transparent;
   color: var(--muted);
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 500;
 }
 .audience-tabs button[aria-selected="true"] {
@@ -146,7 +146,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 15px;
-  font-size: 11px;
+  font-size: 13px;
   color: var(--navy);
   line-height: 1.5;
 }
@@ -158,7 +158,7 @@
   text-underline-offset: 4px;
 }
 .audience-fallback {
-  font-size: 12px;
+  font-size: 14px;
 }
 .audience-fallback a {
   text-decoration: underline;
@@ -171,7 +171,7 @@
   padding-block: 94px 85px;
 }
 .section-kicker {
-  font-size: 9px;
+  font-size: 12px;
   letter-spacing: 1.5px;
   font-weight: 500;
   line-height: 1.6;
@@ -209,7 +209,7 @@
   display: inline-flex;
   align-items: center;
   gap: 22px;
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 550;
   line-height: 1.5;
   color: var(--navy);
@@ -232,7 +232,7 @@
   max-width: 340px;
 }
 .engineering-index a {
-  font-size: 12px;
+  font-size: 14px;
   color: var(--navy);
 }
 .engineering-index a:hover {
@@ -248,7 +248,7 @@
   display: flex;
   justify-content: space-between;
   gap: 15px;
-  font-size: 8px;
+  font-size: 11px;
   letter-spacing: 1.3px;
   padding-block: 17px;
   border-block: 1px solid var(--line);
@@ -278,12 +278,12 @@
   justify-content: space-between;
   align-items: center;
   gap: 20px;
-  font-size: 12px;
+  font-size: 14px;
   margin-bottom: 12px;
 }
 .study-angle output {
   font-variant-numeric: tabular-nums;
-  font-size: 13px;
+  font-size: 15px;
 }
 .study-angle input {
   display: block;
@@ -301,14 +301,14 @@
   gap: 4px;
 }
 .study-ratio legend {
-  font-size: 9px;
+  font-size: 12px;
   padding: 0;
   margin-bottom: 9px;
 }
 .study-ratio button {
   border: 1px solid var(--line);
   padding: 7px 11px;
-  font-size: 12px;
+  font-size: 14px;
   background: white;
   color: var(--navy);
   min-height: 33px;
@@ -322,12 +322,12 @@
   padding-top: 17px;
 }
 .engineering-study figcaption > strong {
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 550;
   font-variant-numeric: tabular-nums;
 }
 .engineering-study figcaption p {
-  font-size: 12px;
+  font-size: 14px;
   color: var(--muted);
   margin: 9px 0 13px;
   max-width: 420px;
@@ -335,12 +335,12 @@
 .engineering-study figcaption > span {
   display: block;
   color: var(--muted);
-  font-size: 8px;
+  font-size: 11px;
 }
 .engineering-study figcaption > a {
   display: inline-block;
   color: var(--muted);
-  font-size: 8px;
+  font-size: 11px;
   margin-top: 6px;
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -359,7 +359,7 @@
   margin-bottom: 30px;
 }
 .dispatch-empty {
-  font-size: 13px;
+  font-size: 15px;
   color: var(--muted);
   margin-bottom: 20px;
   max-width: 330px;
@@ -392,7 +392,7 @@
   font-size: 29px;
 }
 .dispatch-dates .editorial-link {
-  font-size: 12px;
+  font-size: 14px;
 }
 .dates-resources {
   margin-top: 40px;
@@ -401,7 +401,7 @@
 }
 .dates-resources > p {
   color: var(--muted);
-  font-size: 11px;
+  font-size: 13px;
   margin-bottom: 10px;
 }
 .dates-resources a {
@@ -409,7 +409,7 @@
   display: inline-flex;
   align-items: center;
   gap: 25px;
-  font-size: 12px;
+  font-size: 14px;
 }
 .dates-resources a:hover {
   text-decoration: underline;
@@ -421,7 +421,7 @@
 }
 .dispatch-meta {
   color: var(--muted);
-  font-size: 9px;
+  font-size: 12px;
   margin-bottom: 14px;
 }
 .dispatch-meta span {
@@ -440,7 +440,7 @@
   text-underline-offset: 4px;
 }
 .dispatch-stories article > p:last-child:not(.dispatch-meta) {
-  font-size: 13px;
+  font-size: 15px;
   color: var(--muted);
   margin-bottom: 0;
 }
@@ -464,7 +464,7 @@
   line-height: 1;
 }
 .dispatch-date time span {
-  font-size: 9px;
+  font-size: 12px;
   text-transform: uppercase;
 }
 .dispatch-date > span {
@@ -474,7 +474,7 @@
 .dispatch-date small {
   display: block;
   font-weight: 400;
-  font-size: 11px;
+  font-size: 13px;
   color: var(--muted);
   margin-top: 7px;
 }
@@ -490,7 +490,7 @@
   align-items: center;
 }
 .admissions-invitation .section-kicker {
-  font-size: 8px;
+  font-size: 11px;
   margin-bottom: 24px;
 }
 .admissions-invitation h2 {
@@ -504,13 +504,13 @@
   margin-bottom: 26px;
 }
 .invitation-grid .button {
-  font-size: 13px;
+  font-size: 15px;
   padding-inline: 21px;
   gap: 40px;
 }
 .invitation-contact {
   display: block;
-  font-size: 11px;
+  font-size: 13px;
   text-decoration: underline;
   text-underline-offset: 4px;
   margin-top: 17px;
@@ -526,10 +526,10 @@
     gap: 35px;
   }
   .front-bottom > p {
-    font-size: 13px;
+    font-size: 15px;
   }
   .front-link {
-    font-size: 13px;
+    font-size: 15px;
     gap: 20px;
   }
   .community-paths-inner {
@@ -548,7 +548,7 @@
     gap: 25px;
   }
   .engineering-intro > p:not(.section-kicker) {
-    font-size: 13px;
+    font-size: 15px;
   }
   .dispatch-dates {
     padding-left: 35px;
@@ -589,7 +589,7 @@
     padding-block: 60px;
   }
   .section-kicker {
-    font-size: 8px;
+    font-size: 11px;
     letter-spacing: 1px;
     margin-bottom: 24px;
   }
@@ -597,10 +597,10 @@
     font-size: 57px;
   }
   .engineering-intro > p:not(.section-kicker) {
-    font-size: 12px;
+    font-size: 14px;
   }
   .engineering-intro .editorial-link {
-    font-size: 11px;
+    font-size: 13px;
     gap: 14px;
   }
   .engineering-index {
@@ -608,10 +608,10 @@
     margin-top: 25px;
   }
   .engineering-index a {
-    font-size: 11px;
+    font-size: 13px;
   }
   .study-heading {
-    font-size: 7px;
+    font-size: 11px;
     letter-spacing: 0.7px;
     padding-block: 13px;
   }
@@ -628,7 +628,7 @@
     padding-top: 8px;
   }
   .engineering-study figcaption p {
-    font-size: 11px;
+    font-size: 13px;
   }
   .dispatch-grid,
   .invitation-grid {
@@ -647,7 +647,7 @@
     font-size: 65px;
   }
   .invitation-grid > div:last-child > p {
-    font-size: 13px;
+    font-size: 15px;
   }
 }
 @media (max-width: 640px) {
@@ -655,12 +655,12 @@
     padding-top: 29px;
   }
   .front-context {
-    font-size: 7px;
+    font-size: 11px;
     line-height: 1.8;
     letter-spacing: 1px;
   }
   .front-context > span:last-child {
-    font-size: 6px;
+    font-size: 11px;
     letter-spacing: 0.8px;
   }
   .institution-front h1 {
@@ -676,12 +676,12 @@
     padding-block: 23px 30px;
   }
   .front-bottom > p {
-    font-size: 13px;
+    font-size: 15px;
     max-width: 290px;
   }
   .front-link {
     max-width: 290px;
-    font-size: 13px;
+    font-size: 15px;
     padding-block: 10px;
   }
   .front-link > svg {
@@ -705,7 +705,7 @@
     gap: 22px;
   }
   .audience-tabs button {
-    font-size: 11px;
+    font-size: 13px;
     padding-block: 9px 14px;
   }
   .audience-panel {
@@ -715,7 +715,7 @@
   }
   .audience-panel a {
     padding-block: 11px;
-    font-size: 12px;
+    font-size: 14px;
   }
   .engineering-editorial {
     grid-template-columns: 1fr;
@@ -730,16 +730,16 @@
     margin-bottom: 25px;
   }
   .section-kicker {
-    font-size: 7px;
+    font-size: 11px;
     letter-spacing: 1.3px;
     margin-bottom: 22px;
   }
   .engineering-intro > p:not(.section-kicker) {
-    font-size: 13px;
+    font-size: 15px;
     max-width: 320px;
   }
   .engineering-intro .editorial-link {
-    font-size: 12px;
+    font-size: 14px;
   }
   .engineering-index {
     grid-template-columns: 1fr 1fr;
@@ -748,10 +748,10 @@
     padding-top: 20px;
   }
   .engineering-index a {
-    font-size: 11px;
+    font-size: 13px;
   }
   .study-heading {
-    font-size: 7px;
+    font-size: 11px;
     letter-spacing: 0.8px;
   }
   .gear-study {
@@ -767,23 +767,23 @@
     padding-block: 17px;
   }
   .study-angle label {
-    font-size: 11px;
+    font-size: 13px;
     gap: 10px;
   }
   .study-angle output {
-    font-size: 11px;
+    font-size: 13px;
   }
   .study-ratio {
     display: flex;
   }
   .study-ratio legend {
     float: none;
-    font-size: 8px;
+    font-size: 11px;
     margin-bottom: 8px;
     padding: 0;
   }
   .study-ratio button {
-    font-size: 11px;
+    font-size: 13px;
     padding: 6px 10px;
   }
   .engineering-study figcaption p {
@@ -791,11 +791,11 @@
     line-height: 1.8;
   }
   .engineering-study figcaption > strong {
-    font-size: 11px;
+    font-size: 13px;
   }
   .engineering-study figcaption > span,
   .engineering-study figcaption > a {
-    font-size: 7px;
+    font-size: 11px;
   }
   .school-dispatch {
     padding-block: 42px;
@@ -809,10 +809,10 @@
     margin-bottom: 24px;
   }
   .dispatch-empty {
-    font-size: 12px;
+    font-size: 14px;
   }
   .dispatch-main > .editorial-link {
-    font-size: 12px;
+    font-size: 14px;
   }
   .dispatch-dates {
     padding: 28px 0 0;
@@ -833,7 +833,7 @@
     font-size: 27px;
   }
   .dispatch-meta {
-    font-size: 8px;
+    font-size: 11px;
   }
   .admissions-invitation {
     padding-block: 35px 40px;
@@ -844,16 +844,16 @@
   }
   .admissions-invitation .section-kicker {
     margin-bottom: 20px;
-    font-size: 7px;
+    font-size: 11px;
   }
   .admissions-invitation h2 {
     font-size: 64px;
   }
   .invitation-grid > div:last-child > p {
-    font-size: 13px;
+    font-size: 15px;
     max-width: 280px;
   }
   .invitation-grid .button {
-    font-size: 12px;
+    font-size: 14px;
   }
 }

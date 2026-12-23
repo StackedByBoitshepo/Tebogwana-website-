@@ -22,6 +22,11 @@ export type PublicRecord = {
   development_status?: string;
   video_url?: string;
   consent_confirmed?: boolean;
+  provider?: string;
+  audience?: string;
+  link_url?: string | null;
+  opens_on?: string | null;
+  closes_on?: string | null;
 };
 export type BrowseResult = {
   records: PublicRecord[];
@@ -83,6 +88,7 @@ export async function getPublic(
     "school_projects",
     "gallery_items",
     "documents",
+    "opportunities",
   ];
   if (!allowed.includes(collection)) return { records: [], state: "error" };
   let query = db.from(`public_${collection}`).select("*");
@@ -110,6 +116,18 @@ export const settings = cache(async function settings(
     .eq("key", key)
     .maybeSingle();
   return data?.value && typeof data.value === "object" ? data.value : {};
+});
+// The newest announcement, for the blue icon at the top of every page.
+export const latestNotice = cache(async function latestNotice() {
+  const { records } = await getPublic("announcements", 1);
+  const [notice] = records;
+  if (!notice) return null;
+  const at = Date.parse(notice.publication_date || notice.created_at || "");
+  return {
+    id: notice.id,
+    title: notice.title,
+    fresh: Date.now() - at < 14 * 864e5,
+  };
 });
 export async function upcomingEvents(
   limit = 3,
@@ -150,6 +168,7 @@ export async function publicRecord(
     "school_projects",
     "gallery_items",
     "documents",
+    "opportunities",
   ];
   if (!allowed.includes(collection) || !/^[0-9a-f-]{36}$/i.test(id))
     return null;

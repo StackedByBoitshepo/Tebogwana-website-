@@ -7,9 +7,17 @@ export const pages = [
   {
     slug: "careers-in-engineering",
     title: "Careers in Engineering",
-    group: "Learning",
+    group: "After matric",
     intro:
       "Explore engineering pathways, university programmes and funding resources.",
+  },
+  {
+    slug: "opportunities",
+    title: "Bursaries & applications",
+    group: "After matric",
+    intro:
+      "NSFAS, bursaries, university applications, learnerships and internships, in one place.",
+    collection: "opportunities",
   },
   {
     slug: "fees-and-uniform",
@@ -144,8 +152,26 @@ export const pages = [
   {
     slug: "privacy",
     title: "Privacy notice",
-    group: "Information",
-    intro: "How this platform is designed to handle your personal information.",
+    group: "Legal",
+    intro: "What we collect, why, who can see it and what you can ask for.",
+  },
+  {
+    slug: "cookies",
+    title: "Cookie policy",
+    group: "Legal",
+    intro: "The few things this website keeps in your browser.",
+  },
+  {
+    slug: "terms",
+    title: "Terms of use",
+    group: "Legal",
+    intro: "The rules for using this website and the school portal.",
+  },
+  {
+    slug: "access-to-information",
+    title: "Access to information",
+    group: "Legal",
+    intro: "How to ask the school for a record it holds.",
   },
 ] as const;
 export const categories = [
@@ -171,18 +197,18 @@ export const navigation = [
   {
     label: "Academics",
     href: "/departments",
-    items: [
-      "departments",
-      "curriculum",
-      "engineering",
-      "careers-in-engineering",
-    ],
+    items: ["departments", "curriculum", "engineering"],
   },
   { label: "Innovation", href: "/projects", items: ["projects", "innovation"] },
   {
     label: "School life",
     href: "/news",
     items: ["news", "events", "gallery", "achievements", "lost-property"],
+  },
+  {
+    label: "After matric",
+    href: "/opportunities",
+    items: ["opportunities", "careers-in-engineering"],
   },
   {
     label: "Admissions",

@@ -3,6 +3,8 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { publicRecord, projectAttachments } from "@/lib/content";
 import { AssetPreview } from "@/components/asset-preview";
+import { NoticeIcon } from "@/components/notice-icon";
+import { OpportunityFacts } from "@/components/opportunity-board";
 import { pages, dateZA } from "@/lib/catalog";
 import { researchedStories } from "@/lib/school-research";
 import { ResearchArticle } from "@/components/school-research";
@@ -60,16 +62,23 @@ export default async function Detail({
             <Link href="/">Home</Link> /{" "}
             <Link href={`/${slug}`}>{page.title}</Link>
           </div>
-          <div className="eyebrow">{r.category || page.group}</div>
+          <div className="eyebrow">
+            {slug === "news" && <NoticeIcon size={15} />}
+            {r.category || (slug === "news" ? "Announcement" : page.group)}
+          </div>
           <h1>{r.title}</h1>
           {r.starts_at && (
             <p>
               {dateZA(r.starts_at, true)} · {r.location}
             </p>
           )}
+          {slug === "news" && (
+            <p>{dateZA(r.publication_date || r.created_at!)}</p>
+          )}
         </div>
       </div>
       <article className="container article prose">
+        {slug === "opportunities" && <OpportunityFacts record={r} />}
         {r.media_id && (
           <AssetPreview
             id={r.media_id}

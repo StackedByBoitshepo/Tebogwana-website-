@@ -241,6 +241,168 @@ insert into tebogwana.school_access_codes(code_hash,role,grade) values(repeat('a
         );
       },
     );
+    await t.test(
+      "staff rooms, files and tasks: staff only, and nobody changes another person's words",
+      async () => {
+        const one = "44444444-4444-4444-8444-444444444444",
+          two = "55555555-5555-4555-8555-555555555555",
+          general = "00000000-0000-4000-8000-000000000001",
+          file = `${one}/33333333-3333-4333-8333-333333333333.docx`;
+        await as("postgres");
+        await db.exec(`insert into auth.users(id,email,email_confirmed_at) values('${one}','one@example.invalid',now()),('${two}','two@example.invalid',now());
+insert into tebogwana.profiles(id,display_name) values('${one}','Teacher One'),('${two}','Teacher Two');
+insert into tebogwana.user_roles(user_id,role) values('${one}','educator'),('${two}','educator');`);
+        await as("authenticated", one);
+        await db.exec(
+          `insert into storage.objects(bucket_id,name) values('tebogwana-staff-files','${file}')`,
+        );
+        await assert.rejects(() =>
+          db.exec(
+            `insert into storage.objects(bucket_id,name) values('tebogwana-staff-files','${two}/x.docx')`,
+          ),
+        );
+        await db.exec(
+          `insert into public.tebogwana_staff_posts(author_id,body) values('${one}','Hello')`,
+        );
+        await assert.rejects(() =>
+          db.exec(
+            `insert into public.tebogwana_staff_posts(author_id,body) values('${two}','Pretending')`,
+          ),
+        );
+        // Your own words can be put right, but nobody but an administrator can
+        // pin, not even their own message.
+        await db.exec("update public.tebogwana_staff_posts set body='Hello'");
+        await db.exec(
+          "update public.tebogwana_staff_posts set body='Hello all'",
+        );
+        assert.equal(
+          (
+            await rows(
+              "select edited_at from public.tebogwana_staff_posts where body='Hello all'",
+            )
+          )[0].edited_at instanceof Date,
+          true,
+        );
+        await assert.rejects(() =>
+          db.exec("update public.tebogwana_staff_posts set pinned=true"),
+        );
+        await assert.rejects(() =>
+          db.exec(
+            `insert into public.tebogwana_staff_posts(author_id,body,pinned) values('${one}','Look at me',true)`,
+          ),
+        );
+        await assert.rejects(() =>
+          db.exec(
+            "insert into public.tebogwana_staff_channels(name) values('Mine')",
+          ),
+        );
+        await db.exec(
+          `insert into public.tebogwana_staff_tasks(title,author_id,assignee_id) values('Print it','${one}','${two}')`,
+        );
+        const unread = async () =>
+          ((await rows("select public.tebogwana_staff_unread() n"))[0].n ||
+            {}) as Record<string, number>;
+        await as("authenticated", two);
+        assert.equal((await unread())[general], 1);
+        await db.exec(
+          `select public.tebogwana_mark_channel_read('${general}')`,
+        );
+        assert.equal((await unread())[general] || 0, 0);
+        // A colleague may move a task along but not delete it, and may not
+        // rewrite, delete or react in somebody else's name.
+        await db.exec("update public.tebogwana_staff_tasks set status='done'");
+        await db.exec("delete from public.tebogwana_staff_tasks");
+        assert.deepEqual(
+          await rows("select status from public.tebogwana_staff_tasks"),
+          [{ status: "done" }],
+        );
+        await db
+          .exec("update public.tebogwana_staff_posts set body='Changed'")
+          .catch(() => {});
+        await db.exec("delete from public.tebogwana_staff_posts");
+        assert.deepEqual(
+          await rows("select body from public.tebogwana_staff_posts"),
+          [{ body: "Hello all" }],
+        );
+        await assert.rejects(() =>
+          db.exec(
+            `insert into public.tebogwana_staff_reactions(post_id,user_id,kind) select id,'${one}','like' from public.tebogwana_staff_posts`,
+          ),
+        );
+        // Not even an administrator can put words in somebody's mouth.
+        await as("authenticated", admin, "aal2");
+        await assert.rejects(() =>
+          db.exec("update public.tebogwana_staff_posts set body='Changed'"),
+        );
+        await db.exec("update public.tebogwana_staff_posts set pinned=true");
+        assert.deepEqual(
+          await rows("select body,pinned from public.tebogwana_staff_posts"),
+          [{ body: "Hello all", pinned: true }],
+        );
+        for (const who of [learner, outsider]) {
+          await as("authenticated", who);
+          for (const table of [
+            "staff_channels",
+            "staff_posts",
+            "staff_reactions",
+            "staff_tasks",
+          ])
+            assert.equal(
+              (await rows(`select * from public.tebogwana_${table}`)).length,
+              0,
+              table,
+            );
+          assert.equal(
+            (
+              await rows(
+                "select * from storage.objects where bucket_id='tebogwana-staff-files'",
+              )
+            ).length,
+            0,
+          );
+          await assert.rejects(() =>
+            db.exec(
+              `insert into public.tebogwana_staff_tasks(title,author_id) values('No','${who}')`,
+            ),
+          );
+        }
+        await as("anon");
+        for (const table of ["staff_tasks", "staff_channels", "opportunities"])
+          await assert.rejects(() =>
+            rows(`select * from public.tebogwana_${table}`),
+          );
+      },
+    );
+    await t.test(
+      "a teacher's opportunity stays a draft until an administrator publishes it",
+      async () => {
+        const one = "44444444-4444-4444-8444-444444444444";
+        await as("authenticated", one);
+        await assert.rejects(() =>
+          db.exec(
+            `insert into public.tebogwana_opportunities(title,category,author_id,status) values('Mine','Bursary','${one}','published')`,
+          ),
+        );
+        await db.exec(
+          `insert into public.tebogwana_opportunities(title,category,author_id,link_url) values('Mine','Bursary','${one}','https://a.co.za/')`,
+        );
+        await assert.rejects(() =>
+          db.exec(
+            `insert into public.tebogwana_opportunities(title,category,author_id,link_url) values('Bad','Bursary','${one}','javascript:alert(1)')`,
+          ),
+        );
+        const listed =
+          "select title from public.tebogwana_public_opportunities";
+        await as("anon");
+        assert.equal((await rows(listed)).length, 0);
+        await as("authenticated", admin, "aal2");
+        await db.exec(
+          "update public.tebogwana_opportunities set status='published'",
+        );
+        await as("anon");
+        assert.deepEqual(await rows(listed), [{ title: "Mine" }]);
+      },
+    );
   } finally {
     await db.close();
   }

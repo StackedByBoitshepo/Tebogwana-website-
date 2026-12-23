@@ -9,3 +9,6 @@ playwright-report/
 *.tsbuildinfo
 supabase/.temp/
 supabase/.branches/
+video/public/
+video/out/
+video/build/

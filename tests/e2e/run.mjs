@@ -1,4 +1,5 @@
 // Builds the site against the test backend, then runs every journey.
+// E2E_REUSE_BUILD=1 skips the build when only the tests have changed.
 // The values are throwaway ones that exist only inside the test.
 import { spawnSync } from "node:child_process";
 const env = {
@@ -13,7 +14,9 @@ const env = {
   SPEAK_UP_ENABLED: "true",
 };
 for (const args of [
-  ["node_modules/next/dist/bin/next", "build"],
+  ...(process.env.E2E_REUSE_BUILD
+    ? []
+    : [["node_modules/next/dist/bin/next", "build"]]),
   ["tests/e2e/journeys.mjs", ...process.argv.slice(2)],
 ]) {
   const { status } = spawnSync(process.execPath, args, {

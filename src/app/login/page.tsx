@@ -1,10 +1,17 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ArrowRight, Mail, ShieldCheck, UserRoundCheck } from "lucide-react";
+import {
+  ArrowDown,
+  ArrowRight,
+  Mail,
+  ShieldCheck,
+  UserRoundCheck,
+} from "lucide-react";
 import { configured, serverClient } from "@/lib/supabase/server";
 import { SetupPanel } from "@/components/setup-panel";
 import { AuthForm } from "@/components/auth-form";
 import { AuthFrame } from "@/components/auth-frame";
+import { PortalGuide } from "@/components/portal-guide";
 import { SignIn } from "@/components/sign-in";
 import { homeFor } from "@/lib/portal-home";
 import { sharedAuth } from "@/lib/supabase/school";
@@ -59,6 +66,7 @@ export default async function Login({
       heading={["Embracing", "our tomorrow."]}
       lead={schoolPurpose.tagline}
       points={points}
+      below={<PortalGuide />}
     >
       {sharedAuth() ? (
         <SignIn
@@ -70,6 +78,13 @@ export default async function Login({
         <AuthForm notice={notice} />
       )}
       <div className="auth-aside">
+        <p>
+          New to the staff portal?{" "}
+          <a className="auth-aside-link" href="#portal-guide">
+            See how it works
+            <ArrowDown size={13} aria-hidden="true" />
+          </a>
+        </p>
         <p>
           Learner or parent with a school code?{" "}
           <Link className="auth-aside-link" href="/register">

@@ -1,7 +1,10 @@
 import Link from "next/link";
 import { portalAccess } from "@/lib/access";
-import { MaterialUpload } from "@/components/material-upload";
-import { MaterialRemove } from "@/components/material-remove";
+import { MaterialForm } from "@/components/material-form";
+import { MaterialActions } from "@/components/material-actions";
+import { fileLabel } from "@/lib/files";
+import { linkHost } from "@/lib/links";
+import { fileSize } from "@/lib/portal-words";
 import { isStaff } from "@/lib/portal-home";
 export default async function Library({
   searchParams,
@@ -23,7 +26,9 @@ export default async function Library({
   }
   let query = db
     .from("teaching_materials")
-    .select("id,title,description,grade,subject,term,kind,created_at,owner_id")
+    .select(
+      "id,title,description,grade,subject,term,kind,created_at,owner_id,link_url,path,mime_type,size_bytes",
+    )
     .order("created_at", { ascending: false })
     .order("id", { ascending: false })
     .range(page * 24, page * 24 + 23);
@@ -42,7 +47,7 @@ export default async function Library({
       <h1>Learning library</h1>
       <p className="admin-hint">
         {isStaff(role)
-          ? "Notes, past papers, assignments, homework and timetables. Learners and parents see only their own grade."
+          ? "Notes, past papers, homework, timetables and useful links. Learners and parents see only their own grade."
           : "Notes, past papers, assignments, homework and timetables for your grade."}
       </p>
       {filters.removed && (
@@ -50,7 +55,7 @@ export default async function Library({
           Removed. Nobody can open it any more.
         </p>
       )}
-      <form className="portal-toolbar">
+      <form className="portal-toolbar library-filter">
         <label>
           Grade
           <select name="grade" defaultValue={filters.grade || ""}>
@@ -93,15 +98,37 @@ export default async function Library({
               <h2>{item.title}</h2>
               <p>{item.kind}</p>
               <p className="preserve-lines">{item.description}</p>
-              <p className="learning-actions">
-                <a href={`/api/portal/materials/${item.id}`}>
-                  Download PDF<span className="sr-only">: {item.title}</span>
-                </a>
+              <div className="learning-actions">
+                {item.path && (
+                  <a
+                    className="button button-navy"
+                    href={`/api/portal/materials/${item.id}`}
+                  >
+                    Download {fileLabel(item.mime_type)}
+                    <span className="sr-only">: {item.title}</span>
+                    {item.size_bytes && (
+                      <small>{fileSize(item.size_bytes)}</small>
+                    )}
+                  </a>
+                )}
+                {item.link_url && (
+                  <a
+                    className={
+                      item.path ? "button button-outline" : "button button-navy"
+                    }
+                    href={item.link_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    Open {linkHost(item.link_url)}
+                    <span className="sr-only">: {item.title}</span>
+                  </a>
+                )}
                 {isStaff(role) &&
                   (role !== "educator" || item.owner_id === user.id) && (
-                    <MaterialRemove id={item.id} title={item.title} />
+                    <MaterialActions item={item} />
                   )}
-              </p>
+              </div>
             </article>
           ))}
         </div>
@@ -118,7 +145,16 @@ export default async function Library({
           )}
         </nav>
       )}
-      {isStaff(role) && <MaterialUpload />}
+      {isStaff(role) && (
+        <section className="community-note" id="upload">
+          <h2>Share learning material</h2>
+          <p>
+            Only learners and parents in the grade you choose can open it. Leave
+            out anything private about a learner.
+          </p>
+          <MaterialForm />
+        </section>
+      )}
       <p className="community-note">
         Public policies, admissions forms and general documents remain available
         in <Link href="/resources">Resources & downloads</Link>.

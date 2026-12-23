@@ -1,9 +1,10 @@
 "use client";
 import { useCallback, useEffect, useState, useRef } from "react";
-import { Plus, RefreshCw, Upload } from "lucide-react";
+import { FileText, Plus, RefreshCw, Upload } from "lucide-react";
 import { modules, type Field } from "@/lib/modules";
-import { browserClient } from "@/lib/supabase/browser";
-import { allowedMimes, MAX_FILE_BYTES, detectMime } from "@/lib/files";
+import { allowedMimes, fileLabel } from "@/lib/files";
+import { askServer, sendFile } from "@/lib/send-file";
+import { FilePicker } from "./file-picker";
 import { dateZA, pages } from "@/lib/catalog";
 import { adminBrowseConfig } from "@/lib/browse";
 import { sharedAuth } from "@/lib/supabase/school";
@@ -11,6 +12,29 @@ import Link from "next/link";
 import { columnName, fileSize, placeName, valueName } from "@/lib/portal-words";
 type Row = Record<string, unknown> & { id: string };
 type Option = { id: string; title: string };
+// Uploads one file into the school's storage and returns its id.
+async function uploadMedia(
+  file: File,
+  mimes: string[],
+  visibility: "public" | "restricted",
+  title = "",
+) {
+  const value = {
+    title: (title || file.name.replace(/\.[^.]+$/, "") || "File").slice(0, 200),
+    visibility,
+    consent: visibility === "public",
+  };
+  const sent = await sendFile(file, mimes, { url: "/api/admin/upload", value });
+  const saved = await askServer("/api/admin/upload", "POST", {
+    ...value,
+    ...sent,
+  });
+  return saved.id as string;
+}
+const askConsent = () =>
+  window.confirm(
+    "The attached file will be on the website for everyone to see. Does the school have permission to show it, including from anyone in the picture or their parent?",
+  );
 const references: Record<string, string> = {
   media_id: "media_assets",
   department_id: "departments",
@@ -64,21 +88,28 @@ export function AdminModule({
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
   }, [editing, dirty]);
+  // The last file sent, so that trying again after a mistake elsewhere in the
+  // form does not send it a second time.
+  const sent = useRef({ key: "", id: "" });
+  const [picked, setPicked] = useState(false);
   const editingKey = editing ? editing.id || "new" : "";
   // The form opens above the list. From far down a long list that used to look
   // as if Edit had done nothing.
   useEffect(() => {
     setDirty(false);
+    setPicked(false);
     if (!editingKey) return;
     editor.current?.scrollIntoView({ block: "start" });
     editor.current
-      ?.querySelector<HTMLElement>("input:not([type=hidden]),select,textarea")
+      ?.querySelector<HTMLElement>(
+        "input:not([type=hidden]):not([type=file]),select,textarea",
+      )
       ?.focus({ preventScroll: true });
   }, [editingKey]);
   const ownProfile = role === "educator" && module === "educators";
   const reviewedSubmission = (row: Row) =>
     role === "educator" &&
-    ["documents", "announcements"].includes(module) &&
+    ["documents", "announcements", "opportunities"].includes(module) &&
     row.status !== "draft";
   const fields = ownProfile
     ? config.fields.filter((f) => ["body", "subjects"].includes(f.name))
@@ -116,31 +147,31 @@ export function AdminModule({
     void load(controller.signal);
     return () => controller.abort();
   }, [load]);
+  const loadOptions = useCallback(
+    () =>
+      fetch("/api/admin/options")
+        .then((r) => (r.ok ? r.json() : {}))
+        .then(setOptions)
+        .catch(() => {}),
+    [],
+  );
   useEffect(() => {
-    let active = true;
     setOptionsLoading(true);
-    fetch("/api/admin/options")
-      .then((r) => (r.ok ? r.json() : {}))
-      .then((data) => {
-        if (active) setOptions(data);
-      })
-      .catch(() => {})
-      .finally(() => {
-        if (active) setOptionsLoading(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, [module]);
-  async function request(url: string, method: string, value: unknown) {
-    const res = await fetch(url, {
-      method,
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(value),
-    });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.details?.[0]?.message || data.error);
-    return data;
+    void loadOptions().finally(() => setOptionsLoading(false));
+  }, [module, loadOptions]);
+  // Asks about a private file only when it is about to go on the website.
+  async function saveRecord(method: string, payload: Record<string, unknown>) {
+    const url = `/api/admin/${module}`;
+    try {
+      return await askServer(url, method, payload);
+    } catch (e) {
+      if ((e as { code?: string }).code !== "file-consent") throw e;
+      if (!askConsent())
+        throw new Error(
+          "Nothing was published. Save it as a draft, or attach a different file.",
+        );
+      return askServer(url, method, { ...payload, consent: true });
+    }
   }
   async function save(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -167,16 +198,51 @@ export function AdminModule({
         value.status = role === "educator" ? "draft" : data.get("status");
         value.visibility = data.get("visibility");
       }
-      await request(`/api/admin/${module}`, editing.id ? "PATCH" : "POST", {
+      const live =
+        value.status === "published" && value.visibility === "public";
+      for (const field of fields.filter((f) => f.name === "media_id")) {
+        const file = data.get("media_id_file");
+        if (file instanceof File && file.name) {
+          if (module === "gallery_items" && live && !value.consent_confirmed)
+            throw new Error("Publication authorisation is required");
+          if (live && module !== "gallery_items" && !askConsent())
+            throw new Error(
+              "Nothing was published. Save it as a draft, or attach a different file.",
+            );
+          const key = [file.name, file.size, file.lastModified, live].join("|");
+          if (sent.current.key !== key)
+            sent.current = {
+              key,
+              id: await uploadMedia(
+                file,
+                field.mimes || allowedMimes,
+                live ? "public" : "restricted",
+              ),
+            };
+          value.media_id = sent.current.id;
+        } else if (field.required && !value.media_id)
+          throw new Error("Attach a file first.");
+      }
+      await saveRecord(editing.id ? "PATCH" : "POST", {
         ...(editing.id ? { id: editing.id } : {}),
         value,
+        // Already ticked in the gallery's own form.
+        ...(value.consent_confirmed === true ? { consent: true } : {}),
       });
+      sent.current = { key: "", id: "" };
       setEditing(null);
       setNotice(
         role === "educator" && !ownProfile
           ? "Draft saved for administrator review."
-          : "Saved.",
+          : value.status === "published"
+            ? value.visibility === "public"
+              ? "Saved. It is live on the website."
+              : "Saved. Only the office and the author can see it."
+            : value.status === "draft"
+              ? "Saved as a draft. Press Publish when it is ready for the website."
+              : "Saved.",
       );
+      void loadOptions();
       await load();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Unable to save.");
@@ -194,7 +260,7 @@ export function AdminModule({
     setBusy(true);
     setError("");
     try {
-      await request(
+      await askServer(
         module === "media_assets"
           ? `/api/admin/media/${row.id}`
           : `/api/admin/${module}`,
@@ -219,7 +285,11 @@ export function AdminModule({
           row[field.name] ?? (field.type === "checkbox" ? false : "");
       value.status = row.status === "published" ? "draft" : "published";
       value.visibility = row.visibility;
-      await request(`/api/admin/${module}`, "PATCH", { id: row.id, value });
+      await saveRecord("PATCH", {
+        id: row.id,
+        value,
+        ...(value.consent_confirmed === true ? { consent: true } : {}),
+      });
       setNotice(
         value.status === "published"
           ? value.visibility === "restricted"
@@ -260,13 +330,16 @@ export function AdminModule({
                         "provisioning_status",
                         "educator_id",
                       ]
-                    : [
-                        "title",
-                        ...(config.publish ? ["status", "visibility"] : []),
-                      ];
+                    : module === "opportunities"
+                      ? ["title", "category", "closes_on", "status"]
+                      : [
+                          "title",
+                          ...(config.publish ? ["status", "visibility"] : []),
+                        ];
   function cell(row: Row, c: string) {
     const v = row[c];
-    if (v === null || v === undefined || v === "") return "—";
+    if (v === null || v === undefined || v === "") return "Not set";
+    if (c === "closes_on") return dateZA(`${v}T12:00:00+02:00`);
     if (c === "status")
       return (
         <span className={`badge ${row.status}`}>{valueName(String(v))}</span>
@@ -279,9 +352,9 @@ export function AdminModule({
     }
     if (c === "table_name") return placeName(String(v));
     if (c === "size_bytes") return fileSize(Number(v));
-    if (c === "mime_type") return String(v).split("/").pop()!.toUpperCase();
+    if (c === "mime_type") return fileLabel(String(v));
     if (Array.isArray(v))
-      return v.map((item) => columnName(String(item))).join(", ") || "—";
+      return v.map((item) => columnName(String(item))).join(", ") || "Nothing";
     if (typeof v === "object") return <pre>{stringify(v)}</pre>;
     if (typeof v === "boolean") return v ? "Yes" : "No";
     return valueName(String(v));
@@ -309,6 +382,58 @@ export function AdminModule({
           <span>{field.label}</span>
         </label>
       );
+    if (field.name === "media_id") {
+      const files = options.media_assets || [];
+      const current = files.find((option) => option.id === v)?.title;
+      return (
+        <div className="file-field full" key={field.name}>
+          <p className="file-field-label" id="file-field-label">
+            {field.label}
+            {field.required ? " *" : ""}
+          </p>
+          {v ? (
+            <p className="file-current">
+              <FileText size={16} aria-hidden="true" />
+              <span>Attached now: {current || "a file"}</span>
+              <a
+                href={`/api/media/${v}`}
+                target="_blank"
+                rel="noreferrer"
+                className="text-link"
+              >
+                Open it
+              </a>
+            </p>
+          ) : null}
+          <FilePicker
+            name="media_id_file"
+            label={v ? "Upload a different file" : "Upload a file"}
+            mimes={field.mimes || allowedMimes}
+            onPick={(file) => setPicked(Boolean(file))}
+          />
+          {(files.length > 0 || Boolean(v)) && (
+            <label>
+              Or use one uploaded before
+              <select
+                name="media_id"
+                defaultValue={stringify(v)}
+                disabled={picked}
+              >
+                <option value="">None</option>
+                {v && !current ? (
+                  <option value={stringify(v)}>Current choice</option>
+                ) : null}
+                {files.map((option) => (
+                  <option key={option.id} value={option.id}>
+                    {option.title}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+        </div>
+      );
+    }
     return (
       <label key={field.name}>
         {field.label}
@@ -365,12 +490,29 @@ export function AdminModule({
           <input
             name={field.name}
             type={
-              field.type === "date" ? "datetime-local" : field.type || "text"
+              field.type === "date"
+                ? "datetime-local"
+                : field.type === "day"
+                  ? "date"
+                  : field.type === "link"
+                    ? "text"
+                    : field.type || "text"
+            }
+            inputMode={field.type === "link" ? "url" : undefined}
+            autoCapitalize={field.type === "link" ? "none" : undefined}
+            placeholder={
+              field.type === "link" ? "www.example.co.za" : undefined
             }
             defaultValue={field.type === "date" ? inputDate(v) : stringify(v)}
             readOnly={lockedSubject}
             required={field.required}
-            maxLength={field.type === "date" ? undefined : 300}
+            maxLength={
+              field.type === "date" || field.type === "day"
+                ? undefined
+                : field.type === "link"
+                  ? 2000
+                  : 300
+            }
           />
         )}
         {field.help && <small>{field.help}</small>}
@@ -423,6 +565,7 @@ export function AdminModule({
           <label className="search-input">
             <span className="sr-only">Search {config.label.toLowerCase()}</span>
             <input
+              type="search"
               placeholder={`Search ${config.label.toLowerCase()}…`}
               value={searchDraft}
               onChange={(event) => setSearchDraft(event.target.value)}
@@ -514,19 +657,8 @@ export function AdminModule({
           role={role}
           onSuccess={() => {
             setNotice("File uploaded. You can now choose it in other pages.");
+            void loadOptions();
             void load();
-          }}
-        />
-      )}
-      {module === "documents" && role === "educator" && (
-        <MediaUpload
-          role={role}
-          onSuccess={() => {
-            setNotice("File uploaded. Choose it when you add your document.");
-            fetch("/api/admin/options")
-              .then((r) => r.json())
-              .then(setOptions)
-              .catch(() => {});
           }}
         />
       )}
@@ -542,7 +674,7 @@ export function AdminModule({
             onClick={async () => {
               setBusy(true);
               try {
-                const result = await request(
+                const result = await askServer(
                   "/api/admin/notifications",
                   "POST",
                   {},
@@ -639,7 +771,7 @@ export function AdminModule({
                 Cancel
               </button>
               <button className="button button-navy" disabled={busy}>
-                {busy ? "Saving…" : "Save"}
+                {busy ? (picked ? "Uploading…" : "Saving…") : "Save"}
               </button>
             </div>
           </form>
@@ -714,6 +846,11 @@ export function AdminModule({
                                   ? "Unpublish"
                                   : "Publish"}
                               </button>
+                            )}
+                            {reviewedSubmission(row) && (
+                              <span className="table-note">
+                                It is live. Ask an administrator to change it.
+                              </span>
                             )}
                             {module === "media_assets" && (
                               <a
@@ -860,9 +997,10 @@ function MediaUpload({
   onSuccess: (id: string) => void;
 }) {
   const [busy, setBusy] = useState(false),
-    [error, setError] = useState("");
+    [error, setError] = useState(""),
+    [round, setRound] = useState(0);
   return (
-    <details className="upload-panel">
+    <details className="upload-panel" open>
       <summary className="flex items-center gap-3">
         <Upload size={18} /> Upload a file
       </summary>
@@ -875,55 +1013,24 @@ function MediaUpload({
           const form = e.currentTarget,
             data = new FormData(form);
           try {
-            const file = data.get("file") as File;
-            if (
-              !file?.size ||
-              file.size > MAX_FILE_BYTES ||
-              !allowedMimes.includes(file.type)
-            )
+            const file = data.get("file");
+            if (!(file instanceof File) || !file.name)
+              throw new Error("Choose a file first.");
+            const open =
+              role !== "educator" && data.get("visibility") === "public";
+            if (open && data.get("consent") !== "on")
               throw new Error(
-                "Choose a JPEG, PNG, WebP, PDF or MP4 file up to 20 MB.",
+                "Tick the box to say the school has permission to show this file.",
               );
-            if (
-              detectMime(
-                new Uint8Array(await file.slice(0, 32).arrayBuffer()),
-              ) !== file.type
-            )
-              throw new Error(
-                "The file contents do not match its declared type.",
-              );
-            const value = {
-              title: String(data.get("title")),
-              mime: file.type,
-              size: file.size,
-              visibility:
-                role === "educator"
-                  ? "restricted"
-                  : String(data.get("visibility")),
-              consent: data.get("consent") === "on",
-            };
-            const init = await fetch("/api/admin/upload", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify(value),
-            });
-            const signed = await init.json();
-            if (!init.ok) throw new Error(signed.error);
-            const { error: uploadError } = await browserClient()
-              .storage.from(signed.bucket)
-              .uploadToSignedUrl(signed.path, signed.token, file, {
-                contentType: file.type,
-              });
-            if (uploadError) throw uploadError;
-            const finish = await fetch("/api/admin/upload", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ ...value, path: signed.path }),
-            });
-            const result = await finish.json();
-            if (!finish.ok) throw new Error(result.error);
+            const id = await uploadMedia(
+              file,
+              allowedMimes,
+              open ? "public" : "restricted",
+              String(data.get("title") || "").trim(),
+            );
             form.reset();
-            onSuccess(result.id);
+            setRound((n) => n + 1);
+            onSuccess(id);
           } catch (e) {
             setError(e instanceof Error ? e.message : "Upload failed.");
           } finally {
@@ -931,54 +1038,48 @@ function MediaUpload({
           }
         }}
       >
+        <FilePicker
+          key={round}
+          name="file"
+          label="Choose a file"
+          mimes={allowedMimes}
+        />
         <label>
-          Asset title
-          <input name="title" required maxLength={200} />
-        </label>
-        <label>
-          File
-          <input
-            type="file"
-            name="file"
-            required
-            accept="image/jpeg,image/png,image/webp,application/pdf,video/mp4"
-          />
-          <small>
-            Maximum 20 MB. SVG, executable and office macro files are not
-            accepted.
-          </small>
+          Name (optional)
+          <input name="title" maxLength={200} />
+          <small>Left empty, it keeps the name the file has now.</small>
         </label>
         {role !== "educator" && (
           <label>
-            File access
+            Who can see the file?
             <select name="visibility">
-              <option value="restricted">
-                Private: only the office and you
-              </option>
+              <option value="restricted">Only the office and you</option>
               <option value="public">
-                Public: can be shown on the website
+                Everyone: it can be shown on the website
               </option>
             </select>
             <small>
-              A public file cannot be made private by unpublishing a page.
-              Upload confidential files as restricted.
+              Keep confidential files private. Once a file is public, people may
+              already have saved it.
             </small>
           </label>
         )}
-        <label className="check-label">
-          <input type="checkbox" name="consent" />
-          <span>
-            I have recorded the necessary authorisation and any required consent
-            to publish this file. Required for public uploads.
-          </span>
-        </label>
+        {role !== "educator" && (
+          <label className="check-label">
+            <input type="checkbox" name="consent" />
+            <span>
+              The school has permission to show this file, including from anyone
+              in the picture or their parent. Needed if everyone can see it.
+            </span>
+          </label>
+        )}
         {error && (
           <p className="form-error" role="alert">
             {error}
           </p>
         )}
         <button className="button button-navy" disabled={busy}>
-          {busy ? "Uploading…" : "Upload to school storage"}
+          {busy ? "Uploading…" : "Upload"}
         </button>
       </form>
     </details>

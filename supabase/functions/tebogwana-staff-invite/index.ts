@@ -133,14 +133,33 @@ type Checked = {
   role?: string;
 };
 
-async function requestCode(email: string) {
+// Settles what the page may say before anything is sent. The email itself
+// follows in the background, so nobody waits for it.
+async function requestCode(email: string, source: string) {
   const code = newCode();
   const issued: Issued = await rpc("issue_school_code", {
     p_email: email,
     p_hash: await digest(email, code),
     p_minutes: VALID_MINUTES,
   });
-  if (issued?.status !== "issued") return;
+  if (!issued) {
+    const plain = await rpc("may_say_unlisted", {
+      p_source: await digest("source", source),
+    });
+    return { unlisted: plain === true };
+  }
+  if (issued.status === "issued")
+    EdgeRuntime.waitUntil(
+      deliverCode(email, code, issued).catch(report("request")),
+    );
+  return { unlisted: false };
+}
+
+async function deliverCode(
+  email: string,
+  code: string,
+  issued: NonNullable<Issued>,
+) {
   await send(
     email,
     codeEmail({
@@ -216,6 +235,14 @@ async function redeem(email: string, code: string) {
 
 declare const EdgeRuntime: { waitUntil(work: Promise<unknown>): void };
 
+// The reason is logged without the address, so a configuration fault shows in
+// the function logs instead of silently doing nothing.
+const report = (action: string) => (error: unknown) =>
+  console.error(
+    `${action} failed:`,
+    error instanceof Error ? error.message : "unknown error",
+  );
+
 const reply = (body: unknown, status: number) =>
   new Response(JSON.stringify(body), { status, headers });
 
@@ -230,23 +257,22 @@ Deno.serve(async (request) => {
   }
   const email = cleanEmail(body.email);
 
-  if (body.action === "request" || body.action === "invite") {
-    // The reason is logged without the address, so a configuration fault shows
-    // in the function logs instead of silently doing nothing.
-    const work = email
-      ? (body.action === "invite" ? invite(email) : requestCode(email)).catch(
-          (error) =>
-            console.error(
-              `${body.action} failed:`,
-              error instanceof Error ? error.message : "unknown error",
-            ),
-        )
-      : Promise.resolve();
-    // The public form is answered at once, so neither the reply nor how long it
-    // took says whether the address is known. An administrator's page waits, to
-    // report whether the invitation went.
-    if (body.action === "invite") await work;
-    else EdgeRuntime.waitUntil(work);
+  if (body.action === "request") {
+    if (!email) return reply({ error: "Invalid email address" }, 400);
+    const source =
+      typeof body.source === "string" ? body.source.slice(0, 100) : "";
+    try {
+      const result = await requestCode(email, source);
+      return reply({ data: result }, 202);
+    } catch (error) {
+      report("request")(error);
+      return reply({ error: "Unavailable" }, 503);
+    }
+  }
+
+  // An administrator's page waits, to report whether the invitation went.
+  if (body.action === "invite") {
+    if (email) await invite(email).catch(report("invite"));
     return reply({ data: true }, 202);
   }
 

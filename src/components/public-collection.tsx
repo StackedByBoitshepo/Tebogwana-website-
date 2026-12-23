@@ -17,6 +17,7 @@ import {
   eventTouchesDay,
 } from "@/lib/calendar";
 import { AssetPreview } from "./asset-preview";
+import { NoticeIcon } from "./notice-icon";
 import { EducatorShowcase } from "./educator-showcase";
 
 export function PublicCollection({
@@ -208,8 +209,10 @@ export function PublicCollection({
                 />
               )}
               <div className="content-card-body">
-                <span className="tag">
+                <span className={slug === "news" ? "tag notice-tag" : "tag"}>
+                  {slug === "news" && <NoticeIcon size={15} />}
                   {record.category ||
+                    (slug === "news" && "Announcement") ||
                     record.position ||
                     record.development_status ||
                     collectionName}
@@ -225,6 +228,11 @@ export function PublicCollection({
                   {record.body?.slice(0, 170)}
                   {(record.body?.length ?? 0) > 170 && "…"}
                 </p>
+                {slug === "news" && (
+                  <p className="caption">
+                    {dateZA(record.publication_date || record.created_at!)}
+                  </p>
+                )}
                 {record.starts_at && (
                   <p className="caption">
                     <CalendarDays size={15} />

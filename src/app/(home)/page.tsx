@@ -1,7 +1,16 @@
 import Link from "next/link";
 import { ArrowDown, ArrowRight } from "lucide-react";
 import { dateZA } from "@/lib/catalog";
-import { getPublic, settings, upcomingEvents } from "@/lib/content";
+import {
+  browsePublic,
+  getPublic,
+  latestNotice,
+  settings,
+  upcomingEvents,
+} from "@/lib/content";
+import { deadline } from "@/lib/opportunities";
+import { NoticeIcon } from "@/components/notice-icon";
+import { OpportunityCard } from "@/components/opportunity-board";
 import { CommunityPaths } from "@/components/community-paths";
 import { EngineeringStudy } from "@/components/engineering-study";
 import { EducatorShowcase } from "@/components/educator-showcase";
@@ -13,12 +22,22 @@ import { SchoolPurpose } from "@/components/school-purpose";
 export const dynamic = "force-dynamic";
 
 export default async function Home() {
-  const [home, news, events, educators] = await Promise.all([
+  const [home, news, events, educators, notice, chances] = await Promise.all([
     settings("homepage"),
     getPublic("announcements", 3),
     upcomingEvents(3),
     getPublic("educators", 4),
+    latestNotice(),
+    browsePublic("opportunities", {
+      q: "",
+      category: "",
+      page: 1,
+      view: "list",
+    }),
   ]);
+  const open = chances.records
+    .filter((record) => deadline(record).state !== "closed")
+    .slice(0, 3);
   const upcoming = events.records
     .filter(
       (event) =>
@@ -27,6 +46,18 @@ export default async function Home() {
     .slice(0, 3);
   return (
     <main id="main-content" className="school-home">
+      {notice?.fresh && (
+        <Link className="notice-strip" href={`/news/${notice.id}`}>
+          <span className="container">
+            <NoticeIcon />
+            <span>
+              <small>Announcement</small>
+              <strong>{notice.title}</strong>
+            </span>
+            <ArrowRight size={20} aria-hidden="true" />
+          </span>
+        </Link>
+      )}
       <section className="institution-front" aria-labelledby="school-title">
         <div className="container">
           <div className="front-context">
@@ -126,6 +157,26 @@ export default async function Home() {
         </div>
         <EngineeringStudy />
       </section>
+      <section className="home-chances" aria-labelledby="chances-title">
+        <div className="container">
+          <p className="section-kicker">AFTER MATRIC</p>
+          <h2 id="chances-title">Bursaries and applications.</h2>
+          <p>
+            NSFAS, bursaries, university applications, learnerships and
+            internships, with links to the official websites.
+          </p>
+          {open.length > 0 && (
+            <div className="opportunity-grid">
+              {open.map((record) => (
+                <OpportunityCard record={record} key={record.id} />
+              ))}
+            </div>
+          )}
+          <Link className="button button-navy" href="/opportunities">
+            See them all <ArrowRight size={18} aria-hidden="true" />
+          </Link>
+        </div>
+      </section>
       <EducatorShowcase
         records={educators.records}
         state={educators.state}
@@ -144,8 +195,9 @@ export default async function Home() {
               <div className="dispatch-stories">
                 {news.records.map((item) => (
                   <article key={item.id}>
-                    <p className="dispatch-meta">
-                      {item.category || "School news"} <span>/</span>{" "}
+                    <p className="dispatch-meta notice-meta">
+                      <NoticeIcon size={15} />
+                      {item.category || "Announcement"} <span>/</span>{" "}
                       {dateZA(item.publication_date || item.created_at!)}
                     </p>
                     <h3>

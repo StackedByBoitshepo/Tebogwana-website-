@@ -80,6 +80,42 @@ insert into tebogwana.user_roles(user_id,role) values('${admin}','super_admin');
       assert.equal((await issue("admin@example.invalid")).kind, "sign_in");
     });
 
+    await t.test("saying who is not listed is limited", async () => {
+      const say = (source: string) =>
+        one(`public.tebogwana_may_say_unlisted('${source.repeat(64)}')`);
+      for (const role of ["anon", "authenticated"]) {
+        await as(role, stranger);
+        await assert.rejects(() => say("a"));
+      }
+      await as("service_role");
+      await assert.rejects(() => one("public.tebogwana_may_say_unlisted('x')"));
+      const answers = async (source: string, times: number) => {
+        let plain = 0;
+        for (let i = 0; i < times; i++) if (await say(source)) plain++;
+        return plain;
+      };
+      // One place gets ten, and cannot use up what is left for the others.
+      assert.equal(await answers("a", 60), 10);
+      assert.equal(await answers("b", 12), 10);
+      assert.equal(await answers("c", 12), 10);
+      assert.equal(await answers("d", 12), 10);
+      assert.equal(await answers("e", 12), 0);
+      await as("postgres");
+      await db.exec(
+        "update tebogwana_private.rate_limits set window_start=now()-interval '61 minutes'",
+      );
+      await as("service_role");
+      assert.equal(await say("a"), true);
+      // Old rows go, rather than keeping a trail of who tried.
+      await as("postgres");
+      assert.equal(
+        await one(
+          "(select count(*)::int from tebogwana_private.rate_limits where key like 'unlisted:%')",
+        ),
+        2,
+      );
+    });
+
     await t.test("five wrong codes stop even the right one", async () => {
       for (let i = 0; i < 5; i++)
         assert.equal(

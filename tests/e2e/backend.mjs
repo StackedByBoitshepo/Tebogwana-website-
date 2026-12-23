@@ -341,7 +341,11 @@ create function storage.foldername(text) returns text[] language sql immutable a
             expires_at: Date.now() / 1000 + 300,
           },
         ];
-      if (value.code !== totp(factor.secret))
+      // Like the real service, a code still counts just after it has changed.
+      const now = Date.now();
+      if (
+        ![now, now - 30000].some((t) => value.code === totp(factor.secret, t))
+      )
         return [422, { error_code: "mfa_verification_failed", msg: "wrong" }];
       factor.status = "verified";
       return [200, await session(who.sub, "aal2")];
@@ -418,7 +422,15 @@ create function storage.foldername(text) returns text[] language sql immutable a
       if (path.startsWith("sign/")) {
         const [bucket, key] = split(path.slice(5));
         if (request.method === "GET")
-          return [200, files.get(`${bucket}/${key}`)];
+          return [
+            200,
+            files.get(`${bucket}/${key}`),
+            url.searchParams.has("download")
+              ? {
+                  "Content-Disposition": `attachment; filename*=UTF-8''${encodeURIComponent(url.searchParams.get("download"))}`,
+                }
+              : {},
+          ];
         if (!(await may(bucket, key)))
           return [404, { message: "Object not found" }];
         return [200, { signedURL: `/object/sign/${bucket}/${key}?token=t` }];
@@ -492,7 +504,7 @@ create function storage.foldername(text) returns text[] language sql immutable a
     const [status, value, headers = {}] = result;
     if (value?.data instanceof Buffer)
       return response
-        .writeHead(status, { ...cors, "Content-Type": value.type })
+        .writeHead(status, { ...cors, "Content-Type": value.type, ...headers })
         .end(value.data);
     response.writeHead(status, {
       ...cors,

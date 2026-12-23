@@ -5,6 +5,7 @@ import { GoogleButton } from "@/components/google-button";
 import { googleEnabled } from "@/lib/google";
 
 const RESEND_SECONDS = 60;
+const HELP = "hello@omnitechworks.com";
 
 async function send(body: Record<string, unknown>) {
   let response: Response;
@@ -38,6 +39,7 @@ export function SignIn({
     [busy, setBusy] = useState(false),
     [error, setError] = useState(notice),
     [status, setStatus] = useState(""),
+    [unlisted, setUnlisted] = useState(""),
     [wait, setWait] = useState(0);
 
   useEffect(() => {
@@ -50,8 +52,14 @@ export function SignIn({
     setBusy(true);
     setError("");
     setStatus("");
+    setUnlisted("");
     try {
-      await send({ action: "request", email: mail });
+      const reply = await send({ action: "request", email: mail });
+      if (reply.unlisted) {
+        setSent(false);
+        setUnlisted(mail);
+        return;
+      }
       setSent(true);
       setCode("");
       setWait(RESEND_SECONDS);
@@ -168,9 +176,20 @@ export function SignIn({
           autoComplete="email"
           value={address}
           onChange={(event) => setAddress(event.target.value)}
+          aria-describedby={unlisted ? "not-listed" : undefined}
           required
         />
       </label>
+      {unlisted && (
+        <div className="form-error" id="not-listed" role="alert">
+          <strong>You are not on the invite list</strong>
+          <p>
+            <span className="not-listed-address">{unlisted}</span> was never
+            added, so no code was sent. Check the spelling, or contact the IT
+            admin at <a href={`mailto:${HELP}`}>{HELP}</a>.
+          </p>
+        </div>
+      )}
       {error && (
         <p className="form-error" role="alert">
           {error}

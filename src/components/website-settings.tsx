@@ -265,7 +265,9 @@ function SettingForm({
                   className={check.ratio < 4.5 ? "contrast-failed" : ""}
                 >
                   {check.label}: {check.ratio.toFixed(2)}:1{" "}
-                  {check.ratio < 4.5 ? "— choose a stronger contrast" : ""}
+                  {check.ratio < 4.5
+                    ? "(too faint, choose a stronger contrast)"
+                    : ""}
                 </li>
               ))}
             </ul>

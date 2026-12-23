@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { visibleGroups, mobilePrimary } from "@/lib/portal-nav";
 import { roleNames } from "@/lib/portal-home";
+import { NoticeIcon } from "./notice-icon";
 import { browserClient } from "@/lib/supabase/browser";
 
 export function PortalShell({
@@ -20,12 +21,14 @@ export function PortalShell({
   email,
   name = "",
   safety = false,
+  unread = 0,
   children,
 }: {
   role: string;
   email: string;
   name?: string;
   safety?: boolean;
+  unread?: number;
   children: React.ReactNode;
 }) {
   const path = usePathname();
@@ -59,6 +62,13 @@ export function PortalShell({
     router.refresh();
   }
 
+  const badge = (href: string) =>
+    href === "/portal/staffroom" && unread > 0 ? (
+      <b className="count">
+        {unread > 99 ? "99+" : unread}
+        <span className="sr-only"> new</span>
+      </b>
+    ) : null;
   const nav = (
     <>
       <Link
@@ -86,7 +96,13 @@ export function PortalShell({
               key={item.href}
               href={item.href}
             >
-              {item.label}
+              {item.href === "/admin/announcements" ? (
+                <NoticeIcon size={13} />
+              ) : (
+                <item.icon size={16} aria-hidden="true" />
+              )}
+              <span>{item.label}</span>
+              {badge(item.href)}
             </Link>
           ))}
         </details>
@@ -143,18 +159,15 @@ export function PortalShell({
       </aside>
 
       <header className="ws-topbar">
-        <button
-          type="button"
-          className="ws-menu-button"
-          aria-expanded={menuOpen}
-          onClick={() => setMenuOpen((open) => !open)}
-        >
-          {menuOpen ? <X size={18} /> : <Menu size={18} />}
-          <span className="sr-only">
-            {menuOpen ? "Close menu" : "Open menu"}
-          </span>
-        </button>
-        <span className="ws-topbar-title">Tebogwana staff</span>
+        <Link className="ws-topbar-title" href="/admin">
+          <Image
+            src="/school-crest.svg?v=4"
+            alt=""
+            width={1380}
+            height={1465}
+          />
+          Tebogwana staff
+        </Link>
         <Link href="/portal/account" className="ws-avatar">
           <span aria-hidden="true">{initials}</span>
           <span className="sr-only">Your account</span>
@@ -163,7 +176,20 @@ export function PortalShell({
 
       {menuOpen && (
         <div className="ws-sheet">
-          <nav className="ws-nav">{nav}</nav>
+          <div className="ws-sheet-top">
+            <strong>Everything</strong>
+            <button
+              type="button"
+              className="ws-menu-button"
+              onClick={() => setMenuOpen(false)}
+            >
+              <X size={20} aria-hidden="true" />
+              <span className="sr-only">Close menu</span>
+            </button>
+          </div>
+          <nav className="ws-nav" aria-label="Everything">
+            {nav}
+          </nav>
           <button type="button" className="ws-sheet-signout" onClick={signOut}>
             <LogOut size={15} aria-hidden="true" />
             Sign out of {email}
@@ -182,7 +208,10 @@ export function PortalShell({
             key={item.href}
             href={item.href}
           >
-            <item.icon size={19} aria-hidden="true" />
+            <span className="ws-tab-icon">
+              <item.icon size={22} aria-hidden="true" />
+              {badge(item.href)}
+            </span>
             {item.label}
           </Link>
         ))}
@@ -192,7 +221,9 @@ export function PortalShell({
           aria-expanded={menuOpen}
           onClick={() => setMenuOpen((open) => !open)}
         >
-          <Menu size={19} aria-hidden="true" />
+          <span className="ws-tab-icon">
+            <Menu size={22} aria-hidden="true" />
+          </span>
           More
         </button>
       </nav>

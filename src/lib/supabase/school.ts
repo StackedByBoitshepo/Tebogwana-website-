@@ -3,7 +3,8 @@ export const sharedAuth = () => process.env.NEXT_PUBLIC_SHARED_AUTH === "true";
 export const schoolApiSchema = () =>
   sharedAuth() ? "public" : process.env.NEXT_PUBLIC_SCHOOL_SCHEMA || "public";
 export function schoolBucket(
-  name: "public-media" | "restricted-media" | "teaching-materials",
+  name:
+    "public-media" | "restricted-media" | "teaching-materials" | "staff-files",
 ) {
   return sharedAuth() ? `tebogwana-${name}` : name;
 }

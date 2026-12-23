@@ -30,7 +30,9 @@ export default async function ModulePage({
       role={role}
       startNew={
         (await searchParams).new === "1" &&
-        ["announcements", "events"].includes(module)
+        ["announcements", "events", "opportunities", "documents"].includes(
+          module,
+        )
       }
     />
   );

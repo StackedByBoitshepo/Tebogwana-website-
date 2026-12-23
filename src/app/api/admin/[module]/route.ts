@@ -2,6 +2,8 @@ import { z } from "zod";
 import { access, sameOrigin, apiError, HttpError } from "@/lib/access";
 import { modules, validateRecord } from "@/lib/modules";
 import { adminBrowseConfig, adminBrowseSchema } from "@/lib/browse";
+import { bucketOf } from "@/lib/stored-file";
+import { randomUUID } from "node:crypto";
 type Context = { params: Promise<{ module: string }> };
 async function authorize(context: Context) {
   const { module } = await context.params;
@@ -82,6 +84,59 @@ export async function PATCH(request: Request, context: Context) {
 export async function DELETE(request: Request, context: Context) {
   return mutate(request, context, "delete");
 }
+// What a teacher attaches is private until an administrator says otherwise.
+// Publishing used to fail there with no way past it. Now the administrator is
+// asked once, and the website gets its own copy; the private one stays put.
+async function publicFile(
+  db: Awaited<ReturnType<typeof access>>["db"],
+  userId: string,
+  id: string,
+  consent: boolean,
+) {
+  const { data: file, error } = await db
+    .from("media_assets")
+    .select("title,path,bucket,mime_type,size_bytes")
+    .eq("id", id)
+    .maybeSingle();
+  if (error) throw error;
+  if (!file)
+    throw new HttpError(404, "The attached file is gone. Choose another one.");
+  if (file.bucket === bucketOf("public")) return id;
+  if (!consent)
+    throw new HttpError(
+      409,
+      "The attached file is private. Confirm that it may go on the website.",
+      "file-consent",
+    );
+  const { data: content, error: readError } = await db.storage
+    .from(file.bucket)
+    .download(file.path);
+  if (readError) throw readError;
+  const path = `${userId}/${randomUUID()}.${file.path.split(".").pop()}`;
+  const bucket = bucketOf("public");
+  const { error: copyError } = await db.storage
+    .from(bucket)
+    .upload(path, content, { contentType: file.mime_type });
+  if (copyError) throw copyError;
+  const { data: copy, error: saveError } = await db
+    .from("media_assets")
+    .insert({
+      title: file.title,
+      path,
+      bucket,
+      mime_type: file.mime_type,
+      size_bytes: file.size_bytes,
+      consent_confirmed: true,
+      owner_id: userId,
+    })
+    .select("id")
+    .single();
+  if (saveError) {
+    await db.storage.from(bucket).remove([path]);
+    throw saveError;
+  }
+  return copy.id as string;
+}
 async function mutate(request: Request, context: Context, action: string) {
   try {
     sameOrigin(request);
@@ -128,6 +183,17 @@ async function mutate(request: Request, context: Context, action: string) {
         "Educator submissions must be saved as drafts for review.",
       );
     if (action === "create" && config.publish) value.author_id = user.id;
+    if (
+      value.status === "published" &&
+      value.visibility === "public" &&
+      typeof value.media_id === "string"
+    )
+      value.media_id = await publicFile(
+        db,
+        user.id,
+        value.media_id,
+        payload.consent === true,
+      );
     const result =
       action === "create"
         ? await db.from(module).insert(value).select("id").single()

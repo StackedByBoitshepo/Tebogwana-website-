@@ -3,25 +3,41 @@ import {
   ArrowRight,
   BookUp,
   CalendarPlus,
+  GraduationCap,
+  ListChecks,
   Megaphone,
   MessagesSquare,
   UserPlus,
 } from "lucide-react";
 import { dateZA } from "@/lib/catalog";
 import { greeting, placeName, valueName } from "@/lib/portal-words";
+import { due, type Task } from "@/lib/tasks";
+import { NoticeIcon } from "./notice-icon";
 
 export type HomeData = {
   role: string;
   name: string;
   drafts: number | null;
+  chances?: number | null;
+  papers?: number | null;
   enquiries: number | null;
   requests: number | null;
   live: number | null;
   events: number | null;
   failed: boolean;
   onlyOwner?: boolean;
+  unread?: number;
+  today?: string;
+  tasks?: Task[] | null;
   posts:
-    { id: string; body: string; created_at: string; author: string }[] | null;
+    | {
+        id: string;
+        body: string;
+        file_name?: string | null;
+        created_at: string;
+        author: string;
+      }[]
+    | null;
   activity: {
     id: string | number;
     action: string;
@@ -34,12 +50,17 @@ export function HomeView({
   role,
   name,
   drafts,
+  chances = 0,
+  papers = 0,
   enquiries,
   requests,
   live,
   events,
   failed,
   onlyOwner = false,
+  unread = 0,
+  today = "",
+  tasks = [],
   posts,
   activity,
 }: HomeData) {
@@ -50,7 +71,9 @@ export function HomeView({
       href: "/portal/staffroom",
       icon: MessagesSquare,
       title: "Message the staff",
-      body: "Post in the Staffroom",
+      body: unread
+        ? `${unread} new ${unread === 1 ? "message" : "messages"}`
+        : "Write in the Staffroom",
       show: true,
     },
     {
@@ -60,6 +83,20 @@ export function HomeView({
       body: admin
         ? "Publish it on the website"
         : "An administrator publishes it",
+      show: true,
+    },
+    {
+      href: "/admin/opportunities?new=1",
+      icon: GraduationCap,
+      title: "Share a bursary or application",
+      body: "NSFAS, university, learnerships",
+      show: true,
+    },
+    {
+      href: "/portal/tasks",
+      icon: ListChecks,
+      title: "Plan a task",
+      body: "Say who does what, and by when",
       show: true,
     },
     {
@@ -93,6 +130,18 @@ export function HomeView({
       href: "/admin/announcements",
     },
     {
+      n: chances,
+      one: "bursary or application is waiting to be published",
+      many: "bursaries or applications are waiting to be published",
+      href: "/admin/opportunities",
+    },
+    {
+      n: papers,
+      one: "document is waiting to be published",
+      many: "documents are waiting to be published",
+      href: "/admin/documents",
+    },
+    {
       n: enquiries,
       one: "website enquiry needs an answer",
       many: "website enquiries need an answer",
@@ -116,12 +165,46 @@ export function HomeView({
       <div className="home-actions">
         {actions.map(({ href, icon: Icon, title, body }) => (
           <Link className="home-action" href={href} key={href}>
-            <Icon size={20} aria-hidden="true" />
+            {Icon === Megaphone ? (
+              <NoticeIcon size={17} />
+            ) : (
+              <Icon size={22} aria-hidden="true" />
+            )}
             <strong>{title}</strong>
             <span>{body}</span>
           </Link>
         ))}
       </div>
+
+      <section className="home-card">
+        <div className="home-card-top">
+          <h2>Your tasks</h2>
+          <Link href="/portal/tasks">Open all tasks</Link>
+        </div>
+        {tasks === null ? (
+          <p className="form-error">Your tasks did not load.</p>
+        ) : tasks.length ? (
+          <ul className="home-list">
+            {tasks.map((task) => {
+              const when = due(task, today);
+              return (
+                <li key={task.id}>
+                  <Link href="/portal/tasks">
+                    <span>{task.title}</span>
+                    {when && (
+                      <small className={when.late ? "late" : undefined}>
+                        {when.text}
+                      </small>
+                    )}
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        ) : (
+          <p className="admin-hint">Nothing is waiting for you.</p>
+        )}
+      </section>
 
       {admin && (
         <section className="home-card">
@@ -180,7 +263,7 @@ export function HomeView({
                   <strong>{post.author}</strong>{" "}
                   <small>{dateZA(post.created_at, true)}</small>
                 </p>
-                <p className="home-post-body">{post.body}</p>
+                <p className="home-post-body">{post.body || post.file_name}</p>
               </li>
             ))}
           </ul>

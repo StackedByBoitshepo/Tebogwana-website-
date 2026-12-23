@@ -443,3 +443,113 @@
     padding-top: 2rem;
   }
 }
+
+.auth-panel .form-error strong {
+  display: block;
+  font-weight: 650;
+}
+.auth-panel .form-error p {
+  margin: 0.25rem 0 0;
+  line-height: 1.6;
+}
+.auth-panel .form-error a {
+  color: inherit;
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.not-listed-address {
+  overflow-wrap: anywhere;
+}
+
+/* The staff portal video and its transcript, under the form. */
+.portal-guide {
+  border-top: 1px solid var(--line);
+  background: var(--surface);
+  padding: clamp(2.5rem, 6vw, 5rem) clamp(1.5rem, 5vw, 4.75rem);
+}
+.portal-guide-inner {
+  max-width: 60rem;
+  margin: 0 auto;
+}
+.portal-guide h2 {
+  margin: 0 0 0.75rem;
+  color: var(--navy);
+  font-family: var(--font-editorial), Georgia, serif;
+  font-size: clamp(1.75rem, 3.6vw, 2.75rem);
+  font-weight: 400;
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+}
+.portal-guide-lead {
+  margin: 0 0 1.75rem;
+  max-width: 38rem;
+  color: var(--muted);
+  line-height: 1.65;
+}
+.portal-guide video {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  background: var(--navy);
+}
+.portal-guide details {
+  border: 1px solid var(--line);
+  border-top: 0;
+  background: var(--white);
+}
+.portal-guide summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 56px;
+  padding: 0.875rem clamp(1rem, 3vw, 1.75rem);
+  color: var(--navy);
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+}
+.portal-guide summary::-webkit-details-marker {
+  display: none;
+}
+.portal-guide summary:hover {
+  background: var(--surface);
+}
+.portal-guide details[open] summary svg {
+  rotate: 180deg;
+}
+.portal-guide ol {
+  list-style: none;
+  margin: 0;
+  padding: 0 clamp(1rem, 3vw, 1.75rem);
+}
+.portal-guide li {
+  display: grid;
+  grid-template-columns: 3rem minmax(0, 1fr);
+  gap: 0 0.75rem;
+  padding: 1.25rem 0;
+  border-top: 1px solid var(--line);
+}
+.portal-guide-time {
+  color: var(--muted);
+  font-size: 0.875rem;
+  line-height: 1.6rem;
+  font-variant-numeric: tabular-nums;
+}
+.portal-guide h3 {
+  margin: 0 0 0.25rem;
+  font-size: 1rem;
+  font-weight: 650;
+  line-height: 1.6rem;
+}
+.portal-guide li p {
+  margin: 0;
+  max-width: 40rem;
+  line-height: 1.65;
+}
+.portal-guide li .portal-guide-shows {
+  margin-top: 0.375rem;
+  color: var(--muted);
+  font-size: 0.875rem;
+}

@@ -1,39 +1,28 @@
-import { randomUUID } from "node:crypto";
-import { schoolBucket } from "@/lib/supabase/school";
-import { access, sameOrigin, HttpError } from "@/lib/access";
+import { access, sameOrigin } from "@/lib/access";
 import {
-  boundedForm,
+  boundedJson,
   privateError,
   privateHeaders,
 } from "@/lib/community-server";
-import { materialSchema } from "@/lib/community";
-import { detectMime } from "@/lib/files";
-const MAX_FILE_BYTES = 3 * 1024 * 1024;
+import { newMaterialSchema } from "@/lib/community";
+import { bucketOf, finishUpload } from "@/lib/stored-file";
 export async function POST(request: Request) {
   try {
     sameOrigin(request);
     const { db, user } = await access();
-    const form = await boundedForm(request, MAX_FILE_BYTES + 30000);
-    const { file, ...fields } = Object.fromEntries(form);
-    const value = materialSchema.parse(fields);
-    if (
-      !(file instanceof File) ||
-      file.size === 0 ||
-      file.size > MAX_FILE_BYTES ||
-      detectMime(new Uint8Array(await file.slice(0, 32).arrayBuffer())) !==
-        "application/pdf"
-    )
-      throw new HttpError(400, "Choose a PDF document up to 3 MB.");
-    const path = `${user.id}/${randomUUID()}.pdf`;
-    const { error: uploadError } = await db.storage
-      .from(schoolBucket("teaching-materials"))
-      .upload(path, file, { contentType: "application/pdf", upsert: false });
-    if (uploadError) throw uploadError;
-    const { error } = await db
-      .from("teaching_materials")
-      .insert({ ...value, path, owner_id: user.id });
+    const { path, ...value } = newMaterialSchema.parse(
+      await boundedJson(request),
+    );
+    const file = path
+      ? await finishUpload(db, user.id, "library", path)
+      : undefined;
+    const { error } = await db.from("teaching_materials").insert({
+      ...value,
+      owner_id: user.id,
+      ...(file && { path, mime_type: file.mime, size_bytes: file.size }),
+    });
     if (error) {
-      await db.storage.from(schoolBucket("teaching-materials")).remove([path]);
+      if (path) await db.storage.from(bucketOf("library")).remove([path]);
       throw error;
     }
     return Response.json(

@@ -6,8 +6,10 @@ import { pages } from "@/lib/catalog";
 import { getPublic, settings, browsePublic } from "@/lib/content";
 import { publicBrowseParams } from "@/lib/browse";
 import { PublicCollection } from "@/components/public-collection";
+import { OpportunityBoard } from "@/components/opportunity-board";
 import { ContactForm } from "@/components/contact-form";
 import { SchoolMap } from "@/components/school-map";
+import { LegalPage, legalSlugs } from "@/components/legal-page";
 import { SchoolInformation } from "@/components/school-information";
 import { SchoolPurpose } from "@/components/school-purpose";
 import { SubjectStreams } from "@/components/subject-streams";
@@ -48,7 +50,7 @@ export default async function SchoolPage({
     "collection" in page
       ? browsePublic(page.collection, filters)
       : Promise.resolve(null),
-    slug === "contact"
+    slug === "contact" || legalSlugs.includes(slug)
       ? settings("contact")
       : Promise.resolve({} as Record<string, unknown>),
     ["admissions", "fees-and-uniform"].includes(slug)
@@ -74,13 +76,18 @@ export default async function SchoolPage({
         </div>
       </div>
       <div className="container page-layout">
-        <aside className="page-sidebar">
+        <aside className="page-sidebar" aria-label="Explore Tebogwana">
           <span className="eyebrow dark">EXPLORE TEBOGWANA</span>
           {pages
             .filter(
               (p) =>
                 p.group === page.group ||
                 ["contact", "resources"].includes(p.slug),
+            )
+            // This part of the site first, then the two everybody needs.
+            .sort(
+              (a, b) =>
+                Number(b.group === page.group) - Number(a.group === page.group),
             )
             .map((p) => (
               <Link
@@ -107,7 +114,7 @@ export default async function SchoolPage({
             !researchedPageSlugs.includes(slug) &&
             ![
               "contact",
-              "privacy",
+              ...legalSlugs,
               "admissions",
               "careers-in-engineering",
               "fees-and-uniform",
@@ -137,71 +144,8 @@ export default async function SchoolPage({
               </Link>
             </div>
           ) : null}
-          {slug === "privacy" && !pageContent && (
-            <div className="prose">
-              <h2>Your information, handled with care.</h2>
-              <h3>Speak Up and school accounts</h3>
-              <p>
-                Speak Up does not ask for a reporter name or email. Reports are
-                not associated with an account or application IP record. A
-                secret reference code retrieves only status and the
-                school&apos;s reply. Reports, descriptions and images can still
-                contain identifying information. Access is restricted to
-                designated safety responders with MFA; image metadata is
-                removed.
-              </p>
-              <p>
-                School account requests store an invitation email and assigned
-                role/grade, subject to school approval. The private learning
-                library is restricted by role and grade. The school must approve
-                its lawful basis for processing children&apos;s information,
-                retention and deletion arrangements, Information Officer details
-                and operator agreements. This implementation is not a legal
-                compliance certification.
-              </p>
-              <p>
-                Hosting and network providers can process connection logs. The
-                school must review provider logging and retention before
-                enabling reports. Do not assume that a quick exit clears browser
-                history.
-              </p>
-              <p>
-                This platform is designed to collect only the details needed to
-                respond to contact enquiries: your name, email address, subject
-                and message. Please do not submit identity numbers, health
-                information, learner records or other sensitive personal
-                information.
-              </p>
-              <p>
-                Contact enquiries are restricted to authorised school
-                administrators. The application uses Supabase for database,
-                authentication and file storage, and is prepared for hosting on
-                Vercel. When configured, Cloudflare Turnstile checks contact
-                submissions for abuse. An authorised notification provider
-                receives only an enquiry reference and a link to the private
-                staff portal.
-              </p>
-              <p>
-                You may use the contact form to request access to, correction
-                of, or deletion of your personal information, subject to the
-                school’s applicable retention obligations.
-              </p>
-              <h3>Information still to be confirmed before launch</h3>
-              <p>
-                The school must approve its Information Officer contact details,
-                purposes and lawful basis, retention periods, hosting region,
-                operator agreements and any international transfer arrangements
-                before collecting real enquiries. This is an implementation
-                notice awaiting that approval.
-              </p>
-              <p>
-                Signing in to the school portal uses a code sent to your email.
-                OmnitechWorks sends it for the school through the email provider
-                Resend, which processes your address to deliver it. The portal
-                uses essential session cookies only. This application does not
-                install advertising or analytics cookies.
-              </p>
-            </div>
+          {legalSlugs.includes(slug) && (
+            <LegalPage slug={slug} contact={details} />
           )}
           {slug === "contact" && (
             <div className="contact-layout">
@@ -262,7 +206,11 @@ export default async function SchoolPage({
               <ContactForm contact={details} />
             </div>
           )}
+          {collection && slug === "opportunities" && (
+            <OpportunityBoard result={collection} filters={filters} />
+          )}
           {collection &&
+            slug !== "opportunities" &&
             (collection.total > 0 ||
               collection.state === "error" ||
               (slug === "events" && filters.view === "calendar") ||

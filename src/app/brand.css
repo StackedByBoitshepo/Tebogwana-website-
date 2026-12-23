@@ -11,7 +11,7 @@
   border-bottom: 1px solid var(--line);
 }
 .utility {
-  font-size: 10px;
+  font-size: 12px;
   border-bottom: 1px solid var(--line);
 }
 .utility-inner {
@@ -23,7 +23,7 @@
 }
 .utility-inner > span {
   letter-spacing: 1.5px;
-  font-size: 8px;
+  font-size: 11px;
 }
 .utility-inner > div {
   display: flex;
@@ -71,7 +71,7 @@
 }
 .brand small {
   display: block;
-  font-size: 7px;
+  font-size: 9px;
   font-weight: 500;
   letter-spacing: 1.2px;
   line-height: 1.65;
@@ -81,7 +81,7 @@
   display: flex;
   align-items: center;
   gap: 28px;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 500;
 }
 .nav-group {
@@ -126,7 +126,7 @@
 }
 .nav-dropdown a {
   display: block;
-  font-size: 12px;
+  font-size: 14px;
   line-height: 1.6;
   padding: 9px 0;
 }
@@ -181,20 +181,20 @@
   height: auto;
 }
 .footer-school p {
-  font-size: 11px;
+  font-size: 13px;
   line-height: 1.7;
   max-width: 195px;
   margin-top: 16px;
 }
 .site-footer h2 {
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 600;
   letter-spacing: 0;
   margin: 5px 0 24px;
 }
 .site-footer a {
   display: block;
-  font-size: 11px;
+  font-size: 13px;
   line-height: 1.6;
   margin-top: 11px;
 }
@@ -207,13 +207,13 @@
   align-items: center;
   justify-content: space-between;
   gap: 20px;
-  font-size: 8px;
+  font-size: 11px;
   line-height: 1.8;
   border-top: 1px solid var(--line);
   padding-block: 23px;
 }
 .footer-bottom a {
-  font-size: 9px;
+  font-size: 12px;
   margin: 0;
 }
 .footer-bottom strong {
@@ -231,7 +231,7 @@
   flex-wrap: wrap;
   gap: 10px;
   color: var(--muted);
-  font-size: 10px;
+  font-size: 12px;
   margin-bottom: 42px;
 }
 .breadcrumbs a:hover {
@@ -241,7 +241,7 @@
 .page-banner .eyebrow {
   color: var(--navy);
   letter-spacing: 1.3px;
-  font-size: 9px;
+  font-size: 12px;
   margin-bottom: 17px;
 }
 .page-banner h1 {
@@ -276,7 +276,7 @@
   display: none;
 }
 .page-sidebar .sidebar-note p {
-  font-size: 11px;
+  font-size: 13px;
   color: var(--muted);
 }
 .page-sidebar > a.selected {
@@ -305,8 +305,8 @@
 }
 @media (max-width: 1150px) {
   .main-nav {
-    gap: 18px;
-    font-size: 11px;
+    gap: 15px;
+    font-size: 13px;
   }
   .contact-nav {
     padding-left: 19px;
@@ -319,7 +319,7 @@
     font-size: 17px;
   }
   .brand small {
-    font-size: 6px;
+    font-size: 8.5px;
   }
   .footer-grid {
     gap: 40px;
@@ -363,7 +363,7 @@
     padding: 15px 18px;
   }
   .nav-dropdown a {
-    font-size: 13px;
+    font-size: 15px;
   }
   .nav-dropdown .nav-overview {
     font-size: 25px;
@@ -386,13 +386,13 @@
     --space: 22px;
   }
   .utility {
-    font-size: 9px;
+    font-size: 12px;
   }
   .utility-inner {
     min-height: 30px;
   }
   .utility-inner > span {
-    font-size: 7px;
+    font-size: 11px;
     letter-spacing: 1px;
   }
   .utility-inner > div {
@@ -415,7 +415,7 @@
     letter-spacing: 1.2px;
   }
   .brand small {
-    font-size: 6px;
+    font-size: 8.5px;
     letter-spacing: 0.9px;
   }
   .brand {
@@ -442,14 +442,14 @@
   .footer-school p {
     max-width: 150px;
     margin: 0;
-    font-size: 11px;
+    font-size: 13px;
   }
   .site-footer h2 {
     margin-bottom: 20px;
-    font-size: 11px;
+    font-size: 13px;
   }
   .site-footer a {
-    font-size: 10px;
+    font-size: 12px;
     margin-top: 10px;
   }
   .footer-bottom {
@@ -457,22 +457,22 @@
     grid-template-columns: 1fr;
     gap: 9px;
     padding-block: 18px;
-    font-size: 7px;
+    font-size: 11px;
   }
   .footer-bottom a {
-    font-size: 8px;
+    font-size: 11px;
     margin: 0;
   }
   .page-banner {
     padding-block: 20px 35px;
   }
   .breadcrumbs {
-    font-size: 8px;
+    font-size: 11px;
     gap: 7px;
     margin-bottom: 30px;
   }
   .page-banner .eyebrow {
-    font-size: 8px;
+    font-size: 11px;
     margin-bottom: 14px;
   }
   .page-banner h1 {
@@ -480,7 +480,7 @@
     margin-bottom: 17px;
   }
   .page-banner p {
-    font-size: 12px;
+    font-size: 14px;
   }
   .page-content .prose h2 {
     font-size: 33px;

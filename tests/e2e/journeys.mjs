@@ -6,6 +6,7 @@ import { spawn } from "node:child_process";
 import { mkdir } from "node:fs/promises";
 import { startBackend } from "./backend.mjs";
 import { testTotp } from "../helpers/totp.mjs";
+import { wordFile } from "../helpers/office.mjs";
 
 const site = "http://localhost:3100";
 const backend = await startBackend();
@@ -30,14 +31,25 @@ for (let i = 0; i < 60; i++) {
 await mkdir("artifacts/e2e", { recursive: true });
 const browser = await chromium.launch({ channel: "msedge", headless: true });
 let failed = 0;
-const only = process.argv[2];
+const only = process.argv[2]?.split("|");
 async function step(title, work) {
-  if (only && !title.includes(only) && !title.startsWith("*")) return;
+  if (
+    only &&
+    !only.some((part) => title.includes(part)) &&
+    !title.startsWith("*")
+  )
+    return;
   try {
     await work();
     console.log(`ok    ${title}`);
   } catch (error) {
     failed++;
+    for (const [who, page] of Object.entries({ head, teacher, learner }))
+      await page
+        .screenshot({
+          path: `artifacts/e2e/failed-${title.replace(/\W+/g, "-").slice(0, 40)}-${who}.png`,
+        })
+        .catch(() => {});
     console.log(
       `FAIL  ${title}\n      ${String(error.message).split("\n").slice(0, 6).join("\n      ")}`,
     );
@@ -88,6 +100,12 @@ const pdf = {
   name: "notes.pdf",
   mimeType: "application/pdf",
   buffer: Buffer.from("%PDF-1.4\n%test file for the library\n"),
+};
+const word = {
+  name: "term plan.docx",
+  mimeType:
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  buffer: wordFile(),
 };
 const png = {
   name: "photo.png",
@@ -205,6 +223,99 @@ try {
       await page.context().close();
     },
   );
+  await step("an address not on the list is told who to contact", async () => {
+    const page = await person({ width: 390, height: 844 });
+    const before = backend.mail.length;
+    const button = page.getByRole("button", { name: "Email me a code" });
+    const notice = page.getByText("You are not on the invite list");
+    // One nobody has heard of, and one with an account but no school role.
+    for (const [path, email] of [
+      ["/login", "stranger@example.invalid"],
+      ["/auth/invite", "outsider@example.invalid"],
+    ]) {
+      await page.goto(site + path);
+      await page.getByLabel("Email address").fill(email);
+      await button.click();
+      await notice.waitFor();
+      await page.getByText(`${email} was never added`).waitFor();
+      assert.equal(
+        await page
+          .getByRole("link", { name: "hello@omnitechworks.com" })
+          .first()
+          .getAttribute("href"),
+        "mailto:hello@omnitechworks.com",
+      );
+    }
+    // Correcting the address carries on as normal.
+    await backend.skipWait();
+    await page.getByLabel("Email address").fill("office@example.invalid");
+    await button.click();
+    await page.getByRole("heading", { name: "Check your email" }).waitFor();
+    assert.equal(await notice.count(), 0);
+    for (let i = 0; i < 40 && backend.mail.length === before; i++)
+      await page.waitForTimeout(100);
+    assert.deepEqual(
+      backend.mail.slice(before).map((mail) => mail.to[0]),
+      ["office@example.invalid"],
+    );
+    // Somebody trying address after address stops learning anything.
+    const ask = (email) =>
+      page.evaluate(
+        async (email) =>
+          (
+            await fetch("/api/invite", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ action: "request", email }),
+            })
+          ).json(),
+        email,
+      );
+    for (let i = 0; i < 9; i++) await ask(`guess${i}@example.invalid`);
+    assert.deepEqual(
+      await ask("guess@example.invalid"),
+      await ask("office@example.invalid"),
+    );
+    await page.context().close();
+  });
+  await step("staff can watch or read how the portal works", async () => {
+    for (const width of [390, 1280]) {
+      const page = await person({ width, height: 844 });
+      const wanted = [];
+      page.on("request", (request) => wanted.push(request.url()));
+      for (const path of ["/login", "/auth/invite"]) {
+        await page.goto(site + path);
+        // The form stays first; the guide is one tap away.
+        const button = page.getByRole("button", { name: "Email me a code" });
+        const form = await button.boundingBox();
+        const guide = page.locator("#portal-guide");
+        assert.ok(form.y < (await guide.boundingBox()).y);
+        await page.getByRole("link", { name: "See how it works" }).click();
+        await guide.getByRole("heading", { level: 2 }).waitFor();
+        await guide.getByText("Read it instead").click();
+        await guide
+          .getByRole("heading", { name: "1. Open your invitation" })
+          .waitFor();
+        assert.equal(await guide.getByRole("listitem").count(), 12);
+        assert.equal(
+          await page.evaluate(
+            () => document.documentElement.scrollWidth - innerWidth,
+          ),
+          0,
+        );
+      }
+      // Nobody pays for a video they did not ask for.
+      assert.equal(wanted.filter((url) => url.endsWith(".mp4")).length, 0);
+      const video = page.locator("#portal-guide video");
+      const length = await video.evaluate(async (el) => {
+        el.muted = true;
+        await el.play();
+        return el.duration;
+      });
+      assert.ok(Math.abs(length - 87) < 0.2, `it lasts ${length}s`);
+      await page.context().close();
+    }
+  });
   await step("public pages can be read without JavaScript", async () => {
     const plain = await browser.newContext({
       javaScriptEnabled: false,
@@ -226,6 +337,37 @@ try {
       assert.ok(top.y < foot.y, `${path}: the page comes before the footer`);
     }
     await plain.close();
+  });
+  await step("legal pages, and a cookie note that stays away", async () => {
+    const page = await person({ width: 390, height: 844 });
+    await page.goto(site);
+    await page.locator(".cookie-notice").waitFor();
+    await page
+      .locator(".cookie-notice")
+      .getByRole("button", { name: "OK" })
+      .click();
+    for (const [path, title] of [
+      ["privacy", "Privacy notice"],
+      ["cookies", "Cookie policy"],
+      ["terms", "Terms of use"],
+      ["access-to-information", "Access to information"],
+    ]) {
+      const response = await page.goto(`${site}/${path}`);
+      assert.equal(response.status(), 200, path);
+      await heading(page, title);
+      assert.equal(await page.locator(".cookie-notice").count(), 0);
+      assert.ok(
+        await page.locator(`footer a[href="/${path}"]`).first().isVisible(),
+      );
+      assert.ok(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+        `${path} is wider than the phone`,
+      );
+    }
+    // A visitor who never signs in is given no cookies at all.
+    assert.deepEqual(await page.context().cookies(), []);
   });
   await step("signed-in people skip the sign-in page", async () => {
     await head.goto(`${site}/login`);
@@ -261,34 +403,149 @@ try {
       0,
     );
   });
-  await step("* staffroom: post, reply, names, delete", async () => {
+  await step("* staffroom: message, reply, react, pin", async () => {
     await head.goto(`${site}/portal/staffroom`);
-    await head
-      .getByLabel("Message to all staff")
-      .fill("Meeting at 14:30 <b>today</b>");
-    await head.getByRole("button", { name: "Post", exact: true }).click();
+    const box = head.getByLabel("Message General");
+    await box.fill("Meeting at 14:30 <b>today</b> www https://example.com/a.");
+    await head.getByRole("button", { name: "Send", exact: true }).click();
     await head.getByText("Meeting at 14:30 <b>today</b>").waitFor();
     assert.equal(
-      await head.getByLabel("Message to all staff").inputValue(),
-      "",
+      await head
+        .getByRole("link", { name: "https://example.com/a" })
+        .getAttribute("href"),
+      "https://example.com/a",
     );
+    assert.equal(await box.inputValue(), "");
     await teacher.goto(`${site}/portal/staffroom`);
     await teacher.getByText("Head Teacher").first().waitFor();
     await teacher.getByRole("button", { name: "Reply" }).click();
     await teacher.getByLabel("Your reply").fill("I will be there");
-    await teacher.getByRole("button", { name: "Reply" }).click();
+    await teacher.getByRole("button", { name: "Send reply" }).click();
     await teacher.getByText("I will be there").waitFor();
-    assert.equal(
-      await teacher.getByRole("button", { name: "Delete post" }).count(),
-      0,
-    );
-    assert.equal(
-      await teacher.getByRole("button", { name: "Pin post" }).count(),
-      0,
-    );
+    await teacher.getByRole("button", { name: /^Seen/ }).click();
+    await teacher
+      .getByRole("button", { name: "Seen 1", pressed: true })
+      .waitFor();
+    // Somebody else's message offers no way to change or remove it.
+    assert.equal(await teacher.locator(".room-more").count(), 0);
     await head.reload();
-    await head.getByRole("button", { name: "Pin post" }).click();
-    await head.getByText("Pinned").waitFor();
+    await head.getByRole("button", { name: /^Seen 1/ }).waitFor();
+    await head.locator(".room-more summary").click();
+    await head.getByRole("button", { name: "Pin message" }).click();
+    await head.getByText("1 pinned", { exact: true }).waitFor();
+  });
+  await step("staffroom: change your own message and reply", async () => {
+    await teacher.goto(`${site}/portal/staffroom`);
+    await teacher.getByRole("button", { name: "Edit reply" }).click();
+    await teacher.getByLabel("Change your message").fill("I will be late");
+    await teacher.getByRole("button", { name: "Save" }).click();
+    await teacher.getByText("I will be late").waitFor();
+    await teacher.getByText("(edited)").waitFor();
+    await head.goto(`${site}/portal/staffroom`);
+    await head.locator(".room-more summary").first().click();
+    await head.getByRole("button", { name: "Edit message" }).click();
+    await head.getByLabel("Change your message").fill("Meeting at 15:00");
+    await head.getByRole("button", { name: "Save" }).click();
+    await head.locator(".room-body", { hasText: "Meeting at 15:00" }).waitFor();
+  });
+  await step("staffroom: channels, files and what is new", async () => {
+    const phone = await person({ width: 390, height: 844 });
+    await phone.context().addCookies(await teacher.context().cookies());
+    await head.goto(`${site}/portal/staffroom`);
+    await head.getByRole("button", { name: "Add a channel" }).click();
+    await head.getByLabel("Channel name").fill("Matric exams");
+    await head.getByRole("button", { name: "Add channel" }).click();
+    await head.getByRole("heading", { name: "Matric exams" }).waitFor();
+    await head.getByRole("button", { name: "Attach a file" }).click();
+    await head.locator("input[type=file]").setInputFiles(word);
+    await head.getByText("term plan.docx", { exact: true }).waitFor();
+    await head.getByRole("button", { name: "Send", exact: true }).click();
+    const file = head.getByRole("link", { name: /term plan\.docx/ });
+    await file.waitFor();
+    const [download] = await Promise.all([
+      head.waitForEvent("download"),
+      file.click(),
+    ]);
+    assert.equal(download.suggestedFilename(), "term plan.docx");
+    // The teacher is told, on the phone, and it clears once it has been read.
+    await phone.goto(`${site}/admin`);
+    await phone
+      .getByRole("link", { name: /Staffroom/ })
+      .locator(".count:visible")
+      .first()
+      .waitFor();
+    await phone.locator(".ws-tabbar").getByText("Staffroom").click();
+    await phone.getByRole("link", { name: /Matric exams 1/ }).click();
+    await phone.getByRole("link", { name: /term plan\.docx/ }).waitFor();
+    await phone.locator(".ws-tabbar .count").waitFor({ state: "detached" });
+    await phone.getByRole("button", { name: "Attach a file" }).click();
+    await phone.locator("input[type=file]").setInputFiles(png);
+    await phone.getByLabel("Message Matric exams").fill("The venue");
+    await phone.getByRole("button", { name: "Send", exact: true }).click();
+    const picture = phone.getByRole("img", { name: "photo.png" });
+    await picture.waitFor();
+    await picture.scrollIntoViewIfNeeded();
+    await phone.waitForFunction(
+      () => document.querySelector(".room-image img")?.naturalWidth > 0,
+    );
+    assert.equal(
+      await phone.getByRole("button", { name: "Add a channel" }).count(),
+      0,
+    );
+    // Messages arrive by themselves, with nobody pressing refresh.
+    await head.goto(phone.url());
+    await head.getByLabel("Message Matric exams").fill("Thank you");
+    await head.getByRole("button", { name: "Send", exact: true }).click();
+    await phone.mouse.wheel(0, 10);
+    await phone.getByText("Thank you").waitFor({ timeout: 40000 });
+    await head.getByRole("button", { name: "Change this channel" }).click();
+    await head.getByRole("button", { name: "Close this channel" }).click();
+    await head.getByRole("heading", { name: "General" }).waitFor();
+    assert.equal(
+      await head.getByRole("link", { name: /Matric exams/ }).count(),
+      0,
+    );
+    await phone.context().close();
+  });
+  await step("tasks: add, move, late, finish", async () => {
+    await head.goto(`${site}/portal/tasks`);
+    await head.getByRole("button", { name: "Add a task" }).click();
+    await head.getByLabel("What needs doing?").fill("Print the programme");
+    await head
+      .getByLabel("Who will do it?")
+      .selectOption({ label: "Thandi Teacher" });
+    await head.getByLabel("When is it due?").fill("2026-01-05");
+    await head.getByLabel("How important is it?").selectOption("high");
+    await head.getByRole("button", { name: "Add task" }).click();
+    await head.getByText("Late, was due").waitFor();
+    await teacher.goto(`${site}/admin`);
+    await teacher.getByRole("link", { name: /Print the programme/ }).click();
+    await teacher.getByRole("button", { name: "Mine" }).click();
+    const where = teacher.getByLabel("Where is Print the programme?");
+    await where.selectOption("doing");
+    await teacher
+      .getByRole("region", { name: "Doing" })
+      .getByText("Print the programme")
+      .waitFor();
+    await teacher.waitForLoadState("networkidle");
+    await teacher.reload();
+    assert.equal(await where.inputValue(), "doing");
+    // Only whoever added it, or an administrator, can throw it away.
+    await teacher.getByRole("button", { name: "Print the programme" }).click();
+    assert.equal(
+      await teacher.getByRole("button", { name: "Delete" }).count(),
+      0,
+    );
+    await teacher.getByLabel("Where is it now?").selectOption("done");
+    await teacher.getByRole("button", { name: "Save task" }).click();
+    await teacher
+      .getByRole("region", { name: "Done" })
+      .getByText("Print the programme")
+      .waitFor();
+    await head.reload();
+    await head.getByRole("button", { name: "Print the programme" }).click();
+    await head.getByRole("button", { name: "Delete" }).click();
+    await head.getByText("Finished tasks land here.").waitFor();
   });
   await step("teacher cannot pin through the database", async () => {
     const id = (
@@ -344,6 +601,12 @@ try {
         .first()
         .click();
       await visitor.getByText("Doors open at nine.").waitFor();
+      await visitor.goto(site);
+      await visitor
+        .getByRole("link", { name: /^Announcement.*Robotics open day/ })
+        .first()
+        .waitFor();
+      assert.ok(await visitor.locator("main .notice-icon").first().isVisible());
       await teacher.reload();
       assert.ok(
         await teacher.getByRole("button", { name: "Edit" }).isDisabled(),
@@ -368,19 +631,18 @@ try {
   });
   await step("photo upload, then a gallery item needs consent", async () => {
     await head.goto(`${site}/admin/media_assets`);
-    await head.getByText("Upload a file").click();
-    await head.getByLabel("Asset title").fill("Workshop");
     await head.locator("input[name=file]").setInputFiles(png);
-    await head.getByLabel("File access").selectOption("public");
-    await head.getByLabel(/I have recorded the necessary/).check();
-    await head
-      .getByRole("button", { name: "Upload to school storage" })
-      .click();
-    await head.getByText("File uploaded").waitFor();
+    await head.getByLabel("Name (optional)").fill("Workshop");
+    await head.getByLabel("Who can see the file?").selectOption("public");
+    await head.getByLabel(/The school has permission/).check();
+    await head.getByRole("button", { name: "Upload", exact: true }).click();
+    await head.getByRole("cell", { name: "Workshop" }).first().waitFor();
     await head.goto(`${site}/admin/gallery_items`);
     await head.getByRole("button", { name: /Add gallery item/ }).click();
     await head.getByLabel(/^Title/).fill("In the workshop");
-    await head.getByLabel(/^Photo or file/).selectOption({ label: "Workshop" });
+    await head
+      .getByLabel("Or use one uploaded before")
+      .selectOption({ label: "Workshop" });
     await head.getByLabel("Show it on the website?").selectOption("published");
     await head.getByRole("button", { name: "Save", exact: true }).click();
     await head
@@ -389,20 +651,73 @@ try {
       .waitFor();
     await head.getByLabel(/Authorisation to publish/).check();
     await head.getByRole("button", { name: "Save", exact: true }).click();
-    await head.getByText("Saved.").waitFor();
+    await head.getByText("Saved. It is live on the website.").waitFor();
   });
   await step("a disguised file is refused", async () => {
     await head.goto(`${site}/admin/media_assets`);
-    await head.getByText("Upload a file").click();
-    await head.getByLabel("Asset title").fill("Bad");
     await head.locator("input[name=file]").setInputFiles({
       ...png,
       buffer: Buffer.from("<script>alert(1)</script>"),
     });
-    await head
-      .getByRole("button", { name: "Upload to school storage" })
+    await head.getByText("That kind of file is not accepted").waitFor();
+  });
+  await step("teacher's Word file is published by the principal", async () => {
+    await teacher.goto(`${site}/admin/documents?new=1`);
+    await teacher.getByLabel(/^Title/).fill("Term plan");
+    await teacher.locator("input[type=file]").setInputFiles(word);
+    await teacher.getByLabel(/^Who can see it/).selectOption("public");
+    await teacher.getByRole("button", { name: "Save", exact: true }).click();
+    await teacher.getByText("Draft saved for administrator review").waitFor();
+    // Teachers can put their own draft right until it has been published.
+    await teacher.getByRole("button", { name: "Edit" }).click();
+    await teacher.getByLabel(/^Title/).fill("Term one plan");
+    await teacher.getByRole("button", { name: "Save", exact: true }).click();
+    await teacher.getByRole("cell", { name: "Term one plan" }).waitFor();
+    await head.goto(`${site}/admin/documents`);
+    await head.getByRole("button", { name: "Publish", exact: true }).click();
+    await head.getByText("Published. It is live on the website.").waitFor();
+    const visitor = await person({ width: 390, height: 844 });
+    await visitor.goto(`${site}/resources`);
+    await visitor
+      .getByRole("link", { name: /Term one plan/ })
+      .first()
       .click();
-    await head.getByText("do not match its declared type").waitFor();
+    const [file] = await Promise.all([
+      visitor.waitForEvent("download"),
+      visitor
+        .getByRole("link", { name: /Download/ })
+        .first()
+        .click(),
+    ]);
+    assert.match(file.suggestedFilename(), /\.docx$/);
+  });
+  await step("bursaries and applications reach the website", async () => {
+    await teacher.goto(`${site}/admin/opportunities?new=1`);
+    await teacher.getByLabel(/^What is it called/).fill("Engineering bursary");
+    await teacher.getByLabel(/^What kind is it/).selectOption("Bursary");
+    await teacher.getByLabel(/^Link to apply/).fill("javascript:alert(1)");
+    await teacher.getByRole("button", { name: "Save", exact: true }).click();
+    await teacher.getByText("That link does not look right").first().waitFor();
+    await teacher.getByLabel(/^Link to apply/).fill("www.example.org.za/apply");
+    await teacher.getByRole("button", { name: "Save", exact: true }).click();
+    await teacher.getByText("Draft saved for administrator review").waitFor();
+    await head.goto(`${site}/admin`);
+    await head
+      .getByText("bursary or application is waiting to be published")
+      .click();
+    await head.getByRole("button", { name: "Publish", exact: true }).click();
+    await head.getByText("Published. It is live on the website.").waitFor();
+    const visitor = await person({ width: 390, height: 844 });
+    await visitor.goto(`${site}/opportunities`);
+    await visitor
+      .getByRole("link", { name: /Engineering bursary/ })
+      .first()
+      .click();
+    await visitor
+      .locator('main a[href="https://www.example.org.za/apply"]')
+      .waitFor();
+    await visitor.goto(`${site}/opportunities`);
+    await visitor.getByRole("link", { name: /myNSFAS/ }).waitFor();
   });
   await step("* teacher shares material for grade 9", async () => {
     await teacher.goto(`${site}/portal`);
@@ -440,14 +755,23 @@ try {
       0,
     );
   });
-  await step("teacher removes their own material", async () => {
+  await step("teacher corrects and removes their own material", async () => {
     await teacher.goto(`${site}/portal`);
+    await teacher.getByRole("button", { name: /^Edit/ }).click();
+    const form = teacher.locator(".material-edit");
+    await form.getByLabel("Title").fill("Forces and motion");
+    await form.locator("input[type=file]").setInputFiles(word);
+    await form.getByRole("button", { name: "Save changes" }).click();
+    await teacher.getByRole("heading", { name: "Forces and motion" }).waitFor();
+    const [file] = await Promise.all([
+      teacher.waitForEvent("download"),
+      teacher.getByRole("link", { name: /Download/ }).click(),
+    ]);
+    assert.match(file.suggestedFilename(), /\.docx$/);
     await teacher.getByRole("button", { name: /Remove/ }).click();
-    await teacher.getByText("Removed").waitFor();
-    assert.equal(
-      await teacher.getByRole("heading", { name: "Forces notes" }).count(),
-      0,
-    );
+    await teacher
+      .getByRole("heading", { name: "Forces and motion" })
+      .waitFor({ state: "detached" });
   });
   await step("learner code: request, approve, sign in", async () => {
     await head.goto(`${site}/portal/access`);
@@ -557,6 +881,7 @@ try {
   await step("every workspace page loads for the principal", async () => {
     for (const m of [
       "announcements",
+      "opportunities",
       "events",
       "content_pages",
       "educators",
@@ -604,8 +929,8 @@ try {
   });
   await step("double click posts once", async () => {
     await head.goto(`${site}/portal/staffroom`);
-    await head.getByLabel("Message to all staff").fill("Only once please");
-    await head.getByRole("button", { name: "Post", exact: true }).dblclick();
+    await head.getByLabel("Message General").fill("Only once please");
+    await head.getByRole("button", { name: "Send", exact: true }).dblclick();
     await head.waitForTimeout(900);
     assert.equal(
       (
@@ -640,6 +965,10 @@ try {
       for (const table of [
         "staff_posts",
         "staff_replies",
+        "staff_channels",
+        "staff_reactions",
+        "staff_tasks",
+        "opportunities",
         "staff_invitations",
         "contact_enquiries",
         "audit_logs",
@@ -702,6 +1031,15 @@ try {
         await (await rpc("staff_names", { p_ids: everyone })).json(),
         {},
       );
+      for (const name of ["staff_directory", "staff_unread"]) {
+        const answer = await rpc(name, {});
+        if (answer.ok)
+          assert.equal(
+            Object.keys((await answer.json()) || {}).length,
+            0,
+            name,
+          );
+      }
     },
   );
   await step("someone can change their own name", async () => {

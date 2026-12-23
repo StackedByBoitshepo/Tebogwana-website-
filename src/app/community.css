@@ -42,7 +42,7 @@
   min-height: 44px;
 }
 .community-form .caption {
-  font-size: 12px;
+  font-size: 14px;
   margin: 0 0 15px;
 }
 .safety-warning {
@@ -193,7 +193,7 @@
   margin-top: 20px;
 }
 .school-social a {
-  font-size: 12px;
+  font-size: 14px;
 }
 .community-note {
   border-top: 1px solid var(--line);

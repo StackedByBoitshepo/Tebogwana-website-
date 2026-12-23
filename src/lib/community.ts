@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { webLink } from "./links";
 export const reportSchema = z
   .object({
     incident_type: z.enum(["physical", "verbal", "cyberbullying", "other"]),
@@ -22,9 +23,9 @@ export const sharedRequestSchema = z
   .strict();
 export const materialSchema = z
   .object({
-    title: z.string().trim().min(1).max(200),
+    title: z.string().trim().min(1, "Give it a title.").max(200),
     grade: z.coerce.number().int().min(8).max(12),
-    subject: z.string().trim().min(1).max(120),
+    subject: z.string().trim().min(1, "Which subject is it for?").max(120),
     term: z.coerce.number().int().min(1).max(4),
     kind: z.enum([
       "Notes",
@@ -34,5 +35,11 @@ export const materialSchema = z
       "Timetable",
     ]),
     description: z.string().trim().max(4000).default(""),
+    link_url: webLink,
+    path: z.string().max(200).optional(),
   })
   .strict();
+export const newMaterialSchema = materialSchema.refine(
+  (v) => v.path || v.link_url,
+  "Add a file or a link.",
+);

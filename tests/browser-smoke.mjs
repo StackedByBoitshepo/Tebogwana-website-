@@ -6,53 +6,79 @@ const browser = await chromium.launch({ channel: "msedge", headless: true });
 const errors = [];
 const results = [];
 await mkdir("artifacts", { recursive: true });
+// Four pages at a time, so that checking the live site takes a minute.
+async function visit(slugs, viewport, check) {
+  const waiting = [...slugs];
+  await Promise.all(
+    [1, 2, 3, 4].map(async () => {
+      const tab = await browser.newPage({ viewport });
+      tab.on("pageerror", (error) => errors.push(error.message));
+      while (waiting.length) {
+        const slug = waiting.shift();
+        await check(
+          tab,
+          slug,
+          await tab.goto(`${base}/${slug}`, { waitUntil: "networkidle" }),
+        );
+      }
+      await tab.close();
+    }),
+  );
+}
 try {
   const page = await browser.newPage({
     viewport: { width: 1440, height: 1000 },
   });
   page.on("pageerror", (error) => errors.push(error.message));
-  for (const slug of [
-    "",
-    "about",
-    "history",
-    "vision-and-mission",
-    "leadership",
-    "departments",
-    "curriculum",
-    "engineering",
-    "projects",
-    "innovation",
-    "news",
-    "events",
-    "gallery",
-    "admissions",
-    "policies",
-    "educators",
-    "achievements",
-    "resources",
-    "contact",
-    "privacy",
-    "login",
-    "auth/invite",
-    "auth/denied",
-    "register",
-    "admin",
-  ]) {
-    const response = await page.goto(`${base}/${slug}`, {
-      waitUntil: "networkidle",
-    });
-    assert.equal(response.status(), 200, `/${slug} must load`);
-    assert.equal(await page.locator("main").count(), 1);
-    assert.ok(await page.locator("h1").count());
-    assert.equal(
-      await page.evaluate(
-        () => document.documentElement.scrollWidth > innerWidth,
-      ),
-      false,
-      `Desktop overflow on /${slug}`,
-    );
-    results.push(`Desktop /${slug}: 200, heading, no horizontal overflow`);
-  }
+  await visit(
+    [
+      "",
+      "about",
+      "history",
+      "vision-and-mission",
+      "leadership",
+      "departments",
+      "curriculum",
+      "engineering",
+      "projects",
+      "innovation",
+      "news",
+      "events",
+      "gallery",
+      "admissions",
+      "policies",
+      "educators",
+      "achievements",
+      "resources",
+      "opportunities",
+      "careers-in-engineering",
+      "speak-up",
+      "contact",
+      "privacy",
+      "cookies",
+      "terms",
+      "access-to-information",
+      "login",
+      "auth/invite",
+      "auth/denied",
+      "register",
+      "admin",
+    ],
+    { width: 1440, height: 1000 },
+    async (tab, slug, response) => {
+      assert.equal(response.status(), 200, `/${slug} must load`);
+      assert.equal(await tab.locator("main").count(), 1);
+      assert.ok(await tab.locator("h1").count());
+      assert.equal(
+        await tab.evaluate(
+          () => document.documentElement.scrollWidth > innerWidth,
+        ),
+        false,
+        `Desktop overflow on /${slug}`,
+      );
+      results.push(`Desktop /${slug}: 200, heading, no horizontal overflow`);
+    },
+  );
   await page.goto(base, { waitUntil: "networkidle" });
   for (const asset of ["/school-crest.svg", "/school-mark.svg"]) {
     const response = await page.request.get(`${base}${asset}`);
@@ -233,27 +259,34 @@ try {
       await page.getByRole("link", { name: /^Call \(012\)/ }).isVisible(),
     );
   await page.setViewportSize({ width: 390, height: 844 });
-  for (const slug of [
-    "",
-    "about",
-    "events",
-    "contact",
-    "resources",
-    "login",
-    "auth/invite",
-    "register",
-    "admin",
-  ]) {
-    await page.goto(`${base}/${slug}`, { waitUntil: "networkidle" });
-    assert.equal(
-      await page.evaluate(
-        () => document.documentElement.scrollWidth > innerWidth,
-      ),
-      false,
-      `Mobile overflow on /${slug}`,
-    );
-    results.push(`Mobile /${slug}: no horizontal overflow`);
-  }
+  await visit(
+    [
+      "",
+      "about",
+      "events",
+      "contact",
+      "resources",
+      "opportunities",
+      "cookies",
+      "terms",
+      "privacy",
+      "login",
+      "auth/invite",
+      "register",
+      "admin",
+    ],
+    { width: 390, height: 844 },
+    async (tab, slug) => {
+      assert.equal(
+        await tab.evaluate(
+          () => document.documentElement.scrollWidth > innerWidth,
+        ),
+        false,
+        `Mobile overflow on /${slug}`,
+      );
+      results.push(`Mobile /${slug}: no horizontal overflow`);
+    },
+  );
   await page.goto(base, { waitUntil: "networkidle" });
   await page.locator(".school-seal").scrollIntoViewIfNeeded();
   await page.waitForFunction(() => {
@@ -280,7 +313,7 @@ try {
     .filter({ hasText: "School life" })
     .click();
   await page
-    .locator("#main-nav")
+    .locator("#main-nav details[open]")
     .getByRole("link", { name: "School calendar", exact: true })
     .click();
   await page.waitForURL("**/events");
@@ -290,6 +323,21 @@ try {
       .getAttribute("aria-expanded"),
     "false",
   );
+  // Nothing in the workspace answers somebody who is not signed in.
+  for (const [method, path] of [
+    ["get", "/api/portal/staffroom/files/11111111-1111-4111-8111-111111111111"],
+    ["get", "/api/portal/materials/11111111-1111-4111-8111-111111111111"],
+    ["post", "/api/portal/staffroom"],
+    ["post", "/api/portal/tasks"],
+    ["post", "/api/portal/files"],
+    ["post", "/api/admin/upload"],
+  ]) {
+    const answer = await page.request[method](`${base}${path}`, {
+      headers: { Origin: base },
+      ...(method === "post" && { data: {} }),
+    });
+    assert.ok([401, 403].includes(answer.status()), `${path} must refuse`);
+  }
   const denied = await page.request.post(`${base}/api/admin/announcements`, {
     headers: { Origin: "https://untrusted.example" },
     data: { value: { title: "Forbidden" } },

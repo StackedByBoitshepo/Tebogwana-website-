@@ -18,9 +18,9 @@ const audiences = [
     id: "learners",
     label: "Learners",
     links: [
+      ["Bursaries & applications", "/opportunities"],
       ["Curriculum & learning", "/curriculum"],
       ["School calendar", "/events"],
-      ["Engineering projects", "/projects"],
     ],
   },
   {

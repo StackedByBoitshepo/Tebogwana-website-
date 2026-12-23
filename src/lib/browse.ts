@@ -8,6 +8,7 @@ export const publicCollections = [
   "school_projects",
   "gallery_items",
   "documents",
+  "opportunities",
 ] as const;
 export const publicBrowseSchema = z.object({
   q: z.string().trim().max(200).default(""),

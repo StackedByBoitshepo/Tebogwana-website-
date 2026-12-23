@@ -1,0 +1,303 @@
+{
+  "invitation": {
+    "button": [20, 402, 195, 51]
+  },
+  "invite-top": {},
+  "address-00": {
+    "field": [24, 313, 342, 56],
+    "button": [24, 390, 342, 53]
+  },
+  "address-01": {
+    "field": [24, 313, 342, 56],
+    "button": [24, 390, 342, 53]
+  },
+  "address-02": {
+    "field": [24, 313, 342, 56],
+    "button": [24, 390, 342, 53]
+  },
+  "address-03": {
+    "field": [24, 313, 342, 56],
+    "button": [24, 390, 342, 53]
+  },
+  "address-04": {
+    "field": [24, 313, 342, 56],
+    "button": [24, 390, 342, 53]
+  },
+  "address-05": {
+    "field": [24, 313, 342, 56],
+    "button": [24, 390, 342, 53]
+  },
+  "address-06": {
+    "field": [24, 313, 342, 56],
+    "button": [24, 390, 342, 53]
+  },
+  "address-07": {
+    "field": [24, 313, 342, 56],
+    "button": [24, 390, 342, 53]
+  },
+  "address-08": {
+    "field": [24, 313, 342, 56],
+    "button": [24, 390, 342, 53]
+  },
+  "address-09": {
+    "field": [24, 313, 342, 56],
+    "button": [24, 390, 342, 53]
+  },
+  "address-10": {
+    "field": [24, 313, 342, 56],
+    "button": [24, 390, 342, 53]
+  },
+  "address-11": {
+    "field": [24, 313, 342, 56],
+    "button": [24, 390, 342, 53]
+  },
+  "address-12": {
+    "field": [24, 313, 342, 56],
+    "button": [24, 390, 342, 53]
+  },
+  "address-13": {
+    "field": [24, 313, 342, 56],
+    "button": [24, 390, 342, 53]
+  },
+  "address-14": {
+    "field": [24, 313, 342, 56],
+    "button": [24, 390, 342, 53]
+  },
+  "address-15": {
+    "field": [24, 313, 342, 56],
+    "button": [24, 390, 342, 53]
+  },
+  "address-16": {
+    "field": [24, 313, 342, 56],
+    "button": [24, 390, 342, 53]
+  },
+  "address-17": {
+    "field": [24, 313, 342, 56],
+    "button": [24, 390, 342, 53]
+  },
+  "address-18": {
+    "field": [24, 313, 342, 56],
+    "button": [24, 390, 342, 53]
+  },
+  "address": {
+    "frames": 18
+  },
+  "code-email": {
+    "code": [20, 312, 350, 127],
+    "digits": "721 244"
+  },
+  "code-00": {
+    "field": [24, 387, 342, 56]
+  },
+  "code-01": {
+    "field": [24, 387, 342, 56]
+  },
+  "code-02": {
+    "field": [24, 387, 342, 56]
+  },
+  "code-03": {
+    "field": [24, 387, 342, 56]
+  },
+  "code-04": {
+    "field": [24, 387, 342, 56]
+  },
+  "code-05": {
+    "field": [24, 387, 342, 56]
+  },
+  "code": {
+    "frames": 5
+  },
+  "code-06": {
+    "field": [24, 387, 342, 56]
+  },
+  "home": {
+    "staffroom": [14, 165, 175, 146],
+    "write": [201, 165, 175, 146],
+    "share": [14, 323, 175, 146]
+  },
+  "staffroom-00": {
+    "field": [33, 210, 324, 103],
+    "button": [288, 331, 69, 49]
+  },
+  "staffroom-01": {
+    "field": [33, 210, 324, 103],
+    "button": [288, 331, 69, 49]
+  },
+  "staffroom-02": {
+    "field": [33, 210, 324, 103],
+    "button": [288, 331, 69, 49]
+  },
+  "staffroom-03": {
+    "field": [33, 210, 324, 103],
+    "button": [288, 331, 69, 49]
+  },
+  "staffroom-04": {
+    "field": [33, 210, 324, 103],
+    "button": [288, 331, 69, 49]
+  },
+  "staffroom-05": {
+    "field": [33, 210, 324, 103],
+    "button": [288, 331, 69, 49]
+  },
+  "staffroom-06": {
+    "field": [33, 210, 324, 103],
+    "button": [288, 331, 69, 49]
+  },
+  "staffroom-07": {
+    "field": [33, 210, 324, 103],
+    "button": [288, 331, 69, 49]
+  },
+  "staffroom-08": {
+    "field": [33, 210, 324, 103],
+    "button": [288, 331, 69, 49]
+  },
+  "staffroom-09": {
+    "field": [33, 210, 324, 103],
+    "button": [288, 331, 69, 49]
+  },
+  "staffroom-10": {
+    "field": [33, 210, 324, 103],
+    "button": [288, 331, 69, 49]
+  },
+  "staffroom-11": {
+    "field": [33, 210, 324, 103],
+    "button": [288, 331, 69, 49]
+  },
+  "staffroom-12": {
+    "field": [33, 210, 324, 103],
+    "button": [288, 331, 69, 49]
+  },
+  "staffroom-13": {
+    "field": [33, 210, 324, 103],
+    "button": [288, 331, 69, 49]
+  },
+  "staffroom-14": {
+    "field": [33, 210, 324, 103],
+    "button": [288, 331, 69, 49]
+  },
+  "staffroom-15": {
+    "field": [33, 210, 324, 103],
+    "button": [288, 331, 69, 49]
+  },
+  "staffroom-16": {
+    "field": [33, 210, 324, 103],
+    "button": [288, 331, 69, 49]
+  },
+  "staffroom-17": {
+    "field": [33, 210, 324, 103],
+    "button": [288, 331, 69, 49]
+  },
+  "staffroom-18": {
+    "field": [33, 210, 324, 103],
+    "button": [288, 331, 69, 49]
+  },
+  "staffroom-19": {
+    "field": [33, 210, 324, 103],
+    "button": [288, 331, 69, 49]
+  },
+  "staffroom-20": {
+    "field": [33, 210, 324, 103],
+    "button": [288, 331, 69, 49]
+  },
+  "staffroom-21": {
+    "field": [33, 210, 324, 103],
+    "button": [288, 331, 69, 49]
+  },
+  "staffroom-22": {
+    "field": [33, 210, 324, 103],
+    "button": [288, 331, 69, 49]
+  },
+  "staffroom-23": {
+    "field": [33, 210, 324, 103],
+    "button": [288, 331, 69, 49]
+  },
+  "staffroom-24": {
+    "field": [33, 210, 324, 103],
+    "button": [288, 331, 69, 49]
+  },
+  "staffroom-25": {
+    "field": [33, 210, 324, 103],
+    "button": [288, 331, 69, 49]
+  },
+  "staffroom-26": {
+    "field": [33, 210, 324, 103],
+    "button": [288, 331, 69, 49]
+  },
+  "staffroom": {
+    "frames": 26
+  },
+  "staffroom-posted": {
+    "post": [33, 426, 324, 51]
+  },
+  "title-00": {},
+  "title-01": {},
+  "title-02": {},
+  "title-03": {},
+  "title-04": {},
+  "title-05": {},
+  "title-06": {},
+  "title-07": {},
+  "title-08": {},
+  "title-09": {},
+  "title-10": {},
+  "title-11": {},
+  "title-12": {},
+  "title-13": {},
+  "title-14": {},
+  "title-15": {},
+  "title-16": {},
+  "title-17": {},
+  "title": {
+    "frames": 17
+  },
+  "content-01": {},
+  "content-02": {},
+  "content-03": {},
+  "content-04": {},
+  "content-05": {},
+  "content-06": {},
+  "content-07": {},
+  "content-08": {},
+  "content-09": {},
+  "content-10": {},
+  "content-11": {},
+  "content-12": {},
+  "content-13": {},
+  "content-14": {},
+  "content-15": {},
+  "content-16": {},
+  "content-17": {},
+  "content": {
+    "frames": 17
+  },
+  "announce-save": {
+    "button": [285, 420, 72, 49]
+  },
+  "announce-saved": {
+    "note": [14, 417, 362, 51]
+  },
+  "announce-live": {
+    "title": [48, 300, 194, 28]
+  },
+  "library-top": {},
+  "library-filled": {
+    "button": [33, 893, 324, 49]
+  },
+  "library-button": {
+    "button": [33, 430, 324, 49]
+  },
+  "library-shared": {
+    "card": [39, 260, 312, 22]
+  },
+  "library-learner": {
+    "card": [47, 260, 296, 67]
+  },
+  "menu": {
+    "out": [14, 515, 362, 46]
+  },
+  "site": {
+    "portal": [291, 0, 77, 30]
+  },
+  "login": {},
+  "home-computer": {}
+}

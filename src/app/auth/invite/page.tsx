@@ -1,8 +1,9 @@
 import Link from "next/link";
-import { MailCheck, ShieldCheck, Timer } from "lucide-react";
+import { ArrowDown, MailCheck, ShieldCheck, Timer } from "lucide-react";
 import { configured } from "@/lib/supabase/server";
 import { SetupPanel } from "@/components/setup-panel";
 import { AuthFrame } from "@/components/auth-frame";
+import { PortalGuide } from "@/components/portal-guide";
 import { SignIn } from "@/components/sign-in";
 
 export const metadata = {
@@ -36,12 +37,20 @@ export default function Invite() {
       heading={["Welcome to", "the workspace."]}
       lead="Open the account the school office made for you."
       points={points}
+      below={<PortalGuide />}
     >
       <SignIn
         title="Accept your invitation"
         intro="Enter the email address the school invited. We will send you a code, and that is all you need."
       />
       <div className="auth-aside">
+        <p>
+          New to the staff portal?{" "}
+          <a className="auth-aside-link" href="#portal-guide">
+            See how it works
+            <ArrowDown size={13} aria-hidden="true" />
+          </a>
+        </p>
         <p className="auth-fineprint">
           Not expecting an invitation? Ignore it and tell the school office.{" "}
           <Link href="/privacy">How your data is protected</Link>

@@ -30,7 +30,11 @@ export async function inviteCall(
     const body = await response.json().catch(() => ({}));
     return {
       ok: response.ok,
-      data: (body.data ?? null) as { token?: string; role?: string } | null,
+      data: (body.data ?? null) as {
+        token?: string;
+        role?: string;
+        unlisted?: boolean;
+      } | null,
       error: typeof body.error === "string" ? body.error : null,
     };
   } catch {

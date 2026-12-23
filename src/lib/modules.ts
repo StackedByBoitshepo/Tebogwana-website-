@@ -1,6 +1,9 @@
 import { z } from "zod";
 import { themeChecks } from "./theme";
 import { pages } from "./catalog";
+import { webLink } from "./links";
+import { audiences, opportunityKinds } from "./opportunities";
+import { documentMimes } from "./files";
 export type Field = {
   name: string;
   label: string;
@@ -10,10 +13,14 @@ export type Field = {
     | "email"
     | "url"
     | "date"
+    | "day"
+    | "link"
     | "checkbox"
     | "select"
     | "json";
-  options?: string[];
+  options?: readonly string[];
+  // Which kinds of file this accepts, when it is not every kind.
+  mimes?: string[];
   required?: boolean;
   help?: string;
 };
@@ -41,6 +48,7 @@ const body: Field = {
 const common = [title, body];
 const category = text("category", "Category");
 const media = text("media_id", "Photo or file");
+const photos = ["image/jpeg", "image/png", "image/webp"];
 export const modules: Record<string, Module> = {
   content_pages: {
     label: "Website pages",
@@ -67,6 +75,49 @@ export const modules: Record<string, Module> = {
       category,
       media,
       { name: "publication_date", label: "Publication date", type: "date" },
+    ],
+  },
+  opportunities: {
+    label: "Bursaries & applications",
+    singular: "opportunity",
+    publish: true,
+    educator: true,
+    fields: [
+      { ...title, label: "What is it called?" },
+      {
+        name: "category",
+        label: "What kind is it?",
+        type: "select",
+        options: opportunityKinds,
+        required: true,
+      },
+      text("provider", "Who offers it?"),
+      {
+        name: "audience",
+        label: "Who is it for?",
+        type: "select",
+        options: audiences,
+        required: true,
+      },
+      {
+        name: "link_url",
+        label: "Link to apply",
+        type: "link",
+        help: "Copy it from the official website.",
+      },
+      { name: "opens_on", label: "Opens on", type: "day" },
+      {
+        name: "closes_on",
+        label: "Closes on",
+        type: "day",
+        help: "Leave it empty if you are not sure.",
+      },
+      {
+        ...body,
+        label: "Details",
+        help: "Who can apply, what they need and how. Leave a blank line between paragraphs.",
+      },
+      { ...media, label: "Form or poster", mimes: documentMimes },
     ],
   },
   events: {
@@ -103,7 +154,7 @@ export const modules: Record<string, Module> = {
         label: "Approved public school email",
         type: "email",
       },
-      media,
+      { ...media, label: "Photo", mimes: photos },
       { name: "active", label: "Active profile", type: "checkbox" },
     ],
   },
@@ -127,7 +178,7 @@ export const modules: Record<string, Module> = {
         type: "select",
         options: ["Planning", "In development", "Completed"],
       },
-      { name: "video_url", label: "Approved video URL", type: "url" },
+      { name: "video_url", label: "Link to an approved video", type: "link" },
     ],
   },
   project_media: {
@@ -150,7 +201,12 @@ export const modules: Record<string, Module> = {
     publish: true,
     fields: [
       ...common,
-      media,
+      {
+        ...media,
+        label: "Photo or video",
+        mimes: [...photos, "video/mp4"],
+        required: true,
+      },
       {
         name: "consent_confirmed",
         label: "Authorisation to publish identifiable people is recorded",
@@ -163,7 +219,15 @@ export const modules: Record<string, Module> = {
     singular: "document",
     publish: true,
     educator: true,
-    fields: [...common, category, media],
+    fields: [
+      title,
+      { ...media, label: "The document", required: true },
+      {
+        ...category,
+        help: "Write Policy to show it under School policies.",
+      },
+      { ...body, label: "What is it about?" },
+    ],
   },
   media_assets: {
     label: "Photos & files",
@@ -269,8 +333,11 @@ const short = z.string().trim().max(300);
 const optionalDate = z
   .union([z.iso.datetime({ offset: true }), z.literal(""), z.null()])
   .transform((v) => v || null);
+const day = z
+  .union([z.iso.date(), z.literal(""), z.null()])
+  .transform((v) => v || null);
 const base = {
-  title: short.min(1),
+  title: short.min(1, "Give it a title."),
   body: z.string().trim().max(30000).default(""),
   status: z.enum(["draft", "published"]).default("draft"),
   visibility: z.enum(["public", "restricted"]).default("public"),
@@ -378,6 +445,26 @@ const schemas: Record<string, z.ZodType> = {
       publication_date: optionalDate,
     })
     .strict(),
+  opportunities: z
+    .object({
+      ...base,
+      category: z.enum(opportunityKinds),
+      provider: short.default(""),
+      audience: z.enum(audiences),
+      link_url: webLink,
+      opens_on: day,
+      closes_on: day,
+      media_id: optionalUuid,
+    })
+    .strict()
+    .refine(
+      (v) => !v.opens_on || !v.closes_on || v.closes_on >= v.opens_on,
+      "The closing date is before the opening date.",
+    )
+    .refine(
+      (v) => v.status !== "published" || v.link_url || v.media_id || v.body,
+      "Add a link, a form or some details before you publish it.",
+    ),
   events: z
     .object({
       ...base,
@@ -410,7 +497,7 @@ const schemas: Record<string, z.ZodType> = {
       category_id: optionalUuid,
       media_id: optionalUuid,
       development_status: z.enum(["Planning", "In development", "Completed"]),
-      video_url: safeURL,
+      video_url: webLink,
     })
     .strict(),
   project_categories: z.object({ title: short.min(1) }).strict(),

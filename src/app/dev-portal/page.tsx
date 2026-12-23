@@ -20,9 +20,15 @@ const posts: Post[] = [
     id: "11111111-1111-4111-8111-111111111111",
     body: "Reminder: Term 1 starts 13 January. Please have your subject outlines in by the Friday before so we can print the learner packs over the weekend.",
     pinned: true,
+    file_name: null,
+    file_type: null,
+    file_size: null,
+    seen: ["b"],
+    likes: [],
     created_at: new Date(Date.now() - 2 * hour).toISOString(),
     author_id: "a",
     author: "Sample Principal",
+    edited_at: null,
     replies: [
       {
         id: "r1",
@@ -30,6 +36,7 @@ const posts: Post[] = [
         created_at: new Date(Date.now() - 1.5 * hour).toISOString(),
         author_id: "b",
         author: "Sample Teacher",
+        edited_at: null,
       },
       {
         id: "r2",
@@ -37,6 +44,7 @@ const posts: Post[] = [
         created_at: new Date(Date.now() - hour).toISOString(),
         author_id: "a",
         author: "Sample Principal",
+        edited_at: null,
       },
     ],
   },
@@ -44,13 +52,25 @@ const posts: Post[] = [
     id: "22222222-2222-4222-8222-222222222222",
     body: "Staff meeting moved to Thursday 14:30 in the EGD room. Agenda: matric results review, workshop safety audit, Grade 9 subject choice evening.",
     pinned: false,
+    file_name: null,
+    file_type: null,
+    file_size: null,
+    seen: ["b"],
+    likes: [],
     created_at: new Date(Date.now() - 26 * hour).toISOString(),
     author_id: "b",
     author: "Sample Teacher",
+    edited_at: null,
     replies: [],
   },
 ];
 
+const room = {
+  id: "00000000-0000-4000-8000-000000000001",
+  name: "General",
+  description: "Anything for all staff",
+  unread: 0,
+};
 const ago = (hours: number) =>
   new Date(Date.now() - hours * hour).toISOString();
 
@@ -69,7 +89,16 @@ export default async function DevPortalPreview({
       {view === "staffroom" ? (
         <>
           <h1>Staffroom</h1>
-          <Staffroom posts={posts} me="a" canPin={role !== "educator"} />
+          <Staffroom
+            channels={[room]}
+            channel={room}
+            posts={posts}
+            pinned={posts.filter((post) => post.pinned)}
+            me="a"
+            admin={role !== "educator"}
+            older={null}
+            past={false}
+          />
         </>
       ) : view === "access" ? (
         <>

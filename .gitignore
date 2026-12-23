@@ -11,3 +11,7 @@ supabase/.branches/
 artifacts/
 
 .claude/
+video/out/
+video/build/
+video/public/audio/
+video/public/screens/

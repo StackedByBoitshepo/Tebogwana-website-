@@ -1,0 +1,17 @@
+{
+  "name": "tebogwana-portal-guide",
+  "private": true,
+  "description": "The video on the sign-in page that shows staff how to use the portal.",
+  "scripts": {
+    "audio": "python scripts/make_audio.py",
+    "studio": "remotion studio src/index.jsx",
+    "render": "remotion render src/index.jsx StaffPortal out/staff-portal.mp4 --crf 24 --color-space bt709 --audio-bitrate 96k --concurrency 4",
+    "web": "node scripts/web.mjs"
+  },
+  "dependencies": {
+    "@remotion/cli": "4.0.489",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "remotion": "4.0.489"
+  }
+}

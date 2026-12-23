@@ -181,7 +181,7 @@
   background: var(--white);
   color: var(--navy);
   padding: 7px 13px;
-  font-size: 12px;
+  font-size: 14px;
   min-height: 33px;
   white-space: nowrap;
 }
@@ -219,7 +219,7 @@
   }
   .engine-play {
     padding: 7px 10px;
-    font-size: 11px;
+    font-size: 13px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

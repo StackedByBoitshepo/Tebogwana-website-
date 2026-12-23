@@ -13,20 +13,24 @@ export async function StaffShell({
   session: Session;
   children: React.ReactNode;
 }) {
-  const [{ data: profile }, { data: safety }] = await Promise.all([
-    session.db
-      .from("profiles")
-      .select("display_name")
-      .eq("id", session.user.id)
-      .maybeSingle(),
-    session.db.rpc("is_safety_member"),
-  ]);
+  const [{ data: profile }, { data: safety }, { data: unread }] =
+    await Promise.all([
+      session.db
+        .from("profiles")
+        .select("display_name")
+        .eq("id", session.user.id)
+        .maybeSingle(),
+      session.db.rpc("is_safety_member"),
+      session.db.rpc("staff_unread"),
+    ]);
+  const waiting = Object.values((unread || {}) as Record<string, number>);
   return (
     <PortalShell
       role={session.role}
       email={session.user.email || "Staff account"}
       name={profile?.display_name || ""}
       safety={safety === true}
+      unread={waiting.reduce((sum, n) => sum + n, 0)}
     >
       {children}
     </PortalShell>

@@ -2,6 +2,13 @@ import { z } from "zod";
 import { schoolBucket } from "@/lib/supabase/school";
 import { publicClient } from "@/lib/supabase/server";
 import { access, apiError, HttpError } from "@/lib/access";
+// Without its ending a phone does not know what to open a file with.
+const named = (file: { title: string; path: string }) => {
+  const ending = `.${file.path.split(".").pop()}`;
+  return file.title.toLowerCase().endsWith(ending)
+    ? file.title
+    : file.title + ending;
+};
 export async function GET(
   request: Request,
   { params }: { params: Promise<{ id: string }> },
@@ -23,7 +30,7 @@ export async function GET(
         .from(schoolBucket("public-media"))
         .getPublicUrl(publicAsset.path, {
           download: new URL(request.url).searchParams.has("download")
-            ? publicAsset.title
+            ? named(publicAsset)
             : undefined,
         });
       return Response.redirect(data.publicUrl, 302);
@@ -39,7 +46,7 @@ export async function GET(
       .from(data.bucket)
       .createSignedUrl(data.path, 60, {
         download: new URL(request.url).searchParams.has("download")
-          ? data.title
+          ? named(data)
           : undefined,
       });
     if (signedError) throw signedError;

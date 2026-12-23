@@ -60,6 +60,7 @@ export async function SiteFooter() {
           <Link href="/departments">Subjects & learning</Link>
           <Link href="/engineering">Engineering</Link>
           <Link href="/careers-in-engineering">Careers in Engineering</Link>
+          <Link href="/opportunities">Bursaries & applications</Link>
           <Link href="/projects">Projects & innovation</Link>
           <Link href="/news">School news</Link>
           <Link href="/gallery">School gallery</Link>
@@ -82,7 +83,12 @@ export async function SiteFooter() {
           © {new Date().getFullYear()} Tebogwana Engineering School of
           Specialisation
         </span>
-        <Link href="/privacy">Privacy notice</Link>
+        <span className="footer-legal">
+          <Link href="/privacy">Privacy</Link>
+          <Link href="/cookies">Cookies</Link>
+          <Link href="/terms">Terms of use</Link>
+          <Link href="/access-to-information">Access to information</Link>
+        </span>
         <span>
           Designed & developed by <strong>OMNITECHWORKS (PTY) LTD</strong>
         </span>

@@ -3,8 +3,10 @@ import type { CSSProperties } from "react";
 import localFont from "next/font/local";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
-import { settings } from "@/lib/content";
+import { latestNotice, settings } from "@/lib/content";
 import { school } from "@/lib/catalog";
+import { currentContact } from "@/lib/school-contact";
+import { CookieNotice } from "@/components/cookie-notice";
 import { defaultTheme } from "@/lib/theme";
 import { siteOrigin } from "@/lib/site-origin";
 import "./globals.css";
@@ -18,6 +20,7 @@ import "./engine.css";
 import "./auth.css";
 import "./workspace.css";
 import "./screens.css";
+import "./public.css";
 const inter = localFont({
   src: "../../node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2",
   variable: "--font-inter",
@@ -63,7 +66,11 @@ export default async function RootLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const theme = await settings("theme");
+  const [theme, notice, contact] = await Promise.all([
+    settings("theme"),
+    latestNotice(),
+    settings("contact"),
+  ]);
   const custom: Record<string, string> = {
     "--navy": defaultTheme.navy,
     "--accent": defaultTheme.accent,
@@ -82,9 +89,10 @@ export default async function RootLayout({
         <a className="skip-link" href="#main-content">
           Skip to content
         </a>
-        <SiteHeader />
+        <SiteHeader notice={notice} contact={currentContact(contact)} />
         {children}
         <SiteFooter />
+        <CookieNotice />
       </body>
     </html>
   );
